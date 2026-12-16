@@ -1,0 +1,28 @@
+import "server-only";
+import { z } from "zod";
+
+// Server-only environment variables. Never prefix these with NEXT_PUBLIC_ (CLAUDE.md §10).
+const serverEnvSchema = z.object({
+  SUPABASE_URL: z.url(),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
+  ANTHROPIC_API_KEY: z.string().optional(),
+});
+
+export type ServerEnv = z.infer<typeof serverEnvSchema>;
+
+let cached: ServerEnv | undefined;
+
+/**
+ * Validated lazily (on first use, not at import) so `next build` works without secrets
+ * and a missing key fails with a clear message instead of a vague Supabase error.
+ */
+export function serverEnv(): ServerEnv {
+  if (cached) return cached;
+  const parsed = serverEnvSchema.safeParse(process.env);
+  if (!parsed.success) {
+    const missing = parsed.error.issues.map((issue) => issue.path.join(".")).join(", ");
+    throw new Error(`Invalid server environment variables: ${missing}. See .env.example.`);
+  }
+  cached = parsed.data;
+  return cached;
+}

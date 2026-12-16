@@ -64,3 +64,26 @@ Step 1 is done.
 
 **Next step:** **Step 2: Database schema** (Supabase project,
 migrations for every table in CLAUDE.md §7, RLS, indexes, typed server client).
+
+---
+
+## Step 2: Database schema (2026-12-16), in progress
+
+**Built so far**
+
+- `supabase/migrations/20261216120000_initial_schema.sql`: 14 tables, 10 enums, checks, unique
+  keys, FK delete rules, indexes, and RLS on every table (no policies, so the anon key can access nothing).
+  - Small deviations from CLAUDE.md §7, made for safety:
+    - `employees.weekly_off_pattern` jsonb became typed `weekly_off_count` + `preferred_off_days weekday[]`, so the DB rejects bad values.
+    - Added `coverage_overrides` (date-specific min staff, ASSUMPTIONS C4).
+    - Added `custom_days` / `custom_holidays_off` for the `CUSTOM` calendar rule.
+    - Added `rosters.published_with_errors` and `roster_entries.note`.
+- Verified on Postgres 17 via PGlite (temporary, not a project dependency): applies cleanly, 24/24
+  checks (valid inserts, 12 kinds of invalid data rejected, cascades).
+- `src/server/env.ts` (Zod-validated server env, checked lazily) and `src/server/db/client.ts`
+  (service-role Supabase client, guarded by `server-only`).
+
+**Waiting on:** a Supabase project (Dev), so the migration can be applied to the real database and
+DB types generated (`database.types.ts` → typed client).
+
+**Checklist IDs:** R1 and B7 at schema level (they become usable once the DB is live).
