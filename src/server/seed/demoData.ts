@@ -116,13 +116,14 @@ const MON_SAT: Rule = "SUNDAYS_AND_HOLIDAYS_OFF";
 
 export const BRANDS: DemoBrand[] = [
   // ---- Pod Alpha ----------------------------------------------------------------------------
-  // Brand A: 3 people on separate processes. Ananya (ACC) is the backup for CS (F2 demo).
+  // Brand A: 3 people on separate processes. Ananya (ACC) is the backup for CS (F2 demo);
+  // the pod floater backs up ACC so her weekly off is covered.
   {
     name: "Kora Activewear",
     pod: "alpha",
     processes: [
       { code: "CS", rule: ALL, primary: ["vikram"], backup: ["ananya"] },
-      { code: "ACC", rule: NO_HOL, primary: ["ananya"] },
+      { code: "ACC", rule: NO_HOL, primary: ["ananya"], backup: ["arjun"] },
       { code: "NDR", rule: MON_SAT, primary: ["karan"] },
     ],
   },
