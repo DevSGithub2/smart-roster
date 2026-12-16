@@ -565,7 +565,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      reset_demo_data: { Args: { payload: Json }; Returns: undefined };
     };
     Enums: {
       assignment_kind: "primary" | "backup";

@@ -129,10 +129,35 @@ or always give one, or never.
 
 ---
 
-## Notes for Step 3 (seed)
+## 9. Sample data (demo month January 2027)
 
-CLAUDE.md §13 says "16 single-employee brands", "16 single-brand employees" and "some
-employees cover 2 small brands". These don't all fit together. Proposed resolution: 16
-single-resource brands are staffed by **14 dedicated agents** (12 with one brand, 2 with two
-brands each), plus 10 agents on the 4 multi-employee brands, 4 pod leads and 4 floaters = **32
-employees**. We'll confirm this in Step 3.
+Source: `src/server/seed/demoData.ts`, a readable staffing sheet. Loaded with `npm run db:seed`;
+it replaces everything, in one transaction. Tests in `buildSeed.test.ts` check it against the brief.
+
+- **32 employees**: 4 pod leads, 4 floaters, 14 agents on one-person brands (Sneha Iyer and
+  Nikhil Verma cover two brands each), and 10 agents on the four shared brands.
+- **4 pods** (Alpha, Beta, Gamma, Delta). Each has a pod lead, a floater and 5 brands.
+- **20 brands: 16 one-person (80%) and 4 shared**:
+  - Kora Activewear: 3 people on separate CS / ACC / NDR. The ACC person backs up CS.
+  - Tidal Home: 2 people share CS (2 needed on Mondays), plus 1 on NDR.
+  - Saffron Kitchen: CS every day, ACC Mon–Sat (different calendars in one brand).
+  - Orbit Audio: 2 people on CS, Mon–Sat, and both are needed on Saturdays.
+- **5 processes**: CS, ACC, RET, NDR and the brand-specific COD (Cash-on-Delivery Verification).
+- **Calendar mix (36 brand-processes)**: every rule is used, including `CUSTOM` (Pebble Kids RET runs Mon/Wed/Fri).
+- **Holidays**: 1 Jan, 14 Jan, 26 Jan 2027 (plus other 2026–27 dates). Date override: Zest Juices needs 2 people on 25 Jan (sale).
+- **Backups**: each pod's floater (and sometimes its lead) is a `backup` on the one-person brands
+  that run 7 days, so their weekly offs can be covered.
+
+**Scenarios built in for the demo**
+
+| Scenario                                     | Data                                                                                          |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| F1: sole employee of a 365-day brand away    | Priya Sharma (Lumen Skincare) on leave 18–19 Jan. Arjun Mehta is the backup                   |
+| F2: 1 of 3 on a brand away                   | Vikram Singh (Kora CS) on leave 11–13 Jan. Ananya Rao (ACC) is the CS backup                  |
+| D5: one absence hits two brands              | Sneha Iyer on leave 22 Jan. Petal & Pine has a backup, Quill Stationery doesn't               |
+| D7: coverage beats a preferred off           | Nisha Thakur prefers Saturday off, but Orbit Audio needs both people on Saturdays             |
+| B6/D6: clashing preferences                  | Ishita and Rahul both prefer Sunday off on shared Tidal Home CS                               |
+| C5/D8: gap that can't be fixed automatically | Inkwell Books runs 365 days with one person and **no backup**, so her weekly offs get flagged |
+| L1: only approved leave counts               | Pooja (pending) and Kabir (rejected) leaves must be ignored                                   |
+| Comp-off                                     | Siddharth earned one on 25 Dec 2026 and uses it 8 Jan. Tanvi has one unused                   |
+| Ad-hoc unavailability                        | Rohan (training, 20 Jan), Ritu (outage, 9 Jan)                                                |

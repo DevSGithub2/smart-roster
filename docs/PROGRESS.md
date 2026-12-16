@@ -98,5 +98,37 @@ migrations for every table in CLAUDE.md §7, RLS, indexes, typed server client).
 
 **Checklist IDs:** R1 and B7 at the data-model level.
 
-**Next step:** **Step 3: Seed data** (CLAUDE.md §13; confirm the seed numbers proposed in ASSUMPTIONS.md),
-plus a "reset demo data" script.
+**Next step:** Step 3: Seed data.
+
+---
+
+## Step 3: Seed data (2026-12-16) ✅
+
+**Built**
+
+- `src/server/seed/demoData.ts`: the demo dataset as a readable staffing sheet. Dev approved the
+  32-person split (4 leads, 4 floaters, 14 + 10 agents). It's described in ASSUMPTIONS.md §9.
+- `src/server/seed/buildSeed.ts`: turns the sheet into DB rows with fixed, readable UUIDs, and throws on a typo'd key.
+- `src/server/seed/buildSeed.test.ts`: 11 tests that pin the data to the brief (≥30 people, 80/20 split, separate
+  and shared processes, multi-brand people, every calendar rule and override, F1/F2 scenarios,
+  pending/rejected leaves, unique + deterministic ids).
+- Migration `20261216160000_reset_demo_data.sql`: `reset_demo_data(payload jsonb)` truncates and loads all tables in one
+  transaction. Only the service role can execute it.
+- `scripts/seed.ts` + `npm run db:seed` (tsx, reads `.env.local`).
+- Vitest config moved to `vitest.config.mts` (ESM), which removed a Vite warning.
+
+**Verified**
+
+- PGlite: load, then reload gives identical results, and a bad payload is rejected with the existing data unchanged.
+  Execute privilege: anon ✗, service_role ✓.
+- Live Supabase: `db:seed` loaded 32 employees / 20 brands / 36 brand-processes / 66 assignments.
+  Reading it back shows 16/20 single-resource brands. The public key calling reset gets "permission denied".
+- typecheck ✓ · lint ✓ · tests 15/15 ✓ · format ✓.
+
+**Note:** every row of one table in the payload must use the same keys. A missing key becomes NULL,
+not the column default (documented in the migration).
+
+**Checklist IDs:** A1, A2, A3, A4, S1, S2 (data level; UI comes in later steps). S3 extended (ASSUMPTIONS §9).
+
+**Next step:** **Step 4: Scheduling engine, calendar + availability** (`src/lib/scheduler/types.ts`,
+`calendar.ts`; tests for B1–B3, B5).

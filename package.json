@@ -13,7 +13,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:types": "supabase gen types typescript --remote --schema public > src/server/db/database.types.ts && prettier --write src/server/db/database.types.ts",
-    "db:push": "supabase db push --remote"
+    "db:push": "supabase db push --remote",
+    "db:seed": "tsx --env-file=.env.local scripts/seed.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
@@ -43,6 +44,7 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "supabase": "^3.6.0",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },
