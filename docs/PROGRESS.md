@@ -204,3 +204,43 @@ Optional §6: fair spread of offs (crowding cost) and preference-based schedulin
 **Next step:** **Step 6: Engine, validation & suggestions**. `validate.ts` (NO_COVERAGE,
 UNDER_MIN_STAFF, OVER_CAPACITY, SHIFT_CLASH, OFF_OR_LEAVE_ON_REQUIRED_DAY, PREFERENCE_VIOLATED,
 MULTI_BRAND_GAP) with explanations, `suggestBackup.ts`, and tests for D1–D7.
+
+---
+
+## Step 6: Engine, validation & suggestions (2026-12-17) ✅
+
+**Built** (`src/lib/scheduler/`)
+
+- `validate.ts`: `validateRoster(input, entries) → { coverage, conflicts }`. It works on any roster
+  (generated, hand-edited, or stale after a new leave). It reconciles approved absences over WORK cells,
+  then reports:
+  - coverage gaps, one per gap typed by cause (`OFF_OR_LEAVE_ON_REQUIRED_DAY` / `NO_COVERAGE` / `UNDER_MIN_STAFF`),
+    each with a plain-English message (what, why, who could cover);
+  - `MULTI_BRAND_GAP` (D5).
+- `employeeChecks.ts`: `OVER_CAPACITY`, `SHIFT_CLASH`, `WEEKLY_OFF_MISSING` (errors), and `PREFERENCE_VIOLATED`
+  (warning, explains which brand needed them: "client coverage takes priority").
+- `suggestBackup.ts`: ranked cover candidates (listed backup → same-pod floater → pod lead → same
+  process → other floaters), filtered by availability, capacity and shift. Max 5.
+- `describe.ts`: shared wording. `dates.formatDay` ("Sun 10 Jan").
+- `generateRoster` now returns `{ entries, coverage, conflicts, compOffsEarned }` by running the same validator.
+- `BrandProcess.podId` added to the engine input (for same-pod suggestions).
+- Migration `20261217090000_weekly_off_missing_conflict.sql` adds the `WEEKLY_OFF_MISSING` enum value. It was
+  tested on PGlite, applied live, and the types were regenerated.
+- ASSUMPTIONS §6: documented how conflicts are typed, their severities and the suggestion ranking.
+
+**Verified**
+
+- Demo data: **5 errors** (exactly the planned Inkwell ×4 and Quill gaps, each with suggestions)
+  and **20 warnings** (preferences overridden for coverage, plus Sneha's multi-brand impact).
+- F1/F3: approving Priya's leave for 20 Jan _without regenerating_ immediately flags Lumen CS + ACC,
+  with listed backups first (Arjun can take 2 more, exactly what's needed).
+- 16 new tests (D1–D8, F1/F3, F2, suggestion filters, determinism, demo regression): 68/68.
+- Mutation check: ignoring newly approved leave → 2 tests fail; ignoring capacity in suggestions → 1 fails.
+- typecheck ✓ · lint ✓ · format ✓.
+
+**Checklist IDs:** C5, D1–D8 (engine level), F1–F3 (engine level; UI in Step 10). Optional §6 #1
+backup recommendations: done in the engine.
+
+**Next step:** **Step 7: Services & generate flow**. Load the month from Supabase → engine → save draft
+roster + conflicts + earned comp-offs; Generate / Validate / Publish server actions; Overview page
+with stat cards and the conflict list.

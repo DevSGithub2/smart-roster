@@ -85,6 +85,21 @@ moves the off day elsewhere in the week and records a `PREFERENCE_VIOLATED` warn
 **draft**, with an `error` conflict that says what is wrong, why, and which employees could fix it.
 Publishing with open errors needs explicit confirmation.
 
+**How conflicts are reported (Step 6):**
+
+- Each coverage gap is reported **once**, typed by its cause. If an assigned person is away, it's
+  `OFF_OR_LEAVE_ON_REQUIRED_DAY`. If nobody is covering and nobody is away, it's `NO_COVERAGE`. If
+  some people are covering but not enough, it's `UNDER_MIN_STAFF`.
+- `MULTI_BRAND_GAP` is an `error` when one absence leaves 2+ brands uncovered. It's a `warning`
+  when only one of the affected brands has a gap (the others are covered by backups).
+- `WEEKLY_OFF_MISSING` is an `error` (the count is a hard rule). It mostly appears after manual edits.
+- Approved leave or unavailability always wins over the saved roster. If leave is approved after
+  generation, the person is treated as away and the gap appears straight away (F3).
+- Suggested cover, best first: listed backup → same-pod floater → same-pod lead → someone doing
+  the same process for another brand (same pod, then other pods) → other floaters. Candidates
+  must be on duty or on a public holiday, have spare capacity, and work the same shift. Up to 5 are
+  shown. If there are none, the message says a manager decision is needed (D8).
+
 ## 7. Roster lifecycle and change handling (R7, R8, F1–F3)
 
 | ID  | Assumption                                                                                                                                                                                        |
