@@ -578,7 +578,8 @@ export type Database = {
         | "SHIFT_CLASH"
         | "OFF_OR_LEAVE_ON_REQUIRED_DAY"
         | "PREFERENCE_VIOLATED"
-        | "MULTI_BRAND_GAP";
+        | "MULTI_BRAND_GAP"
+        | "WEEKLY_OFF_MISSING";
       employee_role: "agent" | "pod_lead" | "floater";
       entry_status: "WORK" | "WEEKLY_OFF" | "LEAVE" | "COMP_OFF" | "HOLIDAY" | "UNAVAILABLE";
       leave_status: "pending" | "approved" | "rejected";
@@ -707,6 +708,7 @@ export const Constants = {
         "OFF_OR_LEAVE_ON_REQUIRED_DAY",
         "PREFERENCE_VIOLATED",
         "MULTI_BRAND_GAP",
+        "WEEKLY_OFF_MISSING",
       ],
       employee_role: ["agent", "pod_lead", "floater"],
       entry_status: ["WORK", "WEEKLY_OFF", "LEAVE", "COMP_OFF", "HOLIDAY", "UNAVAILABLE"],
