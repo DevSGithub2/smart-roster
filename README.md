@@ -1,0 +1,32 @@
+# Smart Roster Management System
+
+A web app that helps an operations manager **plan, generate, validate and manage monthly
+rosters** for a support team working across many D2C brands, processes (CS, ACC, RET, NDR)
+and pods. Built for the Datastraw Tech Internship assessment.
+
+> 🚧 Work in progress. See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the current build step and
+> [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md) for every scheduling assumption.
+
+## Tech stack
+
+Next.js (App Router) + TypeScript (strict) · Tailwind CSS + shadcn/ui · Supabase (Postgres) ·
+Zod · Vitest · deployed on Vercel. The scheduling engine is plain, deterministic TypeScript.
+
+## Run locally
+
+Requires Node.js 20+.
+
+```bash
+npm install
+cp .env.example .env.local   # fill in Supabase keys (needed from Step 2 onwards)
+npm run dev                  # http://localhost:3000
+```
+
+| Script              | What it does                             |
+| ------------------- | ---------------------------------------- |
+| `npm run dev`       | Start the dev server                     |
+| `npm run build`     | Production build                         |
+| `npm run typecheck` | Generate route types and run `tsc`       |
+| `npm run lint`      | ESLint                                   |
+| `npm test`          | Vitest (scheduler and helper unit tests) |
+| `npm run format`    | Prettier                                 |

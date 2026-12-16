@@ -1,0 +1,35 @@
+import { DEFAULT_MONTH } from "@/lib/config";
+
+/** A month in "YYYY-MM" form, e.g. "2027-01". Used in URLs as ?month=. */
+export type MonthKey = string;
+
+const MONTH_KEY = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+export function isMonthKey(value: unknown): value is MonthKey {
+  return typeof value === "string" && MONTH_KEY.test(value);
+}
+
+/** Reads ?month= safely: anything malformed falls back to the demo month. */
+export function parseMonth(value: string | string[] | null | undefined): MonthKey {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return isMonthKey(raw) ? raw : DEFAULT_MONTH;
+}
+
+export function shiftMonth(month: MonthKey, delta: number): MonthKey {
+  const [year, mon] = month.split("-").map(Number);
+  // Work in "months since year 0" so December + 1 rolls over to January correctly.
+  const total = year * 12 + (mon - 1) + delta;
+  const nextYear = Math.floor(total / 12);
+  const nextMonth = (total % 12) + 1;
+  return `${nextYear}-${String(nextMonth).padStart(2, "0")}`;
+}
+
+export function formatMonth(month: MonthKey): string {
+  const [year, mon] = month.split("-").map(Number);
+  // UTC avoids the viewer's time zone shifting the date into the previous month.
+  return new Date(Date.UTC(year, mon - 1, 1)).toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}

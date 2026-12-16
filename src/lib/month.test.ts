@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_MONTH } from "@/lib/config";
+import { formatMonth, isMonthKey, parseMonth, shiftMonth } from "@/lib/month";
+
+describe("month helpers", () => {
+  it("accepts only YYYY-MM with a real month", () => {
+    expect(isMonthKey("2027-01")).toBe(true);
+    expect(isMonthKey("2027-13")).toBe(false);
+    expect(isMonthKey("2027-1")).toBe(false);
+    expect(isMonthKey(undefined)).toBe(false);
+  });
+
+  it("falls back to the demo month for bad input", () => {
+    expect(parseMonth("garbage")).toBe(DEFAULT_MONTH);
+    expect(parseMonth(undefined)).toBe(DEFAULT_MONTH);
+    expect(parseMonth(["2027-03", "2027-04"])).toBe("2027-03");
+  });
+
+  it("rolls over year boundaries in both directions", () => {
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftMonth("2027-01", -1)).toBe("2026-12");
+    expect(shiftMonth("2027-01", 14)).toBe("2028-03");
+  });
+
+  it("formats a month for display", () => {
+    expect(formatMonth("2027-01")).toBe("January 2027");
+  });
+});

@@ -1,0 +1,43 @@
+import {
+  Building2,
+  CalendarDays,
+  CalendarOff,
+  LayoutDashboard,
+  ListChecks,
+  type LucideIcon,
+  Network,
+  PartyPopper,
+  Users,
+  Workflow,
+} from "lucide-react";
+
+export type NavItem = { href: string; label: string; icon: LucideIcon };
+export type NavSection = { title: string; items: NavItem[] };
+
+// Single source for the sidebar and the mobile menu, so they never drift apart.
+export const NAV_SECTIONS: NavSection[] = [
+  {
+    title: "Plan",
+    items: [
+      { href: "/", label: "Overview", icon: LayoutDashboard },
+      { href: "/roster", label: "Roster", icon: CalendarDays },
+    ],
+  },
+  {
+    title: "Manage",
+    items: [
+      { href: "/employees", label: "Employees", icon: Users },
+      { href: "/brands", label: "Brands", icon: Building2 },
+      { href: "/processes", label: "Processes", icon: Workflow },
+      { href: "/pods", label: "Pods", icon: Network },
+      { href: "/rules", label: "Coverage rules", icon: ListChecks },
+      { href: "/leaves", label: "Leaves & comp-offs", icon: CalendarOff },
+      { href: "/holidays", label: "Holidays", icon: PartyPopper },
+    ],
+  },
+];
+
+export function isActive(href: string, pathname: string | null): boolean {
+  if (!pathname) return false;
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}

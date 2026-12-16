@@ -1,0 +1,52 @@
+"use client";
+
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { formatMonth, parseMonth, shiftMonth, type MonthKey } from "@/lib/month";
+
+/**
+ * The selected month lives in the URL (?month=YYYY-MM), not in client state,
+ * so every page (server-rendered) can read it and links/bookmarks keep it.
+ */
+export function MonthPicker(): React.ReactElement {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const month = parseMonth(searchParams.get("month"));
+
+  const go = (next: MonthKey): void => {
+    const params = new URLSearchParams(searchParams);
+    params.set("month", next);
+    router.push(`${pathname}?${params.toString()}`);
+  };
+
+  return (
+    <div className="flex items-center gap-1" role="group" aria-label="Roster month">
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={() => go(shiftMonth(month, -1))}
+        aria-label="Previous month"
+      >
+        <ChevronLeft />
+      </Button>
+      <span className="min-w-32 text-center text-sm font-medium" aria-live="polite">
+        {formatMonth(month)}
+      </span>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={() => go(shiftMonth(month, 1))}
+        aria-label="Next month"
+      >
+        <ChevronRight />
+      </Button>
+    </div>
+  );
+}
+
+/** Static stand-in shown while the URL is not available (prerender). */
+export function MonthPickerFallback(): React.ReactElement {
+  return <div className="bg-muted h-9 w-48 animate-pulse rounded-lg" aria-hidden />;
+}

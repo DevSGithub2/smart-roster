@@ -1,0 +1,32 @@
+"use client";
+
+import { Menu } from "lucide-react";
+import { Suspense, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { ActiveNavLinks } from "./ActiveNavLinks";
+import { Brand } from "./Brand";
+import { NavLinks } from "./NavLinks";
+
+/** Slide-out menu for screens narrower than the `lg` breakpoint. */
+export function MobileNav(): React.ReactElement {
+  const [open, setOpen] = useState(false);
+  const close = (): void => setOpen(false);
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open menu">
+          <Menu />
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="left" className="w-64 gap-6 px-3 py-5">
+        <SheetTitle className="sr-only">Navigation</SheetTitle>
+        <Brand />
+        <Suspense fallback={<NavLinks pathname={null} month={null} onNavigate={close} />}>
+          <ActiveNavLinks onNavigate={close} />
+        </Suspense>
+      </SheetContent>
+    </Sheet>
+  );
+}
