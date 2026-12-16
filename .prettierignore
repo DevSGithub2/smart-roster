@@ -4,3 +4,5 @@ package-lock.json
 next-env.d.ts
 docs/*.pdf
 src/components/ui
+supabase/.temp
+supabase/config.jsonc
