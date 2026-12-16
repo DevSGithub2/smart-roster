@@ -23,7 +23,7 @@ Every AI session reads this first and continues from "Next step".
 
 ---
 
-## Step 1: Scaffold & deploy (2026-12-16), local part done
+## Step 1: Scaffold & deploy (2026-12-16), local + GitHub done
 
 **Built**
 
@@ -52,7 +52,10 @@ Every AI session reads this first and continues from "Next step".
 
 **Checklist IDs:** none from §2 yet (infrastructure step).
 
-**Open:** push to GitHub and deploy to Vercel. Waiting on Dev's go-ahead, because both make the code/app public.
+**GitHub:** public repo https://github.com/DevSGithub2/smart-roster (branch `main`).
+The Datastraw PDFs in `docs/` are git-ignored on purpose (third-party documents) and exist only locally.
 
-**Next step:** finish Step 1 (GitHub + Vercel), then **Step 2: Database schema** (Supabase project,
+**Open:** Vercel deploy. The Vercel CLI isn't logged in; Dev runs `vercel login`, or imports the repo on vercel.com.
+
+**Next step:** finish Step 1 (Vercel), then **Step 2: Database schema** (Supabase project,
 migrations for every table in CLAUDE.md §7, RLS, indexes, typed server client).
