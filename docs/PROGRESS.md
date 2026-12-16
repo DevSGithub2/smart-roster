@@ -162,3 +162,45 @@ not the column default (documented in the migration).
 **Next step:** **Step 5: Engine, generation**. Weekly offs (preference, fairness, coverage-aware,
 partial weeks), work assignment with explicit backups (D1), capacity, holiday work → comp-off (D2).
 Tests for F1, F2 and determinism.
+
+---
+
+## Step 5: Engine, generation (2026-12-16) ✅
+
+**Built** (`src/lib/scheduler/`)
+
+- `context.ts`: lookups built once per run (primaries/backups per brand-process, sorted; backups
+  ordered floater → agent → pod lead).
+- `plan.ts`: `RosterPlan`, the grid of cells being filled (off vs on-duty, locked cells, workload).
+- `weeklyOffs.ts`:
+  - `markDaysWithoutWork`: a day with nothing to cover becomes HOLIDAY or a counted WEEKLY_OFF (E3).
+  - `planWeeklyOffs`: per Mon–Sun week (partial weeks under 4 days get no off, E4), picks the cheapest day.
+    Costs: gap 100000 ≫ not preferred 500 > backup needed 100 > crowding 1. Agents choose first,
+    floaters and leads last.
+- `assignWork.ts`: pass 1, primaries cover their own processes (capacity + shift checked); pass 2, listed
+  backups fill shortfalls only (D1). Gaps stay gaps.
+- `coverage.ts`: `computeCoverage` gives MET / SHORT / UNCOVERED per brand-process per required day (C3).
+  It works from entries alone, so it can be reused after edits.
+- `generate.ts`: `generateRoster(input, { lockedEntries })` returns `{ entries, coverage, compOffsEarned }`.
+- Seed fix: Kora ACC was a 7-day single-person process with no backup (unintended gaps), so it now has Arjun as backup.
+  Live DB re-seeded.
+- ASSUMPTIONS: added E7 (weekly off still owed in a leave week) and E8 (backups can be called in on holidays,
+  never on their off/leave).
+- Tests: `generate.test.ts`, 17 new (F1 with/without backup, F2, weekly offs + preference + stub week,
+  D7 staggering, B5 Saturday 2, E3, backups never pulled off leave, capacity, shift, comp-off, pending
+  leave, locked cells, determinism), plus a demo-data regression. Test helper `__tests__/seedInput.ts`
+  maps the seed to engine input.
+
+**Verified**
+
+- Demo data, Jan 2027: 992 entries in ~20 ms, 941/946 coverage cells met. The 5 open ones are exactly the intended
+  gaps: Inkwell's 4 Sundays (no backup) and Quill on 22 Jan (Sneha's leave). 0 over capacity. Deterministic.
+- Mutation check: with gap cost set to 0, 2 tests fail; with the preference cost set to 0, 3 tests fail. So the tests really bite.
+- 52/52 tests · typecheck ✓ · lint ✓ · format ✓.
+
+**Checklist IDs:** C2, C4, B6 (engine level); D7 behaviour in generation (warnings come in Step 6).
+Optional §6: fair spread of offs (crowding cost) and preference-based scheduling are built into the cost function.
+
+**Next step:** **Step 6: Engine, validation & suggestions**. `validate.ts` (NO_COVERAGE,
+UNDER_MIN_STAFF, OVER_CAPACITY, SHIFT_CLASH, OFF_OR_LEAVE_ON_REQUIRED_DAY, PREFERENCE_VIOLATED,
+MULTI_BRAND_GAP) with explanations, `suggestBackup.ts`, and tests for D1–D7.

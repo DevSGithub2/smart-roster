@@ -38,6 +38,8 @@ Status legend: ✅ agreed. All assumptions below were agreed on 2026-12-16.
 | E4  | Partial weeks at the start or end of a month get a weekly off only if **4 or more** of their days fall in that month. This stops a 1–3 day stub week from costing a whole off day.                                       | D4: ≥4-day rule             |
 | E5  | **Daily capacity**: an employee can cover at most `max_brand_processes_per_day` brand-processes per day (default **4**, so one person can handle CS+ACC for 2 small brands). Going over this is `OVER_CAPACITY` (error). | Yes: Employees page         |
 | E6  | Employees on the same brand can have different preferred offs (B6). The engine also tries **not to give co-workers on the same brand-process the same off day** when that would push coverage below `min_staff`.         | —                           |
+| E7  | Weekly offs are still owed in a week with leave, and land on a day the employee isn't already away. If they're away the whole week, no off is given.                                                                     | —                           |
+| E8  | A backup can be called in on a public holiday (and earns a comp-off), but never on their weekly off, leave or comp-off day.                                                                                              | —                           |
 
 ## 4. Roles, pods and assignments (A1–A5)
 
@@ -138,7 +140,7 @@ it replaces everything, in one transaction. Tests in `buildSeed.test.ts` check i
   Nikhil Verma cover two brands each), and 10 agents on the four shared brands.
 - **4 pods** (Alpha, Beta, Gamma, Delta). Each has a pod lead, a floater and 5 brands.
 - **20 brands: 16 one-person (80%) and 4 shared**:
-  - Kora Activewear: 3 people on separate CS / ACC / NDR. The ACC person backs up CS.
+  - Kora Activewear: 3 people on separate CS / ACC / NDR. The ACC person backs up CS, and the pod floater backs up ACC.
   - Tidal Home: 2 people share CS (2 needed on Mondays), plus 1 on NDR.
   - Saffron Kitchen: CS every day, ACC Mon–Sat (different calendars in one brand).
   - Orbit Audio: 2 people on CS, Mon–Sat, and both are needed on Saturdays.
