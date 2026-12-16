@@ -14,6 +14,7 @@ export function brandProcess(overrides: Partial<BrandProcess> = {}): BrandProces
     id: "bp-1",
     brandId: "brand-1",
     brandName: "Test Brand",
+    podId: "pod-1",
     processCode: "CS",
     calendarRule: "ALL_DAYS",
     customDays: [],

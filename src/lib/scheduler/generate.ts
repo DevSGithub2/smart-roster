@@ -6,11 +6,12 @@
 //   3. days with nothing to cover become a holiday or a weekly off (E3)
 //   4. remaining weekly offs, chosen by coverage cost and preference (D7)
 //   5. work: own brand-processes first, then listed backups for any shortfall (D1)
-// Problems are NOT judged here: validation (Step 6) turns gaps and broken rules into conflicts.
+// The generator never judges its own output: the same validateRoster() that checks manual edits
+// checks the generated roster, so gaps and broken rules are always reported the same way.
 
 import { buildContext } from "./context";
-import { computeCoverage } from "./coverage";
 import { monthDays } from "./dates";
+import { validateRoster } from "./validate";
 import { RosterPlan } from "./plan";
 import { assignWork } from "./assignWork";
 import { markDaysWithoutWork, planWeeklyOffs } from "./weeklyOffs";
@@ -64,5 +65,5 @@ export function generateRoster(
     .filter((e) => e.status === "WORK" && e.brandProcessIds.length > 0 && ctx.holidays.has(e.date))
     .map((e) => ({ employeeId: e.employeeId, date: e.date }));
 
-  return { entries, coverage: computeCoverage(ctx.required, entries), compOffsEarned };
+  return { entries, compOffsEarned, ...validateRoster(input, entries) };
 }

@@ -7,6 +7,7 @@ export function seedSchedulerInput(month = "2027-01"): SchedulerInput {
   const seed = buildSeed();
   const processCode = new Map(seed.processes.map((p) => [p.id!, p.code]));
   const brandName = new Map(seed.brands.map((b) => [b.id!, b.name]));
+  const brandPod = new Map(seed.brands.map((b) => [b.id!, b.pod_id]));
   return {
     month,
     employees: seed.employees.map((e) => ({
@@ -23,6 +24,7 @@ export function seedSchedulerInput(month = "2027-01"): SchedulerInput {
       id: bp.id!,
       brandId: bp.brand_id,
       brandName: brandName.get(bp.brand_id)!,
+      podId: brandPod.get(bp.brand_id)!,
       processCode: processCode.get(bp.process_id)!,
       calendarRule: bp.calendar_rule!,
       customDays: bp.custom_days ?? [],

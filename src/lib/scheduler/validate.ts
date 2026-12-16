@@ -1,0 +1,174 @@
+// validateRoster(input, entries): finds every problem in a roster and explains it (PDF §3D, C5).
+//
+// It works on ANY roster: freshly generated, edited by a manager (E7), or generated before a leave
+// was approved (F3). It never changes the roster; it only reports conflicts and suggests cover.
+
+import { buildContext, type SchedulerContext } from "./context";
+import { computeCoverage } from "./coverage";
+import { formatDay, monthDays } from "./dates";
+import { awayPhrase, bpLabel, joinNames, OFF_STATUSES, people, personName } from "./describe";
+import { employeeConflicts } from "./employeeChecks";
+import { entryKey, suggestCover, type EntryIndex } from "./suggestBackup";
+import type {
+  Conflict,
+  ConflictType,
+  CoverageCell,
+  RosterEntry,
+  SchedulerInput,
+  ValidationResult,
+} from "./types";
+
+/**
+ * Approved leave, comp-offs and unavailable days are hard facts. If the roster still shows someone
+ * working on such a day (e.g. leave approved after generation), they are treated as away.
+ */
+function reconcile(ctx: SchedulerContext, entries: RosterEntry[]): RosterEntry[] {
+  return entries
+    .filter((e) => ctx.employeeById.has(e.employeeId))
+    .map((e) => {
+      const away = ctx.absences.get(e.employeeId)?.get(e.date);
+      return away && e.status === "WORK" ? { ...e, status: away, brandProcessIds: [] } : e;
+    });
+}
+
+/** Why a brand-process is short, in words: who is away, or why on-duty people aren't on it. */
+function explainShortfall(
+  ctx: SchedulerContext,
+  entries: EntryIndex,
+  cell: CoverageCell,
+): {
+  type: ConflictType;
+  cause: string;
+  awayId: string | null;
+} {
+  const primaries = ctx.primaries.get(cell.brandProcessId) ?? [];
+  if (primaries.length === 0) {
+    return { type: "NO_COVERAGE", cause: "Nobody is assigned to it as primary.", awayId: null };
+  }
+  const reasons: string[] = [];
+  let awayId: string | null = null;
+  for (const p of primaries) {
+    const entry = entries.get(entryKey(p.id, cell.date));
+    if (!entry || entry.brandProcessIds.includes(cell.brandProcessId)) continue;
+    if (OFF_STATUSES.has(entry.status)) {
+      awayId ??= p.id;
+      reasons.push(`${p.name} is ${awayPhrase(entry.status)}`);
+    } else if (entry.brandProcessIds.length >= p.maxBrandProcessesPerDay) {
+      reasons.push(`${p.name} is already at their daily limit`);
+    } else {
+      reasons.push(`${p.name} is not rostered on it`);
+    }
+  }
+  const type: ConflictType = awayId
+    ? "OFF_OR_LEAVE_ON_REQUIRED_DAY"
+    : cell.assigned.length === 0
+      ? "NO_COVERAGE"
+      : "UNDER_MIN_STAFF";
+  const cause = reasons.length > 0 ? `${joinNames(reasons)}.` : "";
+  return { type, cause, awayId };
+}
+
+function coverageConflicts(
+  ctx: SchedulerContext,
+  entries: EntryIndex,
+  coverage: CoverageCell[],
+): Conflict[] {
+  return coverage
+    .filter((cell) => cell.status !== "MET")
+    .map((cell) => {
+      const label = bpLabel(ctx, cell.brandProcessId);
+      const day = formatDay(cell.date);
+      const covering = cell.assigned.map((id) => personName(ctx, id));
+      const head =
+        covering.length === 0
+          ? `${label} needs ${people(cell.required)} on ${day}, but nobody is covering it.`
+          : `${label} needs ${people(cell.required)} on ${day}, but only ${joinNames(covering)} ${covering.length === 1 ? "is" : "are"} covering.`;
+      const { type, cause, awayId } = explainShortfall(ctx, entries, cell);
+      const candidates = suggestCover(ctx, entries, cell.brandProcessId, cell.date);
+      const next =
+        candidates.length > 0
+          ? `Could cover: ${joinNames(candidates.slice(0, 3).map((c) => personName(ctx, c.employeeId)))}.`
+          : "Nobody available can cover it: needs a manager decision (move a weekly off, add a backup, or accept the gap).";
+      return {
+        type,
+        severity: "error" as const,
+        date: cell.date,
+        brandProcessId: cell.brandProcessId,
+        employeeId: awayId,
+        message: [head, cause, next].filter(Boolean).join(" "),
+        candidates,
+      };
+    });
+}
+
+/** D5: one person away while they are primary on 2+ brands that need cover that day. */
+function multiBrandConflicts(
+  ctx: SchedulerContext,
+  entries: RosterEntry[],
+  coverage: Map<string, CoverageCell>,
+): Conflict[] {
+  const found: Conflict[] = [];
+  for (const entry of entries) {
+    if (!OFF_STATUSES.has(entry.status)) continue;
+    const required = (ctx.primaryOf.get(entry.employeeId) ?? []).filter((id) =>
+      coverage.has(`${entry.date}|${id}`),
+    );
+    const byBrand = new Map<string, string[]>();
+    for (const id of required) {
+      const brand = ctx.brandProcessById.get(id)!.brandName;
+      byBrand.set(brand, [...(byBrand.get(brand) ?? []), id]);
+    }
+    if (byBrand.size < 2) continue;
+
+    const impacts = [...byBrand].map(([brand, ids]) => {
+      const open = ids.filter((id) => coverage.get(`${entry.date}|${id}`)!.status !== "MET");
+      const coveredBy = [
+        ...new Set(ids.flatMap((id) => coverage.get(`${entry.date}|${id}`)!.assigned)),
+      ];
+      const text =
+        open.length > 0
+          ? "no cover"
+          : `covered by ${joinNames(coveredBy.map((id) => personName(ctx, id)))}`;
+      return { brand, gap: open.length > 0, text };
+    });
+    const gaps = impacts.filter((i) => i.gap).length;
+    if (gaps === 0) continue;
+    found.push({
+      type: "MULTI_BRAND_GAP",
+      severity: gaps >= 2 ? "error" : "warning",
+      date: entry.date,
+      brandProcessId: null,
+      employeeId: entry.employeeId,
+      message: `${personName(ctx, entry.employeeId)} is ${awayPhrase(entry.status)} on ${formatDay(entry.date)}, which affects ${byBrand.size} brands: ${impacts.map((i) => `${i.brand} (${i.text})`).join(", ")}.`,
+      candidates: [],
+    });
+  }
+  return found;
+}
+
+const SEVERITY_ORDER = { error: 0, warning: 1 } as const;
+
+export function validateRoster(
+  input: SchedulerInput,
+  rosterEntries: RosterEntry[],
+): ValidationResult {
+  const ctx = buildContext(input);
+  const entries = reconcile(ctx, rosterEntries);
+  const index: EntryIndex = new Map(entries.map((e) => [entryKey(e.employeeId, e.date), e]));
+  const coverage = computeCoverage(ctx.required, entries);
+  const coverageByKey = new Map(coverage.map((c) => [`${c.date}|${c.brandProcessId}`, c]));
+
+  const conflicts = [
+    ...coverageConflicts(ctx, index, coverage),
+    ...multiBrandConflicts(ctx, entries, coverageByKey),
+    ...employeeConflicts(ctx, index, coverageByKey, monthDays(input.month)),
+  ].sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] ||
+      a.type.localeCompare(b.type) ||
+      (a.brandProcessId ?? "").localeCompare(b.brandProcessId ?? "") ||
+      (a.employeeId ?? "").localeCompare(b.employeeId ?? ""),
+  );
+  return { coverage, conflicts };
+}

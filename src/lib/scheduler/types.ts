@@ -34,6 +34,8 @@ export type BrandProcess = {
   id: string;
   brandId: string;
   brandName: string;
+  /** The brand's pod: used to suggest same-pod cover first. */
+  podId: string;
   processCode: string;
   calendarRule: CalendarRule;
   /** Weekdays it runs on, only for CUSTOM. */
@@ -121,8 +123,47 @@ export type GenerateOptions = {
   lockedEntries?: RosterEntry[];
 };
 
-export type GeneratedRoster = {
-  entries: RosterEntry[];
+export type ConflictType =
+  | "NO_COVERAGE" // D1: required, nobody covering, no absence to blame
+  | "UNDER_MIN_STAFF" // D4: some cover, but fewer than needed
+  | "OFF_OR_LEAVE_ON_REQUIRED_DAY" // D3: the gap is caused by an assigned person being away
+  | "OVER_CAPACITY" // D2: more brand-processes than the person's daily limit
+  | "SHIFT_CLASH" // D2: two different shifts on one day
+  | "MULTI_BRAND_GAP" // D5: one person's absence affects 2+ brands
+  | "WEEKLY_OFF_MISSING" // D6: fewer weekly offs than the person is entitled to (hard rule)
+  | "PREFERENCE_VIOLATED"; // D6/D7: preferred off day not given (soft)
+
+/** error = a hard rule is broken; warning = a preference is not met (D7). */
+export type Severity = "error" | "warning";
+
+/** Someone who could fill a gap, and why they were suggested. */
+export type CoverCandidate = {
+  employeeId: string;
+  reason: string;
+  /** How many more brand-processes they can take on that day. */
+  capacityLeft: number;
+  /** Covering would mean working a public holiday (earns a comp-off). */
+  onHoliday: boolean;
+};
+
+export type Conflict = {
+  type: ConflictType;
+  severity: Severity;
+  date: ISODate;
+  brandProcessId: string | null;
+  employeeId: string | null;
+  /** Plain-English explanation: what is wrong and why (C5). */
+  message: string;
+  /** Who could fix a coverage gap. Empty = nobody available: needs a manager decision (D8). */
+  candidates: CoverCandidate[];
+};
+
+export type ValidationResult = {
   coverage: CoverageCell[];
+  conflicts: Conflict[];
+};
+
+export type GeneratedRoster = ValidationResult & {
+  entries: RosterEntry[];
   compOffsEarned: EarnedCompOff[];
 };

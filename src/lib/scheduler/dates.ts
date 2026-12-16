@@ -50,3 +50,13 @@ export function weeksOfMonth(month: MonthKey): ISODate[][] {
   }
   return weeks;
 }
+
+/** Human-readable day for messages, e.g. "Sun 10 Jan". */
+export function formatDay(date: ISODate): string {
+  return new Date(toUtc(date)).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+}

@@ -1,0 +1,339 @@
+import { describe, expect, it } from "vitest";
+import { generateRoster } from "../generate";
+import type { Assignment, Conflict, Leave, RosterEntry, SchedulerInput } from "../types";
+import { validateRoster } from "../validate";
+import { brandProcess, employee, schedulerInput } from "./fixtures";
+import { seedSchedulerInput } from "./seedInput";
+
+const primary = (employeeId: string, brandProcessId: string): Assignment => ({
+  employeeId,
+  brandProcessId,
+  kind: "primary",
+});
+const backup = (employeeId: string, brandProcessId: string): Assignment => ({
+  employeeId,
+  brandProcessId,
+  kind: "backup",
+});
+const leaveOn = (employeeId: string, date: string): Leave => ({
+  employeeId,
+  startDate: date,
+  endDate: date,
+  type: "planned",
+  status: "approved",
+});
+const work = (employeeId: string, date: string, brandProcessIds: string[]): RosterEntry => ({
+  employeeId,
+  date,
+  status: "WORK",
+  brandProcessIds,
+  isManualOverride: true,
+});
+const errors = (conflicts: Conflict[]): Conflict[] =>
+  conflicts.filter((c) => c.severity === "error");
+const ofType = (conflicts: Conflict[], type: Conflict["type"]): Conflict[] =>
+  conflicts.filter((c) => c.type === type);
+
+/** Lumen: Priya alone on a 365-day brand-process, Arjun (floater, same pod) optionally her backup. */
+function lumen(withBackup: boolean, extra: Partial<SchedulerInput> = {}): SchedulerInput {
+  return schedulerInput({
+    employees: [
+      employee({ id: "priya", name: "Priya Sharma", preferredOffDays: ["SUN"] }),
+      employee({ id: "arjun", name: "Arjun Mehta", role: "floater" }),
+    ],
+    brandProcesses: [brandProcess({ id: "lumen-cs", brandName: "Lumen Skincare" })],
+    assignments: [
+      primary("priya", "lumen-cs"),
+      ...(withBackup ? [backup("arjun", "lumen-cs")] : []),
+    ],
+    ...extra,
+  });
+}
+
+describe("validateRoster", () => {
+  it("finds no errors in a roster that meets every rule", () => {
+    const roster = generateRoster(lumen(true));
+    expect(errors(roster.conflicts)).toEqual([]);
+  });
+
+  it("D3: blames the absence when a weekly off leaves a sole-resource brand uncovered", () => {
+    const roster = generateRoster(lumen(false));
+    const gaps = ofType(roster.conflicts, "OFF_OR_LEAVE_ON_REQUIRED_DAY");
+    expect(gaps.length).toBeGreaterThan(0);
+    expect(gaps.every((c) => c.severity === "error" && c.employeeId === "priya")).toBe(true);
+    expect(gaps[0].message).toContain("Priya Sharma is on weekly off");
+    // Not a listed backup, but the same pod's floater is suggested (F1: help find a resolution).
+    expect(gaps[0].candidates[0]).toMatchObject({
+      employeeId: "arjun",
+      reason: "Floater in the same pod",
+    });
+  });
+
+  it("D1: flags a required brand-process that nobody is assigned to", () => {
+    const input = schedulerInput({
+      employees: [employee({ id: "x" })],
+      brandProcesses: [brandProcess({ id: "orphan", calendarRule: "SUNDAYS_AND_HOLIDAYS_OFF" })],
+    });
+    const { conflicts } = generateRoster(input);
+    const gaps = ofType(conflicts, "NO_COVERAGE");
+    expect(gaps).toHaveLength(23);
+    expect(gaps[0].message).toContain("Nobody is assigned to it as primary");
+  });
+
+  it("D4: flags too few people when the minimum is higher than the team", () => {
+    const input = schedulerInput({
+      employees: [employee({ id: "varun", name: "Varun Kapoor" })],
+      brandProcesses: [
+        brandProcess({
+          id: "orbit",
+          calendarRule: "SUNDAYS_AND_HOLIDAYS_OFF",
+          dayRules: { SAT: 2 },
+        }),
+      ],
+      assignments: [primary("varun", "orbit")],
+    });
+    const short = ofType(generateRoster(input).conflicts, "UNDER_MIN_STAFF");
+    expect(short.map((c) => c.date)).toEqual([
+      "2027-01-02",
+      "2027-01-09",
+      "2027-01-16",
+      "2027-01-23",
+      "2027-01-30",
+    ]);
+    expect(short[0].message).toContain(
+      "needs 2 people on Sat 2 Jan, but only Varun Kapoor is covering",
+    );
+  });
+
+  it("D2: flags a manual edit that goes over daily capacity", () => {
+    const input = lumen(true, {
+      employees: [employee({ id: "priya", maxBrandProcessesPerDay: 1 })],
+      brandProcesses: [brandProcess({ id: "a" }), brandProcess({ id: "b", processCode: "ACC" })],
+      assignments: [primary("priya", "a"), primary("priya", "b")],
+    });
+    const { conflicts } = validateRoster(input, [work("priya", "2027-01-05", ["a", "b"])]);
+    expect(ofType(conflicts, "OVER_CAPACITY")).toHaveLength(1);
+  });
+
+  it("D2: flags two different shifts on one day", () => {
+    const input = schedulerInput({
+      employees: [employee({ id: "x" })],
+      brandProcesses: [brandProcess({ id: "day" }), brandProcess({ id: "night", shift: "NIGHT" })],
+      assignments: [primary("x", "day"), primary("x", "night")],
+    });
+    const { conflicts } = validateRoster(input, [work("x", "2027-01-05", ["day", "night"])]);
+    expect(ofType(conflicts, "SHIFT_CLASH")[0].message).toContain("DAY and NIGHT shifts");
+  });
+
+  it("D5: one absence that leaves two brands uncovered is an error; one covered brand makes it a warning", () => {
+    const twoBrands = (withBackup: boolean): SchedulerInput =>
+      schedulerInput({
+        employees: [
+          employee({ id: "sneha", name: "Sneha Iyer" }),
+          employee({ id: "arjun", role: "floater" }),
+        ],
+        brandProcesses: [
+          brandProcess({
+            id: "petal",
+            brandId: "petal",
+            brandName: "Petal & Pine",
+            calendarRule: "SUNDAYS_AND_HOLIDAYS_OFF",
+          }),
+          brandProcess({
+            id: "quill",
+            brandId: "quill",
+            brandName: "Quill Stationery",
+            calendarRule: "SUNDAYS_AND_HOLIDAYS_OFF",
+          }),
+        ],
+        assignments: [
+          primary("sneha", "petal"),
+          primary("sneha", "quill"),
+          ...(withBackup ? [backup("arjun", "petal")] : []),
+        ],
+        leaves: [leaveOn("sneha", "2027-01-22")],
+      });
+    const bothOpen = ofType(generateRoster(twoBrands(false)).conflicts, "MULTI_BRAND_GAP");
+    expect(bothOpen).toHaveLength(1);
+    expect(bothOpen[0].severity).toBe("error");
+    expect(bothOpen[0].message).toContain("affects 2 brands");
+
+    const oneOpen = ofType(generateRoster(twoBrands(true)).conflicts, "MULTI_BRAND_GAP");
+    expect(oneOpen[0].severity).toBe("warning");
+    expect(oneOpen[0].message).toContain("Quill Stationery (no cover)");
+  });
+
+  it("D6: flags a week where a manual edit removed someone's weekly off", () => {
+    const input = lumen(true);
+    const roster = generateRoster(input);
+    const edited = roster.entries.map((e) =>
+      e.employeeId === "priya" && e.date === "2027-01-10" ? work("priya", e.date, ["lumen-cs"]) : e,
+    );
+    const missing = ofType(validateRoster(input, edited).conflicts, "WEEKLY_OFF_MISSING");
+    expect(missing).toHaveLength(1);
+    expect(missing[0]).toMatchObject({
+      severity: "error",
+      employeeId: "priya",
+      date: "2027-01-04",
+    });
+  });
+
+  it("D7: an overridden preference is only a warning, and says why", () => {
+    const input = schedulerInput({
+      employees: [
+        employee({ id: "varun" }),
+        employee({ id: "nisha", name: "Nisha Thakur", preferredOffDays: ["SAT"] }),
+      ],
+      brandProcesses: [
+        brandProcess({
+          id: "orbit",
+          brandName: "Orbit Audio",
+          calendarRule: "SUNDAYS_AND_HOLIDAYS_OFF",
+          dayRules: { SAT: 2 },
+        }),
+      ],
+      assignments: [primary("varun", "orbit"), primary("nisha", "orbit")],
+    });
+    const { conflicts } = generateRoster(input);
+    expect(errors(conflicts)).toEqual([]);
+    const pref = ofType(conflicts, "PREFERENCE_VIOLATED");
+    expect(pref).toHaveLength(4); // one per full week
+    expect(pref[0].message).toBe(
+      "Nisha Thakur prefers Saturday off but works Sat 9 Jan: Orbit Audio · CS needs 2 people that day (client coverage takes priority).",
+    );
+  });
+
+  it("F1/F3: leave approved after generation flags the gap and suggests the listed backup first", () => {
+    const roster = generateRoster(lumen(true));
+    expect(errors(roster.conflicts)).toEqual([]);
+
+    const afterChange = validateRoster(
+      lumen(true, { leaves: [leaveOn("priya", "2027-01-20")] }),
+      roster.entries,
+    );
+    const [gap] = errors(afterChange.conflicts);
+    expect(gap).toMatchObject({
+      type: "OFF_OR_LEAVE_ON_REQUIRED_DAY",
+      date: "2027-01-20",
+      employeeId: "priya",
+    });
+    expect(gap.message).toContain("Priya Sharma is on leave");
+    expect(gap.candidates[0]).toMatchObject({
+      employeeId: "arjun",
+      reason: "Listed backup for Lumen Skincare · CS",
+    });
+  });
+
+  it("F2: when 1 of 3 becomes unavailable, shows whether the remaining team can still cover", () => {
+    const kora = (leaves: Leave[]): SchedulerInput =>
+      schedulerInput({
+        employees: [
+          employee({ id: "vikram" }),
+          employee({ id: "ananya", name: "Ananya Rao" }),
+          employee({ id: "karan" }),
+        ],
+        brandProcesses: [
+          brandProcess({ id: "kora-cs", calendarRule: "SUNDAYS_AND_HOLIDAYS_OFF" }),
+          brandProcess({
+            id: "kora-acc",
+            processCode: "ACC",
+            calendarRule: "SUNDAYS_AND_HOLIDAYS_OFF",
+          }),
+          brandProcess({
+            id: "kora-ndr",
+            processCode: "NDR",
+            calendarRule: "SUNDAYS_AND_HOLIDAYS_OFF",
+          }),
+        ],
+        assignments: [
+          primary("vikram", "kora-cs"),
+          primary("ananya", "kora-acc"),
+          backup("ananya", "kora-cs"),
+          primary("karan", "kora-ndr"),
+        ],
+        leaves,
+      });
+    const roster = generateRoster(kora([]));
+    const after = validateRoster(kora([leaveOn("vikram", "2027-01-12")]), roster.entries);
+    const [gap] = errors(after.conflicts);
+    expect(gap.brandProcessId).toBe("kora-cs");
+    // Ananya is still on duty with room for one more process, so the remaining two can keep cover.
+    expect(gap.candidates[0]).toMatchObject({ employeeId: "ananya", capacityLeft: 3 });
+    expect(
+      after.coverage.filter((c) => c.date === "2027-01-12" && c.status === "MET"),
+    ).toHaveLength(2);
+  });
+
+  it("D8: says clearly when nobody can fill a gap", () => {
+    const input = schedulerInput({
+      employees: [employee({ id: "tanvi", name: "Tanvi Kulkarni" })],
+      brandProcesses: [brandProcess({ id: "inkwell" })],
+      assignments: [primary("tanvi", "inkwell")],
+    });
+    const gap = errors(generateRoster(input).conflicts)[0];
+    expect(gap.candidates).toEqual([]);
+    expect(gap.message).toContain("Nobody available can cover it: needs a manager decision");
+  });
+
+  it("never suggests someone who is away, at capacity, or on another shift", () => {
+    const input = schedulerInput({
+      employees: [
+        employee({ id: "priya" }),
+        employee({ id: "away", role: "floater" }),
+        employee({ id: "full", role: "floater", maxBrandProcessesPerDay: 1 }),
+        employee({ id: "night", role: "floater" }),
+        employee({ id: "free", role: "floater" }),
+      ],
+      brandProcesses: [
+        brandProcess({ id: "cs" }),
+        brandProcess({ id: "other" }),
+        brandProcess({ id: "late", shift: "NIGHT" }),
+      ],
+      assignments: [primary("priya", "cs")],
+      leaves: [leaveOn("priya", "2027-01-20"), leaveOn("away", "2027-01-20")],
+    });
+    const entries = [
+      work("full", "2027-01-20", ["other"]),
+      work("night", "2027-01-20", ["late"]),
+      work("free", "2027-01-20", []),
+      { ...work("away", "2027-01-20", []), status: "LEAVE" as const },
+    ];
+    const gap = validateRoster(input, entries).conflicts.find(
+      (c) => c.brandProcessId === "cs" && c.date === "2027-01-20",
+    )!;
+    expect(gap.candidates.map((c) => c.employeeId)).toEqual(["free"]);
+  });
+
+  it("is deterministic", () => {
+    const input = seedSchedulerInput();
+    const roster = generateRoster(input);
+    expect(validateRoster(input, [...roster.entries].reverse())).toEqual(
+      validateRoster(input, roster.entries),
+    );
+  });
+});
+
+describe("validateRoster on the demo dataset (January 2027)", () => {
+  const { conflicts } = generateRoster(seedSchedulerInput());
+
+  it("reports exactly the intended errors: Inkwell's 4 uncovered weekly offs and Quill on Sneha's leave", () => {
+    const found = errors(conflicts).map(
+      (c) => `${c.date} ${c.type} ${c.message.split(" needs")[0]}`,
+    );
+    expect(found).toEqual([
+      "2027-01-10 OFF_OR_LEAVE_ON_REQUIRED_DAY Inkwell Books · CS",
+      "2027-01-17 OFF_OR_LEAVE_ON_REQUIRED_DAY Inkwell Books · CS",
+      "2027-01-22 OFF_OR_LEAVE_ON_REQUIRED_DAY Quill Stationery · CS",
+      "2027-01-24 OFF_OR_LEAVE_ON_REQUIRED_DAY Inkwell Books · CS",
+      "2027-01-31 OFF_OR_LEAVE_ON_REQUIRED_DAY Inkwell Books · CS",
+    ]);
+    expect(errors(conflicts).every((c) => c.candidates.length > 0)).toBe(true);
+  });
+
+  it("only warns about preferences and multi-brand impact otherwise", () => {
+    const warningTypes = new Set(
+      conflicts.filter((c) => c.severity === "warning").map((c) => c.type),
+    );
+    expect(warningTypes).toEqual(new Set(["PREFERENCE_VIOLATED", "MULTI_BRAND_GAP"]));
+  });
+});
