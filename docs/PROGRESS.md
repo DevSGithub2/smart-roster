@@ -23,7 +23,7 @@ Every AI session reads this first and continues from "Next step".
 
 ---
 
-## Step 1: Scaffold & deploy (2026-12-16), local + GitHub done
+## Step 1: Scaffold & deploy (2026-12-16) ✅
 
 **Built**
 
@@ -55,7 +55,12 @@ Every AI session reads this first and continues from "Next step".
 **GitHub:** public repo https://github.com/DevSGithub2/smart-roster (branch `main`).
 The Datastraw PDFs in `docs/` are git-ignored on purpose (third-party documents) and exist only locally.
 
-**Open:** Vercel deploy. The Vercel CLI isn't logged in; Dev runs `vercel login`, or imports the repo on vercel.com.
+**Vercel:** project `dev-s7/smart-roster`, connected to the GitHub repo (every push to `main` redeploys).
+Public URL: **https://smart-roster-five.vercel.app**. Checked: `/`, `/roster` and `/employees?month=2027-03` return 200
+with no login, and an unknown path returns 404. (The `smart-roster-dev-s7.vercel.app` alias sits behind Vercel
+Deployment Protection, so always share the `-five` URL.)
 
-**Next step:** finish Step 1 (Vercel), then **Step 2: Database schema** (Supabase project,
+Step 1 is done.
+
+**Next step:** **Step 2: Database schema** (Supabase project,
 migrations for every table in CLAUDE.md §7, RLS, indexes, typed server client).

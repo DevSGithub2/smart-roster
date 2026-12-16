@@ -4,6 +4,8 @@ A web app that helps an operations manager **plan, generate, validate and manage
 rosters** for a support team working across many D2C brands, processes (CS, ACC, RET, NDR)
 and pods. Built for the Datastraw Tech Internship assessment.
 
+**Live app:** https://smart-roster-five.vercel.app (no login needed)
+
 > 🚧 Work in progress. See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the current build step and
 > [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md) for every scheduling assumption.
 
