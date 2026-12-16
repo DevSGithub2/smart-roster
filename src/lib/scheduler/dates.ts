@@ -40,3 +40,13 @@ export function monthDays(month: MonthKey): ISODate[] {
 export function isInMonth(date: ISODate, month: MonthKey): boolean {
   return date.startsWith(`${month}-`);
 }
+
+/** The month's days grouped into Monday–Sunday weeks; the first and last may be partial. */
+export function weeksOfMonth(month: MonthKey): ISODate[][] {
+  const weeks: ISODate[][] = [];
+  for (const date of monthDays(month)) {
+    if (weeks.length === 0 || weekdayOf(date) === "MON") weeks.push([]);
+    weeks[weeks.length - 1].push(date);
+  }
+  return weeks;
+}

@@ -84,3 +84,45 @@ export type SchedulerInput = {
 
 /** Why an employee cannot work on a day, before weekly offs are planned. */
 export type AbsenceReason = "LEAVE" | "COMP_OFF" | "UNAVAILABLE";
+
+// ---------------------------------------------------------------------------------------------
+// Output
+// ---------------------------------------------------------------------------------------------
+
+export type EntryStatus = "WORK" | "WEEKLY_OFF" | "LEAVE" | "COMP_OFF" | "HOLIDAY" | "UNAVAILABLE";
+
+/** What one employee does on one day. WORK with no brand-processes = on duty, free to help. */
+export type RosterEntry = {
+  employeeId: string;
+  date: ISODate;
+  status: EntryStatus;
+  brandProcessIds: string[];
+  /** Set by a manager edit; regeneration keeps it unchanged (ASSUMPTIONS W2). */
+  isManualOverride: boolean;
+};
+
+/** Is a brand-process adequately staffed on a required day? (C3) */
+export type CoverageStatus = "MET" | "SHORT" | "UNCOVERED";
+
+export type CoverageCell = {
+  date: ISODate;
+  brandProcessId: string;
+  required: number;
+  /** Employees covering it that day, sorted by id. */
+  assigned: string[];
+  status: CoverageStatus;
+};
+
+/** A comp-off earned by working a public holiday (ASSUMPTIONS L5, D2). */
+export type EarnedCompOff = { employeeId: string; date: ISODate };
+
+export type GenerateOptions = {
+  /** Manager-edited cells from the current roster. They are kept exactly as they are. */
+  lockedEntries?: RosterEntry[];
+};
+
+export type GeneratedRoster = {
+  entries: RosterEntry[];
+  coverage: CoverageCell[];
+  compOffsEarned: EarnedCompOff[];
+};

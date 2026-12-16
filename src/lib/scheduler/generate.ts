@@ -1,0 +1,68 @@
+// generateRoster(input): builds a month's roster. Pure and deterministic: same input, same roster.
+//
+// Phases (CLAUDE.md §8):
+//   1. manager-locked cells are kept as they are (ASSUMPTIONS W2)
+//   2. approved leave, comp-offs and unavailable days (hard)
+//   3. days with nothing to cover become a holiday or a weekly off (E3)
+//   4. remaining weekly offs, chosen by coverage cost and preference (D7)
+//   5. work: own brand-processes first, then listed backups for any shortfall (D1)
+// Problems are NOT judged here: validation (Step 6) turns gaps and broken rules into conflicts.
+
+import { buildContext } from "./context";
+import { computeCoverage } from "./coverage";
+import { monthDays } from "./dates";
+import { RosterPlan } from "./plan";
+import { assignWork } from "./assignWork";
+import { markDaysWithoutWork, planWeeklyOffs } from "./weeklyOffs";
+import type { GenerateOptions, GeneratedRoster, RosterEntry, SchedulerInput } from "./types";
+
+export function generateRoster(
+  input: SchedulerInput,
+  options: GenerateOptions = {},
+): GeneratedRoster {
+  const ctx = buildContext(input);
+  const plan = new RosterPlan();
+  const days = monthDays(input.month);
+  const active = new Set(ctx.employees.map((e) => e.id));
+
+  for (const entry of options.lockedEntries ?? []) {
+    if (!active.has(entry.employeeId) || !days.includes(entry.date)) continue;
+    plan.set(entry.employeeId, entry.date, {
+      status: entry.status,
+      brandProcessIds: [...entry.brandProcessIds],
+      locked: true,
+    });
+  }
+
+  for (const [employeeId, absences] of ctx.absences) {
+    for (const [date, reason] of absences) {
+      if (plan.get(employeeId, date)) continue; // a manager's edit wins
+      plan.set(employeeId, date, { status: reason, brandProcessIds: [], locked: false });
+    }
+  }
+
+  markDaysWithoutWork(ctx, plan, days);
+  planWeeklyOffs(ctx, plan);
+  assignWork(ctx, plan);
+
+  const entries: RosterEntry[] = [];
+  for (const employee of ctx.employees) {
+    for (const date of days) {
+      const cell = plan.get(employee.id, date);
+      entries.push({
+        employeeId: employee.id,
+        date,
+        // An untouched cell = on duty with nothing assigned (e.g. a floater no one needed today).
+        status: cell?.status ?? "WORK",
+        brandProcessIds: cell?.brandProcessIds ?? [],
+        isManualOverride: cell?.locked ?? false,
+      });
+    }
+  }
+
+  const compOffsEarned = entries
+    .filter((e) => e.status === "WORK" && e.brandProcessIds.length > 0 && ctx.holidays.has(e.date))
+    .map((e) => ({ employeeId: e.employeeId, date: e.date }));
+
+  return { entries, coverage: computeCoverage(ctx.required, entries), compOffsEarned };
+}
