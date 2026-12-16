@@ -1,0 +1,55 @@
+// Test data builders: each test states only what matters to it; everything else gets a default.
+import type { BrandProcess, Employee, SchedulerInput } from "../types";
+
+// January 2027: Fri 1 Jan (holiday), Sundays 3/10/17/24/31, Thu 14 Jan (holiday), Tue 26 Jan (holiday).
+export const JAN_2027 = "2027-01";
+export const JAN_HOLIDAYS = [
+  { date: "2027-01-01", name: "New Year's Day" },
+  { date: "2027-01-14", name: "Makar Sankranti" },
+  { date: "2027-01-26", name: "Republic Day" },
+];
+
+export function brandProcess(overrides: Partial<BrandProcess> = {}): BrandProcess {
+  return {
+    id: "bp-1",
+    brandId: "brand-1",
+    brandName: "Test Brand",
+    processCode: "CS",
+    calendarRule: "ALL_DAYS",
+    customDays: [],
+    customHolidaysOff: true,
+    minStaff: 1,
+    dayRules: {},
+    shift: "DAY",
+    active: true,
+    ...overrides,
+  };
+}
+
+export function employee(overrides: Partial<Employee> = {}): Employee {
+  return {
+    id: "emp-1",
+    name: "Test Person",
+    podId: "pod-1",
+    role: "agent",
+    weeklyOffCount: 1,
+    preferredOffDays: [],
+    maxBrandProcessesPerDay: 4,
+    active: true,
+    ...overrides,
+  };
+}
+
+export function schedulerInput(overrides: Partial<SchedulerInput> = {}): SchedulerInput {
+  return {
+    month: JAN_2027,
+    employees: [],
+    brandProcesses: [],
+    assignments: [],
+    holidays: JAN_HOLIDAYS,
+    coverageOverrides: [],
+    leaves: [],
+    unavailableDays: [],
+    ...overrides,
+  };
+}

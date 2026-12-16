@@ -132,3 +132,33 @@ not the column default (documented in the migration).
 
 **Next step:** **Step 4: Scheduling engine, calendar + availability** (`src/lib/scheduler/types.ts`,
 `calendar.ts`; tests for B1–B3, B5).
+
+---
+
+## Step 4: Scheduling engine, calendar + availability (2026-12-16) ✅
+
+**Built** (`src/lib/scheduler/`, pure functions with no I/O)
+
+- `types.ts`: the engine's own input types (`SchedulerInput`, `Employee`, `BrandProcess`, …), kept separate from
+  the DB types so a schema change can't silently change scheduling.
+- `dates.ts`: UTC-only helpers for `"YYYY-MM-DD"` strings (`weekdayOf`, `addDays`, `eachDay`, `monthDays`).
+- `calendar.ts`: the **operating calendar** (B7, first half). `isOperatingDay` (B1–B3 + CUSTOM),
+  `requiredStaff` (date override > closed by calendar > weekday rule > default), and
+  `buildCoverageRequirements` (date → brand-process → people needed; deterministic order).
+- `availability.ts`: the **employee side** (B7, second half). `buildAbsences` gives employee → date → LEAVE /
+  COMP_OFF / UNAVAILABLE, using approved leave only, clipped to the month, active employees only.
+- `__tests__/`: fixtures + 20 new tests (dates, calendar B1–B5 + CUSTOM + determinism, absences).
+- ASSUMPTIONS C4 clarified: a date override applies even on a normally-closed day; `0` closes a day.
+
+**Verified**
+
+- 35/35 tests. A throwaway run on the real demo data gave Lumen CS 31 days, Nimbus CS 28, Orbit CS 23,
+  Pebble RET (Mon/Wed/Fri) 12, Orbit 2 on Saturdays, Zest 2 on its 25 Jan sale, and Mondays 36 brand-processes / 37
+  people. Pending and rejected leaves were ignored.
+- typecheck ✓ · lint ✓ · format ✓.
+
+**Checklist IDs:** B1, B2, B3, B4, B5 (engine level), B7 (both halves modelled separately in the engine).
+
+**Next step:** **Step 5: Engine, generation**. Weekly offs (preference, fairness, coverage-aware,
+partial weeks), work assignment with explicit backups (D1), capacity, holiday work → comp-off (D2).
+Tests for F1, F2 and determinism.
