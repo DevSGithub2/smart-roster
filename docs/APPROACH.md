@@ -48,7 +48,7 @@ Vercel functions run in Mumbai next to the database.
 
 ## Quality
 
-101 unit tests (engine scenarios F1, F2, B1–B5, D1–D8, determinism, the real demo month, views,
+104 unit tests (engine scenarios F1, F2, B1–B5, D1–D8, determinism, the real demo month, views,
 forms, data mapping). 27 browser tests (Playwright) click through the real app, on a local build or
 the live deployment: the manager's month, every view, every page at phone widths. Mutation checks
 prove both suites catch real bugs. Strict TypeScript with no `any`.

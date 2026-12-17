@@ -51,7 +51,7 @@ flowchart TD
 
 - **Engine is pure**: `generateRoster(input) → entries + coverage + conflicts` and
   `validateRoster(input, entries) → coverage + conflicts`. No database or UI code. That makes it
-  deterministic (same input, same roster) and unit-tested (101 tests, including mutation checks).
+  deterministic (same input, same roster) and unit-tested (104 tests, including mutation checks).
 - **One validator for everything**: generation, manual edits, "Apply suggestion", and the live
   re-check on every page load all call the same `validateRoster`.
 - **Server-only data access**: the browser never talks to Supabase. Writes go through Zod-checked

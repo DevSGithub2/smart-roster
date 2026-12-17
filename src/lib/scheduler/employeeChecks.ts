@@ -3,12 +3,11 @@
 //   PREFERENCE_VIOLATED                              -> soft rule, severity "warning", with the reason
 
 import type { SchedulerContext } from "./context";
-import { formatDay, weekdayOf, weeksOfMonth } from "./dates";
+import { formatDay, weekdayOf } from "./dates";
 import { bpLabel, joinNames, people } from "./describe";
 import { entryKey, type EntryIndex } from "./suggestBackup";
 import type { Conflict, CoverageCell, Employee, ISODate } from "./types";
-
-const MIN_DAYS_FOR_WEEKLY_OFF = 4; // same rule as the generator (ASSUMPTIONS E4)
+import { weeksWithWeeklyOff } from "./weeklyOffRule";
 
 const WEEKDAY_NAME = {
   MON: "Monday",
@@ -87,8 +86,7 @@ function weeklyChecks(
   coverage: Map<string, CoverageCell>,
 ): Conflict[] {
   const found: Conflict[] = [];
-  for (const week of weeksOfMonth(ctx.input.month)) {
-    if (week.length < MIN_DAYS_FOR_WEEKLY_OFF) continue;
+  for (const week of weeksWithWeeklyOff(ctx.input.month)) {
     const status = (d: ISODate) => entries.get(entryKey(person.id, d))?.status;
 
     const offs = week.filter((d) => status(d) === "WEEKLY_OFF").length;

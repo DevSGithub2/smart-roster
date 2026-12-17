@@ -2,7 +2,7 @@ import "server-only";
 import { formatMonth, type MonthKey } from "@/lib/month";
 import { isInMonth } from "@/lib/scheduler/dates";
 import { conflictKey, diffConflicts, summarize, type RunSummary } from "@/lib/scheduler/summary";
-import type { EntryStatus, ISODate, RosterEntry } from "@/lib/scheduler/types";
+import type { EntryStatus, ISODate, RosterEntry, ValidationResult } from "@/lib/scheduler/types";
 import { validateRoster } from "@/lib/scheduler/validate";
 import { loadSchedulerInput } from "@/server/db/monthData";
 import {
@@ -46,9 +46,15 @@ export async function assignCover(
   date: ISODate,
   brandProcessId: string,
 ): Promise<EditImpact> {
-  return applyEdit(month, employeeId, date, (current) => {
-    // Suggestions only name people who are working or on a public holiday (they earn a comp-off).
-    if (current && current.status !== "WORK" && current.status !== "HOLIDAY") {
+  return applyEdit(month, employeeId, date, (current, before) => {
+    // The page may be out of date (new leave, another edit), so re-check against today's data: the
+    // gap must still be open and the person still one of its suggestions, who are always free to
+    // take it without breaking another rule.
+    const gap = before.conflicts.find(
+      (c) => c.date === date && c.brandProcessId === brandProcessId,
+    );
+    if (!gap) throw new RosterActionError("That gap is already covered. Re-check the conflicts.");
+    if (!gap.candidates.some((c) => c.employeeId === employeeId)) {
       throw new RosterActionError(
         "That person is no longer free that day. Re-check the conflicts.",
       );
@@ -62,7 +68,10 @@ async function applyEdit(
   month: MonthKey,
   employeeId: string,
   date: ISODate,
-  change: (current: RosterEntry | undefined) => Pick<RosterEntry, "status" | "brandProcessIds">,
+  change: (
+    current: RosterEntry | undefined,
+    before: ValidationResult,
+  ) => Pick<RosterEntry, "status" | "brandProcessIds">,
 ): Promise<EditImpact> {
   if (!isInMonth(date, month))
     throw new RosterActionError(`${date} is not in ${formatMonth(month)}.`);
@@ -76,16 +85,15 @@ async function applyEdit(
     throw new RosterActionError("That employee is not active.");
   }
 
+  const before = validateRoster(input, entries);
   const index = entries.findIndex((e) => e.employeeId === employeeId && e.date === date);
   const updated: RosterEntry = {
     employeeId,
     date,
-    ...change(entries[index]),
+    ...change(entries[index], before),
     isManualOverride: true,
   };
   const nextEntries = index >= 0 ? entries.with(index, updated) : [...entries, updated];
-
-  const before = validateRoster(input, entries);
   const after = validateRoster(input, nextEntries);
   await saveManualEntry(roster.id, updated);
   await replaceConflicts(roster.id, after.conflicts);

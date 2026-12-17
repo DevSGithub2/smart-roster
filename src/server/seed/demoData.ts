@@ -117,7 +117,7 @@ const MON_SAT: Rule = "SUNDAYS_AND_HOLIDAYS_OFF";
 export const BRANDS: DemoBrand[] = [
   // ---- Pod Alpha ----------------------------------------------------------------------------
   // Brand A: 3 people on separate processes. Ananya (ACC) is the backup for CS (F2 demo);
-  // the pod floater backs up ACC so her weekly off is covered.
+  // the pod floater backs up ACC so Ananya's weekly off is covered.
   {
     name: "Kora Activewear",
     pod: "alpha",
@@ -144,7 +144,7 @@ export const BRANDS: DemoBrand[] = [
       { code: "RET", rule: MON_SAT, primary: ["rohan"], backup: ["arjun"] },
     ],
   },
-  // Sneha covers two small brands (A4). Quill has no backup, so her leave leaves a gap there (D5).
+  // Sneha covers two small brands (A4). Quill has no backup, so Sneha's leave leaves a gap there (D5).
   {
     name: "Petal & Pine",
     pod: "alpha",

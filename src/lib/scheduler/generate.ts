@@ -1,7 +1,7 @@
 // generateRoster(input): builds a month's roster. Pure and deterministic: same input, same roster.
 //
 // Phases (CLAUDE.md §8):
-//   1. manager-locked cells are kept as they are (ASSUMPTIONS W2)
+//   1. manager-locked cells are kept as they are, unless the person is now away that day (W2)
 //   2. approved leave, comp-offs and unavailable days (hard)
 //   3. days with nothing to cover become a holiday or a weekly off (E3)
 //   4. remaining weekly offs, chosen by coverage cost and preference (D7)
@@ -29,6 +29,8 @@ export function generateRoster(
 
   for (const entry of options.lockedEntries ?? []) {
     if (!active.has(entry.employeeId) || !days.includes(entry.date)) continue;
+    // Leave approved after the edit wins over it: absences are hard facts, as in validateRoster.
+    if (ctx.absences.get(entry.employeeId)?.has(entry.date)) continue;
     plan.set(entry.employeeId, entry.date, {
       status: entry.status,
       brandProcessIds: [...entry.brandProcessIds],
@@ -38,7 +40,6 @@ export function generateRoster(
 
   for (const [employeeId, absences] of ctx.absences) {
     for (const [date, reason] of absences) {
-      if (plan.get(employeeId, date)) continue; // a manager's edit wins
       plan.set(employeeId, date, { status: reason, brandProcessIds: [], locked: false });
     }
   }

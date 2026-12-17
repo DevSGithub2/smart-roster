@@ -2,16 +2,14 @@
 // chosen by cost, so client coverage always beats a preferred day (PDF §3D, D7).
 
 import type { SchedulerContext } from "./context";
-import { weekdayOf, weeksOfMonth } from "./dates";
+import { weekdayOf } from "./dates";
 import type { RosterPlan } from "./plan";
 import type { Employee, ISODate } from "./types";
+import { weeksWithWeeklyOff } from "./weeklyOffRule";
 
 // Costs are ordered so that a higher tier always outweighs any mix of lower ones in practice:
 //   a gap nobody can fill  >>  not the preferred day  >  needing a backup  >  crowding one day.
 const COST = { gap: 100_000, notPreferred: 500, backupNeeded: 100, crowding: 1 } as const;
-
-/** A week shorter than this (at a month edge) doesn't earn a weekly off (ASSUMPTIONS E4, D4). */
-const MIN_DAYS_FOR_WEEKLY_OFF = 4;
 
 const onDuty = (
   plan: RosterPlan,
@@ -92,8 +90,7 @@ export function planWeeklyOffs(ctx: SchedulerContext, plan: RosterPlan): void {
     (a, b) => backupsLast(a) - backupsLast(b) || a.id.localeCompare(b.id),
   );
 
-  for (const week of weeksOfMonth(ctx.input.month)) {
-    if (week.length < MIN_DAYS_FOR_WEEKLY_OFF) continue;
+  for (const week of weeksWithWeeklyOff(ctx.input.month)) {
     for (const employee of order) {
       const alreadyOff = week.filter(
         (d) => plan.get(employee.id, d)?.status === "WEEKLY_OFF",

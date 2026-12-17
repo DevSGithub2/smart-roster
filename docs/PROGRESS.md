@@ -446,5 +446,34 @@ rehearse explaining the system (T1), send the email.
   the DOM, hidden with `display: none` (React `<Activity>`), so going back is instant. Checks made
   after a click count only visible elements (`visible()` in `e2e/support.ts`).
 
+## Engine hardening (2026-12-17) ✅
+
+Dev asked whether the scheduling logic is rock solid. To check, a property-based stress test (a
+scratch tool, not in the repo) generated random months, teams, brands, calendars, leave and
+manager edits, and checked every roster against an independent re-implementation of the rules
+(one entry per person per day, absences respected, capacity, shifts, operating days, weekly offs,
+truthful coverage, no avoidable gap, comp-offs, determinism with shuffled input, suggestions).
+It found three edge cases. None produced a silently invalid roster (the validator flagged each
+one), but each made the generator, the validator or the suggestions disagree:
+
+1. A backup who was away the rest of a week could be called in on that week's public holiday,
+   leaving them no weekly off (WEEKLY_OFF_MISSING made by the generator itself, 3 in 1,500
+   months). Now the holiday stays their day off, and they aren't suggested for it either. One
+   shared rule in `src/lib/scheduler/weeklyOffRule.ts` (ASSUMPTIONS E8).
+2. Leave approved after generation on a day the saved roster showed as a public holiday: the
+   person could still be suggested as cover. `validateRoster` now treats them as away (§6).
+3. Regenerating kept a manager's edit even when leave was approved for that day later, so the
+   grid showed the person working while coverage counted a gap. Approved leave now wins (W2).
+
+Also: "Apply suggestion" re-checks on the server that the gap is still open and the person is
+still a suggestion (the page may be out of date).
+
+- 3 regression tests (they fail on the old engine): 104/104 unit tests, 29/29 browser tests.
+- Stress test after the fixes: 1,500 random months (500 with manager edits) pass every check:
+  about 894,000 roster entries, 126,000 gap cells and 22,600 applied suggestions re-checked. On
+  the old engine the same checks fail 90 of 1,100 months. The demo month's output is identical
+  before and after, so the demo script's numbers are unchanged. Double size (64 people, 73
+  brand-processes): about 65 ms per roster.
+
 **Next step:** nothing left to build. Dev's items are listed under Step 13 (video, LinkedIn link,
 email, rehearsal).

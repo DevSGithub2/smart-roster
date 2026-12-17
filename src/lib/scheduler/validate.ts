@@ -20,14 +20,15 @@ import type {
 
 /**
  * Approved leave, comp-offs and unavailable days are hard facts. If the roster still shows someone
- * working on such a day (e.g. leave approved after generation), they are treated as away.
+ * working or on a public holiday on such a day (e.g. leave approved after generation), they are
+ * treated as away, so they are neither counted as cover nor suggested as cover.
  */
 function reconcile(ctx: SchedulerContext, entries: RosterEntry[]): RosterEntry[] {
   return entries
     .filter((e) => ctx.employeeById.has(e.employeeId))
     .map((e) => {
       const away = ctx.absences.get(e.employeeId)?.get(e.date);
-      return away && e.status === "WORK" ? { ...e, status: away, brandProcessIds: [] } : e;
+      return away && !OFF_STATUSES.has(e.status) ? { ...e, status: away, brandProcessIds: [] } : e;
     });
 }
 

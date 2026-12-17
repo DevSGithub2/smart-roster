@@ -8,6 +8,7 @@ import type { SchedulerContext } from "./context";
 import { monthDays } from "./dates";
 import type { RosterPlan } from "./plan";
 import type { BrandProcess, Employee, ISODate } from "./types";
+import { holidayMustStayOff } from "./weeklyOffRule";
 
 function canCover(
   ctx: SchedulerContext,
@@ -17,6 +18,9 @@ function canCover(
   date: ISODate,
 ): boolean {
   if (!plan.canTakeWork(person.id, date)) return false;
+  // A backup can be called in on a public holiday, but not in a week still short of weekly offs.
+  const statusOn = (day: ISODate) => plan.get(person.id, day)?.status;
+  if (holidayMustStayOff(ctx.input.month, person, date, statusOn)) return false;
   const load = plan.workload(person.id, date);
   if (load.includes(bp.id) || load.length >= person.maxBrandProcessesPerDay) return false;
   // One shift per person per day (D2: incompatible shifts).

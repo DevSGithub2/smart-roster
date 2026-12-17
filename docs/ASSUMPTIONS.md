@@ -39,7 +39,7 @@ Status legend: ✅ agreed. All assumptions below were agreed on 2026-12-16.
 | E5  | **Daily capacity**: an employee can cover at most `max_brand_processes_per_day` brand-processes per day (default **4**, so one person can handle CS+ACC for 2 small brands). Going over this is `OVER_CAPACITY` (error). | Yes: Employees page         |
 | E6  | Employees on the same brand can have different preferred offs (B6). The engine also tries **not to give co-workers on the same brand-process the same off day** when that would push coverage below `min_staff`.         | —                           |
 | E7  | Weekly offs are still owed in a week with leave, and land on a day the employee isn't already away. If they're away the whole week, no off is given.                                                                     | —                           |
-| E8  | A backup can be called in on a public holiday (and earns a comp-off), but never on their weekly off, leave or comp-off day.                                                                                              | —                           |
+| E8  | A backup can be called in on a public holiday (and earns a comp-off), but never on their weekly off, leave or comp-off day, nor in a week they haven't had their weekly off: the holiday then stays off (E2).            | —                           |
 
 ## 4. Roles, pods and assignments (A1–A5)
 
@@ -97,15 +97,17 @@ Publishing with open errors needs explicit confirmation.
   generation, the person is treated as away and the gap appears straight away (F3).
 - Suggested cover, best first: listed backup → same-pod floater → same-pod lead → someone doing
   the same process for another brand (same pod, then other pods) → other floaters. Candidates
-  must be on duty or on a public holiday, have spare capacity, and work the same shift. Up to 5 are
-  shown. If there are none, the message says a manager decision is needed (D8).
+  must be on duty (or on a public holiday, if they have had that week's weekly off), have spare
+  capacity, and work the same shift, so applying one never breaks another hard rule. Up to 5 are
+  shown. If there are none, the message says a manager decision is needed (D8). "Apply suggestion"
+  re-checks all of this against the latest data before it saves.
 
 ## 7. Roster lifecycle and change handling (R7, R8, F1–F3)
 
 | ID  | Assumption                                                                                                                                                                                                                                                             |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | W1  | One roster per month. Status: `draft` → `published`. Editing or **regenerating** a published roster moves it back to `draft` (the last published time is kept) until it is re-published.                                                                               |
-| W2  | Manual cell edits are marked `is_manual_override`. **Regenerating keeps manual overrides** and fills in around them, so the manager's decisions are not lost (F3).                                                                                                     |
+| W2  | Manual cell edits are marked `is_manual_override`. **Regenerating keeps manual overrides** and fills in around them, so the manager's decisions are not lost (F3). Leave approved later for that day still wins.                                                       |
 | W3  | Any change (leave, availability, assignment, rule, cell edit) **re-runs validation** on the stored roster and shows new and resolved conflicts. Full regeneration is a separate, explicit action.                                                                      |
 | W4  | **Publishing with open errors needs explicit confirmation** ("Publish anyway"). The roster is then marked _published with errors_, so nobody mistakes it for a clean roster. Warnings never block publishing.                                                          |
 | W5  | Holiday comp-offs (L5) are **credited when the roster is published**, not when a draft is generated, so experimenting with drafts never creates comp-offs. Re-publishing recalculates the roster's unused comp-offs; comp-offs already used or added by hand are kept. |
@@ -178,7 +180,7 @@ it replaces everything, in one transaction. Tests in `buildSeed.test.ts` check i
 | D5: one absence hits two brands              | Sneha Iyer on leave 22 Jan. Petal & Pine has a backup, Quill Stationery doesn't               |
 | D7: coverage beats a preferred off           | Nisha Thakur prefers Saturday off, but Orbit Audio needs both people on Saturdays             |
 | B6/D6: clashing preferences                  | Ishita and Rahul both prefer Sunday off on shared Tidal Home CS                               |
-| C5/D8: gap that can't be fixed automatically | Inkwell Books runs 365 days with one person and **no backup**, so her weekly offs get flagged |
+| C5/D8: gap that can't be fixed automatically | Inkwell Books: 365 days with one person and **no backup**, so Tanvi's weekly offs get flagged |
 | L1: only approved leave counts               | Pooja (pending) and Kabir (rejected) leaves must be ignored                                   |
 | Comp-off                                     | Siddharth earned one on 25 Dec 2026 and uses it 8 Jan. Tanvi has one unused                   |
 | Ad-hoc unavailability                        | Rohan (training, 20 Jan), Ritu (outage, 9 Jan)                                                |

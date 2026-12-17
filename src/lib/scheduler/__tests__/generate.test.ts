@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { weekdayOf, weeksOfMonth } from "../dates";
 import { generateRoster } from "../generate";
-import type { Assignment, GeneratedRoster, RosterEntry, SchedulerInput } from "../types";
+import type { Assignment, GeneratedRoster, Leave, RosterEntry, SchedulerInput } from "../types";
 import { brandProcess, employee, JAN_2027, schedulerInput } from "./fixtures";
 import { seedSchedulerInput } from "./seedInput";
 
@@ -20,6 +20,13 @@ const entry = (roster: GeneratedRoster, employeeId: string, date: string): Roste
   roster.entries.find((e) => e.employeeId === employeeId && e.date === date)!;
 const gaps = (roster: GeneratedRoster): string[] =>
   roster.coverage.filter((c) => c.status !== "MET").map((c) => `${c.date} ${c.brandProcessId}`);
+const leave = (employeeId: string, startDate: string, endDate = startDate): Leave => ({
+  employeeId,
+  startDate,
+  endDate,
+  type: "planned",
+  status: "approved",
+});
 const offDays = (roster: GeneratedRoster, employeeId: string): string[] =>
   roster.entries
     .filter((e) => e.employeeId === employeeId && e.status === "WEEKLY_OFF")
@@ -246,6 +253,36 @@ describe("generateRoster", () => {
     ).toBe(false);
   });
 
+  it("E2/E8: calls a backup in on a holiday only in a week where they still get their weekly off", () => {
+    // Week of Mon 25 – Sun 31 Jan: Tue 26 is Republic Day and Priya is on leave, so Lumen needs
+    // its backup. Arjun is away Wed–Sun, so Monday becomes Arjun's weekly off and the holiday is worked.
+    const mondayFree = generateRoster(
+      singleResourceBrand(true, {
+        leaves: [leave("priya", "2027-01-26"), leave("arjun", "2027-01-27", "2027-01-31")],
+      }),
+    );
+    expect(entry(mondayFree, "arjun", "2027-01-25").status).toBe("WEEKLY_OFF");
+    expect(entry(mondayFree, "arjun", "2027-01-26").brandProcessIds).toEqual(["lumen-cs"]);
+
+    // Away on Monday too: working the holiday would leave Arjun no weekly off that week, so the
+    // holiday stays off, and the gap goes to the manager with no one to suggest.
+    const awayAllWeek = generateRoster(
+      singleResourceBrand(true, {
+        leaves: [
+          leave("priya", "2027-01-26"),
+          leave("arjun", "2027-01-25"),
+          leave("arjun", "2027-01-27", "2027-01-31"),
+        ],
+      }),
+    );
+    expect(entry(awayAllWeek, "arjun", "2027-01-26").status).toBe("HOLIDAY");
+    expect(awayAllWeek.conflicts.filter((c) => c.type === "WEEKLY_OFF_MISSING")).toEqual([]);
+    const gap = awayAllWeek.conflicts.find(
+      (c) => c.date === "2027-01-26" && c.brandProcessId === "lumen-cs",
+    );
+    expect(gap).toMatchObject({ severity: "error", candidates: [] });
+  });
+
   it("D2/L5: working a public holiday earns a comp-off", () => {
     const roster = generateRoster(singleResourceBrand(true));
     expect(roster.compOffsEarned).toContainEqual({ employeeId: "priya", date: "2027-01-26" });
@@ -282,6 +319,27 @@ describe("generateRoster", () => {
     expect(offDays(roster, "priya").filter((d) => d >= "2027-01-18" && d <= "2027-01-24")).toEqual([
       "2027-01-20",
     ]);
+  });
+
+  it("W2: leave approved after a manual edit wins over the edit, and the backup steps in", () => {
+    const edit: RosterEntry = {
+      employeeId: "priya",
+      date: "2027-01-20",
+      status: "WORK",
+      brandProcessIds: ["lumen-cs"],
+      isManualOverride: true,
+    };
+    const roster = generateRoster(
+      singleResourceBrand(true, { leaves: [leave("priya", "2027-01-20")] }),
+      { lockedEntries: [edit] },
+    );
+    expect(entry(roster, "priya", "2027-01-20")).toMatchObject({
+      status: "LEAVE",
+      brandProcessIds: [],
+      isManualOverride: false,
+    });
+    expect(entry(roster, "arjun", "2027-01-20").brandProcessIds).toEqual(["lumen-cs"]);
+    expect(gaps(roster)).toEqual([]);
   });
 
   it("is deterministic: same input in a different order gives the same roster", () => {

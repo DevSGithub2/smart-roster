@@ -1,11 +1,13 @@
 // Who could fill a coverage gap? (F1: "help the operations manager identify a possible resolution")
 // Suggestions only: the manager decides and applies one. Candidates must be on duty that day (or on
-// a public holiday), have spare capacity, and work the same shift. They're ranked by how natural a
-// fit they are, then by how lightly loaded they are.
+// a public holiday, if they've had their weekly off that week), have spare capacity, and work the
+// same shift, so applying a suggestion never breaks another hard rule. They're ranked by how
+// natural a fit they are, then by how lightly loaded they are.
 
 import type { SchedulerContext } from "./context";
 import { bpLabel, OFF_STATUSES } from "./describe";
 import type { BrandProcess, CoverCandidate, Employee, ISODate, RosterEntry } from "./types";
+import { holidayMustStayOff } from "./weeklyOffRule";
 
 const MAX_SUGGESTIONS = 5;
 
@@ -68,6 +70,8 @@ export function suggestCover(
       (id) => ctx.brandProcessById.get(id)?.shift === bp.shift,
     );
     if (!sameShift) continue;
+    const statusOn = (day: ISODate) => entries.get(entryKey(person.id, day))?.status;
+    if (holidayMustStayOff(ctx.input.month, person, date, statusOn)) continue;
     const match = fit(ctx, person, bp);
     if (!match) continue;
     const onHoliday = entry.status === "HOLIDAY";

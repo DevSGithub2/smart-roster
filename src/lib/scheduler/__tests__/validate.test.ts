@@ -34,7 +34,7 @@ const errors = (conflicts: Conflict[]): Conflict[] =>
 const ofType = (conflicts: Conflict[], type: Conflict["type"]): Conflict[] =>
   conflicts.filter((c) => c.type === type);
 
-/** Lumen: Priya alone on a 365-day brand-process, Arjun (floater, same pod) optionally her backup. */
+/** Lumen: Priya alone on a 365-day brand-process, Arjun (floater, same pod) optionally Priya's backup. */
 function lumen(withBackup: boolean, extra: Partial<SchedulerInput> = {}): SchedulerInput {
   return schedulerInput({
     employees: [
@@ -302,6 +302,21 @@ describe("validateRoster", () => {
       (c) => c.brandProcessId === "cs" && c.date === "2027-01-20",
     )!;
     expect(gap.candidates.map((c) => c.employeeId)).toEqual(["free"]);
+  });
+
+  it("never suggests someone on leave, even where the saved roster shows them on a public holiday", () => {
+    const roster = generateRoster(lumen(true));
+    expect(roster.entries).toContainEqual(
+      expect.objectContaining({ employeeId: "arjun", date: "2027-01-26", status: "HOLIDAY" }),
+    );
+    // Leave approved after generation for both of them on Republic Day.
+    const after = validateRoster(
+      lumen(true, { leaves: [leaveOn("priya", "2027-01-26"), leaveOn("arjun", "2027-01-26")] }),
+      roster.entries,
+    );
+    const gap = errors(after.conflicts).find((c) => c.date === "2027-01-26")!;
+    expect(gap.brandProcessId).toBe("lumen-cs");
+    expect(gap.candidates).toEqual([]);
   });
 
   it("is deterministic", () => {
