@@ -1,0 +1,93 @@
+import "server-only";
+import { formatMonth, type MonthKey } from "@/lib/month";
+import { earnedCompOffs } from "@/lib/scheduler/compOffs";
+import { generateRoster } from "@/lib/scheduler/generate";
+import { diffConflicts, summarize, type RunSummary } from "@/lib/scheduler/summary";
+import type { RosterEntry, SchedulerInput, ValidationResult } from "@/lib/scheduler/types";
+import { validateRoster } from "@/lib/scheduler/validate";
+import { loadSchedulerInput } from "@/server/db/monthData";
+import {
+  getRoster,
+  getRosterEntries,
+  getStoredConflictKeys,
+  publishRoster,
+  replaceConflicts,
+  saveDraftRoster,
+  type RosterRow,
+} from "@/server/db/rosters";
+
+// The three roster actions (CLAUDE.md §8 steps 1, 6, 7). Each loads the month, runs the pure engine
+// and saves the result; no scheduling logic lives here.
+
+/** wasPublished: regenerating a published roster turns it back into a draft. */
+export type GenerateSummary = RunSummary & { wasPublished: boolean };
+
+export type ValidateSummary = RunSummary & { newConflicts: number; resolvedConflicts: number };
+
+export type PublishOutcome =
+  | { status: "needs_confirmation"; errors: number }
+  | { status: "published"; errors: number; compOffs: number };
+
+/** A roster action that can't run, with a message that is safe to show the manager. */
+export class RosterActionError extends Error {}
+
+/** Generate (or regenerate) the month's draft. Cells the manager edited are kept (ASSUMPTIONS W2). */
+export async function generateMonth(month: MonthKey): Promise<GenerateSummary> {
+  const [input, existing] = await Promise.all([loadSchedulerInput(month), getRoster(month)]);
+  const lockedEntries = existing
+    ? (await getRosterEntries(existing.id)).filter((e) => e.isManualOverride)
+    : [];
+  const result = generateRoster(input, { lockedEntries });
+  await saveDraftRoster(month, result.entries, result.conflicts);
+  return {
+    ...summarize(result.coverage, result.conflicts),
+    wasPublished: existing?.status === "published",
+  };
+}
+
+type StoredRoster = {
+  roster: RosterRow;
+  input: SchedulerInput;
+  entries: RosterEntry[];
+  result: ValidationResult;
+};
+
+/** The saved roster, re-checked against today's data (leaves, rules, assignments may have changed). */
+async function checkStoredRoster(month: MonthKey): Promise<StoredRoster> {
+  const roster = await getRoster(month);
+  if (!roster) {
+    throw new RosterActionError(
+      `There is no roster for ${formatMonth(month)} yet. Generate it first.`,
+    );
+  }
+  const [input, entries] = await Promise.all([
+    loadSchedulerInput(month),
+    getRosterEntries(roster.id),
+  ]);
+  return { roster, input, entries, result: validateRoster(input, entries) };
+}
+
+/** Re-check the saved roster, save the conflicts and report what changed since the last check (R6, R7, F3). */
+export async function validateMonth(month: MonthKey): Promise<ValidateSummary> {
+  const { roster, result } = await checkStoredRoster(month);
+  const before = await getStoredConflictKeys(roster.id);
+  await replaceConflicts(roster.id, result.conflicts);
+  return {
+    ...summarize(result.coverage, result.conflicts),
+    ...diffConflicts(before, result.conflicts),
+  };
+}
+
+/** Publish the roster. Open errors need explicit confirmation: never publish an invalid roster silently. */
+export async function publishMonth(
+  month: MonthKey,
+  confirmErrors: boolean,
+): Promise<PublishOutcome> {
+  const { roster, input, entries, result } = await checkStoredRoster(month);
+  const { errors } = summarize(result.coverage, result.conflicts);
+  if (errors > 0 && !confirmErrors) return { status: "needs_confirmation", errors };
+
+  const compOffs = earnedCompOffs(entries, input.holidays);
+  await publishRoster(roster.id, result.conflicts, errors > 0, compOffs);
+  return { status: "published", errors, compOffs: compOffs.length };
+}
