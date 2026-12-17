@@ -1,6 +1,7 @@
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Download } from "lucide-react";
 import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { Button } from "@/components/ui/button";
 import { formatMonth, parseMonth } from "@/lib/month";
 import { buildRosterView } from "@/lib/roster/buildRosterView";
 import type { RosterMonthData, RosterScope } from "@/lib/roster/types";
@@ -51,7 +52,15 @@ export async function RosterViewContent({
           <h2 className="text-lg font-semibold">{view.title}</h2>
           <p className="text-muted-foreground text-sm">{view.description}</p>
         </div>
-        {picker}
+        <div className="flex flex-wrap items-center gap-2">
+          {picker}
+          <Button variant="outline" size="sm" asChild>
+            <a href={`/api/roster-csv?month=${month}`} download>
+              <Download />
+              Export CSV
+            </a>
+          </Button>
+        </div>
       </div>
       {view.employeeSummary && <EmployeeSummaryCard summary={view.employeeSummary} />}
       <RosterGrid view={view} editOptions={editOptions(loaded.data)} />

@@ -376,3 +376,14 @@ typecheck ✓ lint ✓ build ✓.
 **Checklist IDs:** R7, R8, E7, F1, F2, F3, D5 (multi-brand gap shown), D8.
 
 **Next step:** Step 11 (optional: CSV export), Step 12 polish, Step 13 docs.
+
+## Step 11: Optional features (2026-12-17) ✅
+
+- **Export CSV** (§6 #5): `GET /api/roster-csv?month=` (button on every roster view). One row per
+  employee per day; fields quoted and formula-like text neutralised (CSV injection). 404 if no roster.
+- Already covered by earlier steps: **backup recommendations** (§6 #1, `suggestBackup.ts` + Assign),
+  **fair weekly offs** (§6 #2, crowding cost spreads offs of people sharing a brand), **preference-based
+  offs** (§6 #3, preferred day unless a client needs them, with a warning).
+- Not built: AI explanations (§6 #4) need an Anthropic API key; the engine's plain-English messages
+  already explain every conflict. Automatic regeneration (§6 #6) deliberately left to the manager (W7).
+- Tests 97/97.

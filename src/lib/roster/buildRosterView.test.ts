@@ -103,3 +103,18 @@ describe("buildRosterView", () => {
     expect(buildRosterView(data, { kind: "process", id: "XYZ" })).toBeNull();
   });
 });
+
+describe("rosterToCsv", () => {
+  it("exports one row per employee per day with a header", async () => {
+    const { rosterToCsv } = await import("./csv");
+    const lines = rosterToCsv(data).trimEnd().split("\r\n");
+    expect(lines[0]).toBe('"Date","Employee","Pod","Status","Covers","Edited by hand"');
+    expect(lines).toHaveLength(1 + 32 * 31);
+  });
+
+  it("neutralises spreadsheet formulas typed into names", async () => {
+    const { csvField } = await import("./csv");
+    expect(csvField("=HYPERLINK(1)")).toBe(`"'=HYPERLINK(1)"`);
+    expect(csvField('Say "hi"')).toBe('"Say ""hi"""');
+  });
+});
