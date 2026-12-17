@@ -1,3 +1,7 @@
+// [FRONTEND · client component (runs in the browser)]
+// What: Reads the current URL and month in the browser and passes them to NavLinks.
+// Why:  Only the browser knows the current path, so this small part is a client component.
+
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";

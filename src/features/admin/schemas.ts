@@ -1,3 +1,9 @@
+// [BRIDGE · input validation (Zod)]
+// What: Zod rules for every management form (employee, brand, leave…), with messages written for
+//       the manager.
+// Why:  Server-side validation of every input (CLAUDE.md §10). The database re-checks with
+//       constraints as a second line of defence.
+
 import { z } from "zod";
 import { WEEKDAYS } from "@/lib/scheduler/types";
 import type { EntityKey } from "./fields";

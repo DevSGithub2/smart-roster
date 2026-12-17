@@ -1,3 +1,7 @@
+// [FRONTEND · server component]
+// What: The app's logo and name at the top of the sidebar.
+// Why:  Small reusable piece of the layout.
+
 import { CalendarCheck2 } from "lucide-react";
 import Link from "next/link";
 import { APP_NAME } from "@/lib/config";

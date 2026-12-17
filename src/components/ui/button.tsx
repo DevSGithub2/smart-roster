@@ -1,3 +1,8 @@
+// [FRONTEND · shadcn/ui building block (generated)]
+// What: The Button component, copied in by "npx shadcn add" (CLAUDE.md §4: Tailwind + shadcn/ui).
+// Why:  Ready-made, accessible UI pieces so we don't hand-build basics. Not edited by hand;
+//       Prettier skips this folder.
+
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"

@@ -1,3 +1,4 @@
+// [ENGINE · pure scheduling logic (no database, no UI)]
 // The weekly-off rule in one place, so the generator, the validator and cover suggestions can never
 // disagree about it (ASSUMPTIONS E2, E4, E8).
 

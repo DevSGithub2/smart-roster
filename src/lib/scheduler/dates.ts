@@ -1,3 +1,4 @@
+// [ENGINE · pure scheduling logic (no database, no UI)]
 // Date helpers for "YYYY-MM-DD" strings. Every calculation runs in UTC, so the server's or the
 // viewer's time zone can never move a date to the previous or next day.
 

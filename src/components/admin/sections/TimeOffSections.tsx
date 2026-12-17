@@ -1,3 +1,7 @@
+// [FRONTEND · server component]
+// What: The tables for leaves, comp-offs, unavailable days and public holidays.
+// Why:  R3, F1–F3: time off is entered here and the roster is re-checked against it.
+
 import { Badge } from "@/components/ui/badge";
 import { humanize } from "@/lib/labels";
 import type { Tables } from "@/server/db/database.types";

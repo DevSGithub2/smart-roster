@@ -1,3 +1,7 @@
+// [FRONTEND · server component]
+// What: Page title, description and action buttons, with the same spacing on every page.
+// Why:  Consistent look across all pages without repeating layout code.
+
 type PageShellProps = {
   title: string;
   description?: string;

@@ -1,3 +1,7 @@
+// [FRONTEND · page]
+// What: Friendly error screen shown when a dashboard page fails to load.
+// Why:  Never show a blank page or a stack trace to the manager (CLAUDE.md §9).
+
 "use client";
 
 import { CircleX } from "lucide-react";

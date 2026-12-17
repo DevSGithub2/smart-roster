@@ -1,3 +1,9 @@
+// [FRONTEND · client component (runs in the browser)]
+// What: Draws a form for any entity from its field list (features/admin/fields.ts) and sends it to
+//       the server.
+// Why:  One form component for all entities. The server validates again with Zod, because the
+//       browser can't be trusted.
+
 "use client";
 
 import { startTransition, useActionState, useEffect } from "react";

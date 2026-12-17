@@ -1,3 +1,8 @@
+// [FRONTEND · server component]
+// What: Loads the month's overview from the server (overviewService) and shows the status banner,
+//       stat cards and conflict panel.
+// Why:  Keeps data loading out of the page file, and lets it load behind a skeleton.
+
 import { CalendarDays } from "lucide-react";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { ConflictPanel } from "@/components/roster/ConflictPanel";

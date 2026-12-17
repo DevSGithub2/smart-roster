@@ -1,3 +1,4 @@
+// [SHARED HELPER]
 // App-wide defaults. Every value here is an assumption from docs/ASSUMPTIONS.md.
 
 /** Demo month the app opens on when no ?month= is given (ASSUMPTIONS T5). */

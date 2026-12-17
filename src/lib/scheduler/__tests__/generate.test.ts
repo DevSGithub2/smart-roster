@@ -1,3 +1,9 @@
+// [TEST · unit (Vitest)]
+// What: Tests roster generation: single-resource brand (F1), one of three away (F2), weekly offs,
+//       preferences vs hard rules (D7), capacity, determinism, and the real demo month.
+// Why:  The generator is the core of the assignment; these tests prove it never builds an invalid
+//       roster silently.
+
 import { describe, expect, it } from "vitest";
 import { weekdayOf, weeksOfMonth } from "../dates";
 import { generateRoster } from "../generate";

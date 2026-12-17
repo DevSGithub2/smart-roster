@@ -1,3 +1,7 @@
+// [FRONTEND · client component (runs in the browser)]
+// What: The Add / Edit button that opens the form in a side panel.
+// Why:  Editing without leaving the table.
+
 "use client";
 
 import { Pencil, Plus } from "lucide-react";

@@ -1,3 +1,7 @@
+// [BACKEND · service]
+// What: Loads one month's roster and data for the five roster views.
+// Why:  Read once from the database, then shape the data in pure functions (lib/roster).
+
 import "server-only";
 import { APP_TIME_ZONE } from "@/lib/config";
 import type { MonthKey } from "@/lib/month";

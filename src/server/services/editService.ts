@@ -1,3 +1,8 @@
+// [BACKEND · service]
+// What: Manual changes to a saved roster: edit one cell, or apply a suggested cover person, then
+//       report what changed.
+// Why:  R7, E7, F1–F3: edits are re-checked with the same validateRoster used at generation.
+
 import "server-only";
 import { formatMonth, type MonthKey } from "@/lib/month";
 import { isInMonth } from "@/lib/scheduler/dates";

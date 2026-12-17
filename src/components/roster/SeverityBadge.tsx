@@ -1,3 +1,7 @@
+// [FRONTEND · server component]
+// What: The red 'Error' or orange 'Warning' badge, always with an icon and a word.
+// Why:  D7: mandatory rules and preferences must look different. Colour alone is not accessible.
+
 import { CircleX, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Severity } from "@/lib/scheduler/types";

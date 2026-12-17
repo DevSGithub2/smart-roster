@@ -1,3 +1,7 @@
+// [DEMO DATA]
+// What: Turns demoData.ts into database rows with fixed ids.
+// Why:  Fixed ids mean a reset always gives the same data, so links and tests stay valid.
+
 import type { TablesInsert } from "@/server/db/database.types";
 import {
   BRANDS,

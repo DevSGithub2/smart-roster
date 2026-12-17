@@ -1,3 +1,7 @@
+// [BACKEND · Supabase database access]
+// What: Loads pod names (with their lead) and process names for the roster views.
+// Why:  The engine doesn't need names, but the screens do.
+
 import "server-only";
 import type { PodInfo, ProcessInfo } from "@/lib/roster/types";
 import { db } from "./client";

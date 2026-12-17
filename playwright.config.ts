@@ -1,3 +1,7 @@
+// [CONFIG]
+// What: Settings for the browser tests: Chromium, one test at a time, reset before and after.
+// Why:  The tests use the real shared database, so they must not run in parallel.
+
 import { defineConfig, devices } from "@playwright/test";
 
 // Browser tests (e2e/) click through the real app in Chromium. By default they build the app and

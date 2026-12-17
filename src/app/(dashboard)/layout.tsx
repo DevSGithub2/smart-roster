@@ -1,3 +1,8 @@
+// [FRONTEND · page]
+// What: Wraps every dashboard page in the left Sidebar and the top Header (month picker + Generate
+//       · Validate · Publish).
+// Why:  One shared frame, so navigation and roster actions are on every page (CLAUDE.md §12).
+
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 

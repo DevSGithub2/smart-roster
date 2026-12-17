@@ -1,3 +1,8 @@
+// [FRONTEND · server component]
+// What: Frame of every management page: title, description, and its sections loading inside
+//       Suspense.
+// Why:  All management pages look and load the same way.
+
 import { Suspense } from "react";
 import { PageShell } from "@/components/layout/PageShell";
 import { Skeleton } from "@/components/ui/skeleton";

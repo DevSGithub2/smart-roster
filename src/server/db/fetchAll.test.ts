@@ -1,3 +1,7 @@
+// [TEST · unit (Vitest)]
+// What: Tests paging through Supabase's 1,000-row limit with a fake table.
+// Why:  A month's roster is about 1,000 rows; it must never be cut off silently.
+
 import { describe, expect, it } from "vitest";
 import { fetchAll } from "./fetchAll";
 

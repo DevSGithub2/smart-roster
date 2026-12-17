@@ -1,3 +1,9 @@
+// [FRONTEND · server component]
+// What: The roster table: one row per employee, one column per day, plus a coverage row per
+//       brand-process showing ✓ / ⚠ / ✕.
+// Why:  The heart of the UI (C3, E6): who works, who is off, and whether each brand-process is
+//       covered each day. Sticky headers for wide months.
+
 import Link from "next/link";
 import type { GridDay, RosterView } from "@/lib/roster/types";
 import { cn } from "@/lib/utils";

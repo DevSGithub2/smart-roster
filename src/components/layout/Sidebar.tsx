@@ -1,3 +1,7 @@
+// [FRONTEND · server component]
+// What: Left navigation on desktop: app name and links to every page.
+// Why:  One consistent way to move around the app (CLAUDE.md §12).
+
 import { Suspense } from "react";
 import { ActiveNavLinks } from "./ActiveNavLinks";
 import { Brand } from "./Brand";

@@ -1,3 +1,7 @@
+// [TEST · unit (Vitest)]
+// What: Tests date helpers: days in a month, weekdays, week boundaries.
+// Why:  Off-by-one date bugs would break every rule built on top.
+
 import { describe, expect, it } from "vitest";
 import { addDays, eachDay, monthDays, weekdayOf } from "../dates";
 

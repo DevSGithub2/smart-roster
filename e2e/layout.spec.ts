@@ -1,3 +1,8 @@
+// [TEST · browser (Playwright)]
+// What: Checks every page fits screens from 360 px (phone) to 1440 px (desktop) without scrolling
+//       sideways.
+// Why:  The app must be responsive (CLAUDE.md §12).
+
 import type { Page } from "@playwright/test";
 import { DEMO, expect, test, waitForContent } from "./support";
 

@@ -1,3 +1,4 @@
+// [ENGINE · pure scheduling logic (no database, no UI)]
 // Assigning work, day by day (CLAUDE.md §8 step 5):
 //   pass 1: everyone on duty covers their own brand-processes, up to their daily capacity;
 //   pass 2: where a brand-process is still short, its listed backups step in (decision D1).

@@ -1,3 +1,4 @@
+// [BACKEND · converter (database rows -> engine input)]
 // Database rows -> scheduling-engine input. Pure (no I/O), so it can be unit-tested; the loader in
 // monthData.ts fetches the rows. This is the only place that knows both shapes.
 

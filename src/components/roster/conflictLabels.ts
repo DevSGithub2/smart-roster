@@ -1,3 +1,8 @@
+// [FRONTEND · helper]
+// What: Short readable names for each conflict type, and which types are coverage gaps someone
+//       could fill.
+// Why:  One place for the wording, so every screen uses the same names.
+
 import type { ConflictType } from "@/lib/scheduler/types";
 
 /** Short names for conflict types, as the manager sees them. */

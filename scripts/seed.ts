@@ -1,3 +1,4 @@
+// [DEMO DATA]
 // Loads the demo dataset into the linked Supabase project, replacing ALL existing data.
 // Usage: npm run db:seed   (reads SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY from .env.local)
 import { createClient } from "@supabase/supabase-js";

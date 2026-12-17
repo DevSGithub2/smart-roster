@@ -1,3 +1,8 @@
+// [TEST · unit (Vitest)]
+// What: Tests conflict detection: every conflict type (D1–D7), suggestions, late leave, and the
+//       real demo month.
+// Why:  Validation is used after every edit, so it must be right on its own.
+
 import { describe, expect, it } from "vitest";
 import { generateRoster } from "../generate";
 import type { Assignment, Conflict, Leave, RosterEntry, SchedulerInput } from "../types";

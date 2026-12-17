@@ -1,3 +1,7 @@
+// [FRONTEND · helper]
+// What: Colour classes for each cell status and coverage state.
+// Why:  One place for the status colours from CLAUDE.md §12 (WORK green, LEAVE amber…).
+
 import type { GridCell, CoverageCellView } from "@/lib/roster/types";
 
 // Status colours from CLAUDE.md §12. Each cell also shows a text label, so colour is never alone.

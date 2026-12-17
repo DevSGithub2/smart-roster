@@ -1,3 +1,9 @@
+// [FRONTEND · client component (runs in the browser)]
+// What: Form to set what one person does on one day (work on which brand-processes, weekly off,
+//       leave…). Sends it to the server and shows the impact.
+// Why:  E7 / R7: every manual edit is re-validated, and the manager sees what it fixed and what it
+//       broke.
+
 "use client";
 
 import { useState, useTransition } from "react";

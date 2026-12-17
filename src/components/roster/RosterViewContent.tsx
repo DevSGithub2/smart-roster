@@ -1,3 +1,8 @@
+// [FRONTEND · server component]
+// What: Loads the roster for the month and scope (company, pod, brand, process or employee) and
+//       draws the grid, legend, CSV button and conflict panel.
+// Why:  The shared body of every roster view (E1–E6).
+
 import { CalendarDays, Download } from "lucide-react";
 import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/layout/EmptyState";

@@ -1,3 +1,8 @@
+// [FRONTEND · page]
+// What: URL /roster/pods/[id]: the roster of one pod. Passes the pod id to the shared RosterPage.
+// Why:  Requirement E2. All five roster views share one component, so they always look and behave
+//       the same; this file only says WHICH pod to show.
+
 import type { Metadata } from "next";
 import { RosterPage } from "@/components/roster/RosterPage";
 

@@ -1,3 +1,9 @@
+// [SHARED HELPER]
+// What: Month helpers: read ?month= safely, move to the previous or next month, format 'January
+//       2027'.
+// Why:  The month is in the URL, so it must be checked before use; a bad value falls back to the
+//       demo month.
+
 import { DEFAULT_MONTH } from "@/lib/config";
 
 /** A month in "YYYY-MM" form, e.g. "2027-01". Used in URLs as ?month=. */

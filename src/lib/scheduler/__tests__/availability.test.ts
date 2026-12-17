@@ -1,3 +1,8 @@
+// [TEST · unit (Vitest)]
+// What: Tests who is away and why: approved leave, pending/rejected leave, comp-offs, unavailable
+//       days.
+// Why:  Proves C2: approved absences are respected, others are ignored.
+
 import { describe, expect, it } from "vitest";
 import { absenceOn, buildAbsences } from "../availability";
 import type { Leave } from "../types";

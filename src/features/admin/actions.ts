@@ -1,3 +1,7 @@
+// [BRIDGE · server actions (browser -> server)]
+// What: The functions the management forms call: save (add/edit), delete, reset demo data.
+// Why:  One set of actions for every entity, so adding an entity needs no new action code (S4).
+
 "use server";
 
 import { revalidatePath } from "next/cache";

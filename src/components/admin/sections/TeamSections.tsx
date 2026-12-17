@@ -1,3 +1,7 @@
+// [FRONTEND · server component]
+// What: The tables for employees, brands, processes and pods: their columns and form defaults.
+// Why:  R1, A1–A5: the 'who' and 'what' of the roster, all manageable from the UI.
+
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { humanize } from "@/lib/labels";

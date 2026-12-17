@@ -1,3 +1,4 @@
+// [ENGINE · pure scheduling logic (no database, no UI)]
 // validateRoster(input, entries): finds every problem in a roster and explains it (PDF §3D, C5).
 //
 // It works on ANY roster: freshly generated, edited by a manager (E7), or generated before a leave

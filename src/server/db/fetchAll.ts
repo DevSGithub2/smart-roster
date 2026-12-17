@@ -1,3 +1,4 @@
+// [BACKEND · Supabase database access]
 import "server-only";
 
 // Supabase (PostgREST) returns at most 1000 rows per request by default. A month's roster is already

@@ -1,3 +1,4 @@
+// [ENGINE · pure scheduling logic (no database, no UI)]
 // generateRoster(input): builds a month's roster. Pure and deterministic: same input, same roster.
 //
 // Phases (CLAUDE.md §8):

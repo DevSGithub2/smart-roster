@@ -1,3 +1,4 @@
+// [ENGINE · pure scheduling logic (no database, no UI)]
 // Who could fill a coverage gap? (F1: "help the operations manager identify a possible resolution")
 // Suggestions only: the manager decides and applies one. Candidates must be on duty that day (or on
 // a public holiday, if they've had their weekly off that week), have spare capacity, and work the

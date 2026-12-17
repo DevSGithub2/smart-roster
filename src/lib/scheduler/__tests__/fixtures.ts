@@ -1,3 +1,4 @@
+// [TEST · helper]
 // Test data builders: each test states only what matters to it; everything else gets a default.
 import type { BrandProcess, Employee, SchedulerInput } from "../types";
 

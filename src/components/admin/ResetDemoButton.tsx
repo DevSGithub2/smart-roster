@@ -1,3 +1,8 @@
+// [FRONTEND · client component (runs in the browser)]
+// What: 'Reset demo data': puts the sample data back and regenerates the demo month.
+// Why:  The app is a public demo with no login (P1): anyone can test it, and this restores a clean
+//       state.
+
 "use client";
 
 import { RotateCcw } from "lucide-react";

@@ -1,3 +1,4 @@
+// [ENGINE · pure scheduling logic (no database, no UI)]
 // Headline numbers of a roster check, shared by the header toasts and the Overview stat cards.
 
 import type { Conflict, CoverageCell } from "./types";

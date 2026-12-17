@@ -1,3 +1,7 @@
+// [FRONTEND · helper]
+// What: Shows the toast after an edit: 'Fixed 2, new 1: …'.
+// Why:  R7: the manager must see the impact of every manual change.
+
 import { toast } from "sonner";
 import type { ActionResult } from "@/features/roster/actions";
 import type { EditImpact } from "@/server/services/editService";

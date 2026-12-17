@@ -1,3 +1,4 @@
+// [ENGINE · pure scheduling logic (no database, no UI)]
 // Lookups the generator needs again and again, built once per run. Every list is sorted, so the
 // generator always visits people and brand-processes in the same order (determinism, CLAUDE.md §5).
 

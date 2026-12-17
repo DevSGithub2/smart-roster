@@ -1,3 +1,7 @@
+// [TEST · unit (Vitest)]
+// What: Tests that stored values like 'pod_lead' display as 'Pod lead'.
+// Why:  One consistent label everywhere.
+
 import { describe, expect, it } from "vitest";
 
 import { humanize } from "./labels";

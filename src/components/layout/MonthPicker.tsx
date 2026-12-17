@@ -1,3 +1,8 @@
+// [FRONTEND · client component (runs in the browser)]
+// What: Previous / next month buttons. The chosen month is stored in the URL (?month=2027-01).
+// Why:  C1: the manager selects a month. Keeping it in the URL means every page and every link
+//       agrees on the month.
+
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";

@@ -1,3 +1,9 @@
+// [BRIDGE · server actions (browser -> server)]
+// What: The functions the roster buttons call: generate, validate, publish, edit a cell, assign
+//       cover. They run on the server.
+// Why:  This is the door from the browser into the backend. Each one checks its input with Zod,
+//       calls a service, and refreshes the pages.
+
 "use server";
 
 import { revalidatePath } from "next/cache";

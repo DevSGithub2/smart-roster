@@ -1,3 +1,8 @@
+// [BACKEND · service]
+// What: Loads the lookups every management page needs (pods, employees, brands, processes,
+//       brand-processes) in parallel.
+// Why:  Dropdowns in forms show names, not ids.
+
 import "server-only";
 import type { FieldOption } from "@/features/admin/fields";
 import { listRows } from "@/server/db/admin";

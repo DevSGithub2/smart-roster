@@ -1,3 +1,4 @@
+// [ENGINE · pure scheduling logic (no database, no UI)]
 // Coverage per brand-process per required day (C3): needed vs actually covered. Computed from the
 // roster entries alone, so it also works after a manager edits cells (E7, F3).
 

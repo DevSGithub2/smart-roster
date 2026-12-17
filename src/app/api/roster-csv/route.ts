@@ -1,3 +1,8 @@
+// [BACKEND · API route]
+// What: GET /api/roster-csv?month=2027-01 returns the month's roster as a CSV file.
+// Why:  Optional feature §6 #5 (export). A file download needs a plain HTTP endpoint, not a server
+//       action.
+
 import { parseMonth } from "@/lib/month";
 import { rosterToCsv } from "@/lib/roster/csv";
 import { loadRosterMonth } from "@/server/services/rosterViewService";

@@ -1,3 +1,7 @@
+// [SHARED HELPER · pure view builder]
+// What: Builds the URL of a roster view, e.g. /roster/brands/<id>?month=2027-01.
+// Why:  One place for roster URLs, so links never lose the selected month.
+
 import type { MonthKey } from "@/lib/month";
 import type { RosterScope } from "./types";
 

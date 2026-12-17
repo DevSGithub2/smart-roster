@@ -1,3 +1,4 @@
+// [SHARED HELPER · pure view builder]
 // Roster -> CSV (optional feature §6 #5): one row per employee per day, for spreadsheets or payroll.
 
 import type { RosterMonthData } from "./types";

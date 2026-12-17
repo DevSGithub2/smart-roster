@@ -1,3 +1,8 @@
+// [CONFIG]
+// What: Settings for the unit tests: plain Node, the @/ import alias, and a stand-in for
+//       server-only.
+// Why:  The engine is pure TypeScript, so its tests need no browser and run in about a second.
+
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 

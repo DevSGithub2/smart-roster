@@ -1,3 +1,4 @@
+// [ENGINE · pure scheduling logic (no database, no UI)]
 // The roster being built: one cell per employee per day. An empty cell means "on duty, nothing
 // decided yet". The generator fills cells phase by phase; nothing here knows the rules.
 

@@ -1,3 +1,8 @@
+// [FRONTEND · client component (runs in the browser)]
+// What: Remove button with an 'Are you sure?' dialog.
+// Why:  Deleting is hard to undo, so it needs confirmation; the database refuses if other records
+//       still depend on the row.
+
 "use client";
 
 import { Trash2 } from "lucide-react";

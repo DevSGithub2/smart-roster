@@ -1,3 +1,8 @@
+// [FRONTEND · server component]
+// What: A titled table of one kind of record (employees, brands…) with Add, Edit and Remove
+//       buttons.
+// Why:  One generic table for every entity, so adding a new entity needs no new UI code (A5, S4).
+
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { deleteEntityAction, saveEntityAction } from "@/features/admin/actions";
 import {

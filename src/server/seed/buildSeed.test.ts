@@ -1,3 +1,9 @@
+// [TEST · unit (Vitest)]
+// What: Checks the demo data matches the brief: 30+ employees, the 80/20 single vs shared brand
+//       split, calendar mix, F1 and F2 demo leaves.
+// Why:  If someone edits demoData.ts and breaks a required pattern, the tests fail instead of the
+//       demo silently getting weaker.
+
 import { describe, expect, it } from "vitest";
 import { buildSeed } from "./buildSeed";
 

@@ -1,3 +1,7 @@
+// [CONFIG]
+// What: Lint rules (Next.js + TypeScript + no 'any').
+// Why:  Catches bugs and bad patterns before they ship (CLAUDE.md §9).
+
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";

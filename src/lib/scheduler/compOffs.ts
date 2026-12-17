@@ -1,3 +1,4 @@
+// [ENGINE · pure scheduling logic (no database, no UI)]
 // Comp-offs earned by covering a brand-process on a public holiday (ASSUMPTIONS L5, D2).
 // Works on any roster entries (generated or edited), so publishing credits what was actually rostered.
 

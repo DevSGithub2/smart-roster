@@ -1,3 +1,7 @@
+// [TEST · browser (Playwright)]
+// What: Opens every roster view (E1–E5), the CSV export, dark mode and the not-found page.
+// Why:  Checks each view shows the right people and data.
+
 import { readFile } from "node:fs/promises";
 import { DEMO, expect, test, visible } from "./support";
 

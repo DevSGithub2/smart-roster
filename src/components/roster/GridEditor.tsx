@@ -1,3 +1,7 @@
+// [FRONTEND · client component (runs in the browser)]
+// What: Makes grid cells clickable and opens the edit form for the clicked person and day.
+// Why:  E7: the manager edits the roster by clicking a cell. Clicks need the browser.
+
 "use client";
 
 import { useState } from "react";

@@ -1,3 +1,7 @@
+// [FRONTEND · server component]
+// What: The four headline cards: employees, brands, coverage %, open errors and warnings.
+// Why:  The manager sees the month's health in one glance (CLAUDE.md §12, E6).
+
 import { AlertTriangle, Building2, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { MonthOverview } from "@/server/services/overviewService";

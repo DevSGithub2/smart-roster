@@ -1,3 +1,4 @@
+// [SHARED HELPER]
 // Form fields of every manageable entity, declared once and used to draw the form (client) and to
 // read the submitted FormData (server). Adding a column = adding a line here (S4).
 

@@ -1,3 +1,9 @@
+// [FRONTEND · server component]
+// What: List of conflicts grouped by date: errors always shown, warnings folded away, each with a
+//       message and suggested cover people.
+// Why:  D1–D8 and C5: explain what needs attention, and separate hard errors from soft warnings
+//       (D7).
+
 import { ChevronRight, CircleCheck, UserX } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";

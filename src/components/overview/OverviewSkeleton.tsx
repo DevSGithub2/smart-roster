@@ -1,3 +1,7 @@
+// [FRONTEND · server component]
+// What: Grey placeholder boxes in the Overview's shape while data loads.
+// Why:  Loading states everywhere (CLAUDE.md §12): the page never looks broken while it waits.
+
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** Placeholder with the Overview's shape while the roster is loaded and checked. */

@@ -1,3 +1,8 @@
+// [TEST · unit (Vitest)]
+// What: Tests the headline numbers (coverage %, error and warning counts) and the new / resolved
+//       conflict diff.
+// Why:  A month with any gap must never show 100% coverage.
+
 import { describe, expect, it } from "vitest";
 import { generateRoster } from "../generate";
 import { conflictKey, diffConflicts, summarize } from "../summary";

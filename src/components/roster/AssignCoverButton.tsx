@@ -1,3 +1,8 @@
+// [FRONTEND · client component (runs in the browser)]
+// What: 'Apply suggestion': one click puts a suggested person on a coverage gap, then shows the
+//       impact.
+// Why:  F1: the system suggests a resolution, and the manager decides with one click.
+
 "use client";
 
 import { UserCheck } from "lucide-react";

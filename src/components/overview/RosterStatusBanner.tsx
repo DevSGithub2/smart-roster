@@ -1,3 +1,9 @@
+// [FRONTEND · server component]
+// What: Shows where the roster is: not generated, draft, or published, and what changed since the
+//       last check.
+// Why:  Human in control: the manager always knows whether the roster is final (CLAUDE.md §5 point
+//       4).
+
 import { CircleCheck, FileClock, Info, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { APP_TIME_ZONE } from "@/lib/config";

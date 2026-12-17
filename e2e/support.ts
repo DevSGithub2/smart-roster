@@ -1,3 +1,8 @@
+// [TEST · browser (Playwright)]
+// What: Shared pieces of the browser tests: known demo facts, a guard that fails a test on any
+//       console error, and repeated UI steps.
+// Why:  Keeps the test files short and consistent.
+
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 
 // Shared pieces of the browser tests: the demo facts they check against, a console-error guard,

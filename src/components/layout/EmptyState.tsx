@@ -1,3 +1,7 @@
+// [FRONTEND · server component]
+// What: The 'nothing here yet' box (icon, title, hint), e.g. 'No roster for this month yet'.
+// Why:  Every view needs a helpful empty state (CLAUDE.md §12), drawn the same way everywhere.
+
 import type { LucideIcon } from "lucide-react";
 
 type EmptyStateProps = { icon: LucideIcon; title: string; description: string };

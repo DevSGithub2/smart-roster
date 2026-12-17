@@ -1,3 +1,4 @@
+// [ENGINE · pure scheduling logic (no database, no UI)]
 // Input and output shapes for the scheduling engine.
 //
 // The engine is pure (CLAUDE.md §5): it never touches the database, network or UI. The service layer

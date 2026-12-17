@@ -1,3 +1,7 @@
+// [TEST · unit (Vitest)]
+// What: Tests the five roster views and the CSV export against the real demo month.
+// Why:  The views must show exactly the right people and coverage rows.
+
 import { describe, expect, it } from "vitest";
 import { generateRoster } from "@/lib/scheduler/generate";
 import { seedSchedulerInput } from "@/lib/scheduler/__tests__/seedInput";

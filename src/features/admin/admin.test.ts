@@ -1,3 +1,8 @@
+// [TEST · unit (Vitest)]
+// What: Tests that management forms are read correctly and that the Zod schemas accept good input
+//       and reject bad input.
+// Why:  Bad data must never reach the database.
+
 import { describe, expect, it } from "vitest";
 import { ENTITY_FIELDS, readForm } from "./fields";
 import { ENTITY_SCHEMAS } from "./schemas";

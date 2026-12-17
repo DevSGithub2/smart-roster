@@ -1,3 +1,7 @@
+// [FRONTEND · client component (runs in the browser)]
+// What: Dropdowns to switch between the company, pod, brand, process and employee views.
+// Why:  E1–E5: quick switching between views while keeping the selected month.
+
 "use client";
 
 import { useRouter } from "next/navigation";

@@ -1,3 +1,4 @@
+-- [SUPABASE · migration]
 -- Smart Roster: initial schema (CLAUDE.md §7, docs/ASSUMPTIONS.md).
 --
 -- Three groups of tables:

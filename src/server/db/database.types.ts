@@ -1,3 +1,9 @@
+// [BACKEND · generated TypeScript types of the database]
+// What: TypeScript types for every table, column and enum, generated from the live Supabase schema
+//       by 'npm run db:types'.
+// Why:  TypeScript catches a wrong table or column name before the app runs. Generated: rerunning
+//       db:types replaces this file (and this comment).
+
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {

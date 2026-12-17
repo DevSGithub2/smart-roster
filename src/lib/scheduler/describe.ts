@@ -1,3 +1,4 @@
+// [ENGINE · pure scheduling logic (no database, no UI)]
 // Shared wording for conflict messages, so every message names things the same way.
 
 import type { SchedulerContext } from "./context";

@@ -1,3 +1,8 @@
+// [BACKEND · secrets]
+// What: Reads and checks the secret environment variables (Supabase URL and key).
+// Why:  Secrets stay on the server (import 'server-only' blocks them from the browser), and a
+//       missing key fails with a clear message.
+
 import "server-only";
 import { z } from "zod";
 

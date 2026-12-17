@@ -1,3 +1,4 @@
+// [ENGINE · pure scheduling logic (no database, no UI)]
 // Checks on each person's own schedule (D2, D6, D7):
 //   OVER_CAPACITY, SHIFT_CLASH, WEEKLY_OFF_MISSING   -> hard rules, severity "error"
 //   PREFERENCE_VIOLATED                              -> soft rule, severity "warning", with the reason

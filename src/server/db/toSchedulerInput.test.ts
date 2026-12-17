@@ -1,3 +1,9 @@
+// [TEST · unit (Vitest)]
+// What: Tests converting database rows into engine input (inactive records, day rules, leave
+//       statuses).
+// Why:  This converter is the only place that knows both shapes, so mistakes here would mislead the
+//       engine.
+
 import { describe, expect, it, vi } from "vitest";
 import { toSchedulerInput, type MonthRows } from "./toSchedulerInput";
 

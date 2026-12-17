@@ -1,3 +1,9 @@
+// [BACKEND · Supabase database access]
+// What: Loads everything the engine needs for one month (employees, rules, assignments, leaves,
+//       holidays…) in a few batched queries.
+// Why:  Batch reads, never one query per day or cell (CLAUDE.md §11), so it stays fast as the team
+//       grows.
+
 import "server-only";
 import type { MonthKey } from "@/lib/month";
 import { monthDays } from "@/lib/scheduler/dates";

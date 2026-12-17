@@ -1,3 +1,4 @@
+// [TEST · helper]
 // Test helper: turns the demo seed (src/server/seed) into engine input, so tests can run the real
 // scheduler on the real demo data. The service layer does the same mapping from database rows.
 import { buildSeed } from "@/server/seed/buildSeed";

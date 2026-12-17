@@ -1,3 +1,4 @@
+// [ENGINE · pure scheduling logic (no database, no UI)]
 // Weekly offs (ASSUMPTIONS E1–E4, D3, D4). The NUMBER of offs per week is a hard rule; WHICH day is
 // chosen by cost, so client coverage always beats a preferred day (PDF §3D, D7).
 

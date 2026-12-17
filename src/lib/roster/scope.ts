@@ -1,3 +1,4 @@
+// [SHARED HELPER · pure view builder]
 // Decides who and what a roster view shows: its rows (employees, grouped) and its coverage rows.
 
 import { humanize } from "@/lib/labels";

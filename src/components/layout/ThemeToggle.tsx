@@ -1,3 +1,7 @@
+// [FRONTEND · client component (runs in the browser)]
+// What: The sun / moon button that switches light and dark mode.
+// Why:  User preference; a click, so it runs in the browser.
+
 "use client";
 
 import { Moon, Sun } from "lucide-react";

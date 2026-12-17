@@ -1,3 +1,4 @@
+// [ENGINE · pure scheduling logic (no database, no UI)]
 // EMPLOYEE SCHEDULE (part 1): who is away, when, and why, before weekly offs are planned.
 // Weekly offs are not here: they are decided by the generator (Step 5), because choosing them
 // depends on coverage needs.

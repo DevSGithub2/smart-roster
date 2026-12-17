@@ -1,3 +1,4 @@
+// [ENGINE · pure scheduling logic (no database, no UI)]
 // OPERATING CALENDAR: when does each brand-process need cover, and by how many people?
 // This side knows nothing about employees (B7): employee availability lives in availability.ts.
 

@@ -1,3 +1,8 @@
+// [FRONTEND · server component]
+// What: The tables for brand-process rules (calendar, min staff, day rules) and assignments
+//       (primary / backup).
+// Why:  R2, B1–B5, A2, A4: when cover is needed and who provides it.
+
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import type { Tables } from "@/server/db/database.types";

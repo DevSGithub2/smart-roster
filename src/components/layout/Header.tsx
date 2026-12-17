@@ -1,3 +1,9 @@
+// [FRONTEND · server component]
+// What: Top bar: mobile menu, month picker, Generate · Validate · Publish buttons, dark-mode
+//       toggle.
+// Why:  Keeps the main roster actions on every page (CLAUDE.md §12). Parts that read the URL load
+//       inside Suspense.
+
 import { Suspense } from "react";
 import { MobileNav } from "./MobileNav";
 import { MonthPicker, MonthPickerFallback } from "./MonthPicker";

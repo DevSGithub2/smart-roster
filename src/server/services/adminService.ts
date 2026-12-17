@@ -1,3 +1,8 @@
+// [BACKEND · service]
+// What: Save and delete records for the management pages, and reset the demo data.
+// Why:  After every change the saved roster is re-checked, so changes never need a manual rebuild
+//       (R8, F3).
+
 import "server-only";
 import { DEFAULT_MONTH } from "@/lib/config";
 import type { EntityKey, FormValues } from "@/features/admin/fields";

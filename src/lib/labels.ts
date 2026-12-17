@@ -1,3 +1,4 @@
+// [SHARED HELPER]
 // Display text for enum values stored in the database (pod_lead, comp_off, approved, ...).
 // One helper so every page names a value the same way.
 

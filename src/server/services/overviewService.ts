@@ -1,3 +1,9 @@
+// [BACKEND · service]
+// What: Builds everything the Overview page shows: team counts, live conflicts with names, roster
+//       status.
+// Why:  Conflicts are re-checked on every load, so a leave added after generation shows up straight
+//       away (F3, R8).
+
 import "server-only";
 import type { MonthKey } from "@/lib/month";
 import { rosterHref } from "@/lib/roster/links";

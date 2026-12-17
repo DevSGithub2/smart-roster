@@ -1,3 +1,8 @@
+// [FRONTEND · server component]
+// What: On the employee view: days worked, weekly offs, holidays and leave this month, plus what
+//       they are assigned to.
+// Why:  E5: an employee's month at a glance.
+
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

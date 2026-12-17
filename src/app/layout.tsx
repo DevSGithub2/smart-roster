@@ -1,3 +1,8 @@
+// [FRONTEND · page]
+// What: Root layout: the <html> and <body> of every page, fonts (Geist), dark-mode provider,
+//       tooltips and toast messages.
+// Why:  Next.js needs one root layout. Things every page shares are set up once here.
+
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";

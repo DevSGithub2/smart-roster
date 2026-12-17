@@ -1,3 +1,7 @@
+// [FRONTEND · helper]
+// What: The list of pages in the navigation, grouped into sections, with their icons.
+// Why:  One list for both menus, so adding a page means one line here.
+
 import {
   Building2,
   CalendarDays,

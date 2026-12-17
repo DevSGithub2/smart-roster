@@ -1,3 +1,10 @@
+// [FRONTEND · page]
+// What: URL /rules: when each brand-process needs cover (calendar rule, min staff, day rules) and
+//       who is assigned to it.
+// Why:  The manager changes data from the UI, never by editing code (A5, S4). Covers R2, B1–B5, A2,
+//       A4. This is the brand side of B7 (operating calendar). The page itself only sets the title;
+//       the table and forms come from components/admin.
+
 import type { Metadata } from "next";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { RuleSections } from "@/components/admin/sections/RuleSections";

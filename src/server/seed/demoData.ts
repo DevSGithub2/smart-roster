@@ -1,3 +1,8 @@
+// [DEMO DATA]
+// What: The sample company as a readable staffing sheet: 32 fictional employees, 4 pods, 20 brands
+//       (16 single-person, 4 shared), calendars, leaves.
+// Why:  PDF §4 asks for realistic sample data covering every case (S1, S2, F1, F2 demos).
+
 import type { Enums } from "@/server/db/database.types";
 
 // Demo dataset (CLAUDE.md §13, docs/ASSUMPTIONS.md "Sample data"). Written as a readable staffing

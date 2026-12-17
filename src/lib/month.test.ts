@@ -1,3 +1,7 @@
+// [TEST · unit (Vitest)]
+// What: Tests month parsing, moving between months (incl. December -> January) and formatting.
+// Why:  The month comes from the URL, so bad input must be handled.
+
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MONTH } from "@/lib/config";
 import { formatMonth, isMonthKey, parseMonth, shiftMonth } from "@/lib/month";

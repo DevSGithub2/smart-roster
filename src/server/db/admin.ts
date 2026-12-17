@@ -1,3 +1,8 @@
+// [BACKEND · Supabase database access]
+// What: Insert, update, delete and list rows for the management pages, turning database errors into
+//       friendly messages.
+// Why:  Keeps every Supabase query in src/server/db (CLAUDE.md §5).
+
 import "server-only";
 import { db } from "./client";
 import type { Database, TablesInsert } from "./database.types";

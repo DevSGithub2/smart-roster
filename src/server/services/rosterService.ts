@@ -1,3 +1,8 @@
+// [BACKEND · service]
+// What: Generate, validate and publish a month: load data -> run the engine -> save the result.
+// Why:  Connects the database to the pure engine. No scheduling logic lives here, only the steps in
+//       order.
+
 import "server-only";
 import { formatMonth, type MonthKey } from "@/lib/month";
 import { earnedCompOffs } from "@/lib/scheduler/compOffs";

@@ -1,3 +1,8 @@
+// [BRIDGE · input validation (Zod)]
+// What: Zod rules for the roster actions' inputs: the month, a publish request, a cell edit, an
+//       assign-cover request.
+// Why:  Never trust what the browser sends (CLAUDE.md §10).
+
 import { z } from "zod";
 import { isMonthKey } from "@/lib/month";
 

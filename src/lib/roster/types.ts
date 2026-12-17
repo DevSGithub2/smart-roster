@@ -1,3 +1,4 @@
+// [SHARED HELPER · pure view builder]
 // Shapes of the roster views (CLAUDE.md §3E). Built by buildRosterView.ts, drawn by RosterGrid.
 
 import type { MonthKey } from "@/lib/month";

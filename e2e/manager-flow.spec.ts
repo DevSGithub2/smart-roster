@@ -1,3 +1,8 @@
+// [TEST · browser (Playwright)]
+// What: Clicks through the manager's month in a real browser: generate, validate, fix a gap (F1),
+//       edit a cell (E7), add a late leave (F3), publish.
+// Why:  Proves the whole app works together: browser, server and database.
+
 import { DEMO, expect, test, toast } from "./support";
 
 // The operations manager's month, end to end, against the real database: generate, fix a gap,

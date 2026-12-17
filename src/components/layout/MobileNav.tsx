@@ -1,3 +1,7 @@
+// [FRONTEND · client component (runs in the browser)]
+// What: The slide-out menu on phones (the sidebar is hidden on small screens).
+// Why:  The app must work on phones. Opening a menu is a click, so it runs in the browser.
+
 "use client";
 
 import { Menu } from "lucide-react";

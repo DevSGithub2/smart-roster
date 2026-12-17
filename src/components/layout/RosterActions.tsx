@@ -1,3 +1,9 @@
+// [FRONTEND · client component (runs in the browser)]
+// What: The Generate · Validate · Publish buttons. Each calls a server action and shows the result
+//       in a toast; Publish asks for confirmation if errors are still open.
+// Why:  C1, R4, R6. 'Never silently publish an invalid roster' (CLAUDE.md §8 step 7) is enforced
+//       here and again on the server.
+
 "use client";
 
 import { CheckCircle2, Loader2, Send, Sparkles, type LucideIcon } from "lucide-react";

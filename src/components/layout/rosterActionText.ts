@@ -1,3 +1,8 @@
+// [FRONTEND · helper]
+// What: Turns a roster check's numbers into short text, e.g. '99.4% covered · 5 errors · 20
+//       warnings'.
+// Why:  The same wording in every toast after Generate, Validate or an edit.
+
 import type { RunSummary } from "@/lib/scheduler/summary";
 
 /** "1 open error", "5 open errors" */

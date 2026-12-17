@@ -1,3 +1,4 @@
+// [SHARED HELPER · pure view builder]
 // Month data + scope -> what the roster grid draws. Pure, so every view is unit-tested.
 
 import { humanize } from "@/lib/labels";

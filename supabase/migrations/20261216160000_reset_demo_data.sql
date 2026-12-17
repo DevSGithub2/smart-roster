@@ -1,3 +1,4 @@
+-- [SUPABASE · migration]
 -- reset_demo_data(payload): wipe every table and load a dataset, in ONE transaction.
 --
 -- Used by `npm run db:seed` and (later) the in-app "Reset demo data" action (ASSUMPTIONS P1).

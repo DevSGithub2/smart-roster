@@ -1,3 +1,4 @@
+-- [SUPABASE · migration]
 -- Saving and publishing rosters. Each function runs as ONE transaction, so a failed save never
 -- leaves a half-written roster (e.g. entries deleted but the new ones not inserted).
 

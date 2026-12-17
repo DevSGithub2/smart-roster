@@ -1,3 +1,7 @@
+// [FRONTEND · server component]
+// What: The key to the grid's labels and colours (WORK, WEEKLY_OFF, LEAVE…).
+// Why:  Makes the grid readable for anyone new to it.
+
 import { STATUS_TEXT } from "@/lib/roster/buildRosterView";
 import type { EntryStatus } from "@/lib/scheduler/types";
 import { cn } from "@/lib/utils";

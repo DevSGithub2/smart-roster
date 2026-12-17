@@ -1,3 +1,7 @@
+// [BACKEND · Supabase database access]
+// What: Creates the one Supabase client, using the URL and secret key from env.ts.
+// Why:  Every database query goes through this client; the secret key never leaves the server.
+
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/server/db/database.types";

@@ -1,3 +1,8 @@
+// [BACKEND · Supabase database access]
+// What: Reads and saves rosters, roster entries and conflicts. Every write calls one SQL function,
+//       so it is a single transaction.
+// Why:  A failed save never leaves a half-written roster in the database.
+
 import "server-only";
 import type { MonthKey } from "@/lib/month";
 import type { ConflictIdentity } from "@/lib/scheduler/summary";

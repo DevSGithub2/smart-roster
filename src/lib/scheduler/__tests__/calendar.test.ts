@@ -1,3 +1,8 @@
+// [TEST · unit (Vitest)]
+// What: Tests the operating calendar: each calendar rule, holidays, custom days, day-specific
+//       minimum staff.
+// Why:  Proves B1–B5 work before any roster is built on top of them.
+
 import { describe, expect, it } from "vitest";
 import { buildCoverageRequirements } from "../calendar";
 import { weekdayOf } from "../dates";

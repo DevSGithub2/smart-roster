@@ -1,3 +1,8 @@
+// [FRONTEND · server component]
+// What: Frame shared by all five roster views: title, view picker, and the grid loading behind a
+//       skeleton.
+// Why:  E1–E5 are one component with different scopes, so they never drift apart.
+
 import { Suspense } from "react";
 import { PageShell } from "@/components/layout/PageShell";
 import { Skeleton } from "@/components/ui/skeleton";

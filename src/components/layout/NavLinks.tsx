@@ -1,3 +1,8 @@
+// [FRONTEND · server component]
+// What: Draws the list of navigation links and highlights the current page.
+// Why:  Shared by the sidebar and the mobile menu; it carries ?month= into every link so switching
+//       pages keeps the month.
+
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { isActive, NAV_SECTIONS } from "./nav";
