@@ -1,5 +1,6 @@
 import "server-only";
 import type { MonthKey } from "@/lib/month";
+import { rosterHref } from "@/lib/roster/links";
 import { formatDay } from "@/lib/scheduler/dates";
 import { conflictKey, diffConflicts, summarize, type RunSummary } from "@/lib/scheduler/summary";
 import type {
@@ -17,6 +18,7 @@ import { getRoster, getRosterEntries, getStoredConflictKeys } from "@/server/db/
 // last saved check), so a leave added after generation shows up straight away (F3, R8).
 
 export type CandidateView = {
+  employeeId: string;
   name: string;
   reason: string;
   capacityLeft: number;
@@ -28,8 +30,11 @@ export type ConflictView = {
   severity: Severity;
   date: ISODate;
   dayLabel: string;
+  brandProcessId: string | null;
   /** "Lumen · CS", or null for conflicts about a person rather than a brand-process. */
   brandProcess: string | null;
+  /** Brand roster view of the brand-process, for "see it in the grid". */
+  brandHref: string | null;
   employee: string | null;
   message: string;
   candidates: CandidateView[];
@@ -92,6 +97,12 @@ function describeConflicts(input: SchedulerInput, conflicts: Conflict[]): Confli
     input.brandProcesses.map((bp) => [bp.id, `${bp.brandName} · ${bp.processCode}`]),
   );
   const name = (id: string): string => names.get(id) ?? "Removed employee";
+  const brandHref = new Map(
+    input.brandProcesses.map((bp) => [
+      bp.id,
+      rosterHref({ kind: "brand", id: bp.brandId }, input.month),
+    ]),
+  );
 
   return conflicts.map((c, index) => ({
     // The index keeps keys unique even if two conflicts ever share type, day and subject.
@@ -100,12 +111,15 @@ function describeConflicts(input: SchedulerInput, conflicts: Conflict[]): Confli
     severity: c.severity,
     date: c.date,
     dayLabel: formatDay(c.date),
+    brandProcessId: c.brandProcessId,
+    brandHref: c.brandProcessId ? (brandHref.get(c.brandProcessId) ?? null) : null,
     brandProcess: c.brandProcessId
       ? (labels.get(c.brandProcessId) ?? "Removed brand-process")
       : null,
     employee: c.employeeId ? name(c.employeeId) : null,
     message: c.message,
     candidates: c.candidates.map((k) => ({
+      employeeId: k.employeeId,
       name: name(k.employeeId),
       reason: k.reason,
       capacityLeft: k.capacityLeft,

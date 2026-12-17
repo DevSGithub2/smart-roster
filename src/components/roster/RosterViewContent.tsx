@@ -6,6 +6,7 @@ import { buildRosterView } from "@/lib/roster/buildRosterView";
 import type { RosterMonthData, RosterScope } from "@/lib/roster/types";
 import { loadRosterMonth } from "@/server/services/rosterViewService";
 import { EmployeeSummaryCard } from "./EmployeeSummaryCard";
+import type { EditOptions } from "./GridEditor";
 import { Legend } from "./Legend";
 import { RosterGrid } from "./RosterGrid";
 import { RosterViewPicker, type PickerOptions } from "./RosterViewPicker";
@@ -53,7 +54,7 @@ export async function RosterViewContent({
         {picker}
       </div>
       {view.employeeSummary && <EmployeeSummaryCard summary={view.employeeSummary} />}
-      <RosterGrid view={view} />
+      <RosterGrid view={view} editOptions={editOptions(loaded.data)} />
       <Legend />
     </>
   );
@@ -71,5 +72,18 @@ function pickerOptions(data: Pick<RosterMonthData, "input" | "pods" | "processes
       .filter((e) => e.active)
       .map((e) => ({ id: e.id, name: e.name }))
       .sort(byName),
+  };
+}
+
+function editOptions(data: RosterMonthData): EditOptions {
+  const assigned: Record<string, string[]> = {};
+  for (const a of data.input.assignments) (assigned[a.employeeId] ??= []).push(a.brandProcessId);
+  return {
+    month: data.month,
+    brandProcesses: data.input.brandProcesses
+      .filter((bp) => bp.active)
+      .map((bp) => ({ id: bp.id, label: `${bp.brandName} · ${bp.processCode}` }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
+    assigned,
   };
 }

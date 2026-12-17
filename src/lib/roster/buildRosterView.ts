@@ -78,6 +78,7 @@ export function buildRosterView(data: RosterMonthData, scope: RosterScope): Rost
         title: `${when}: not planned`,
         flag: null,
         manual: false,
+        brandProcessIds: [],
       };
     const text = STATUS_TEXT[entry.status];
     const detail =
@@ -93,6 +94,7 @@ export function buildRosterView(data: RosterMonthData, scope: RosterScope): Rost
       title: `${when}: ${detail}${entry.isManualOverride ? " · edited by hand" : ""}${flag ? ` · has a ${flag}, see Overview` : ""}`,
       flag,
       manual: entry.isManualOverride,
+      brandProcessIds: entry.brandProcessIds,
     };
   };
 

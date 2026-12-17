@@ -49,6 +49,7 @@ export type GridCell = {
   title: string;
   flag: Severity | null;
   manual: boolean;
+  brandProcessIds: string[];
 };
 
 export type GridRow = { id: string; name: string; detail: string; href: string; cells: GridCell[] };

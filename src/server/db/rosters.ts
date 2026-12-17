@@ -122,3 +122,29 @@ export async function publishRoster(
   });
   if (error) throw new Error(`Could not publish the roster: ${error.message}`);
 }
+
+/** A manager's edit of one cell. Marked as a manual override so regeneration keeps it (W2). */
+export async function saveManualEntry(rosterId: string, entry: RosterEntry): Promise<void> {
+  const { error } = await db().from("roster_entries").upsert(
+    {
+      roster_id: rosterId,
+      employee_id: entry.employeeId,
+      date: entry.date,
+      status: entry.status,
+      brand_process_ids: entry.brandProcessIds,
+      is_manual_override: true,
+    },
+    { onConflict: "roster_id,employee_id,date" },
+  );
+  if (error) throw new Error(`Could not save the roster cell: ${error.message}`);
+}
+
+/** Editing a published roster moves it back to draft until it is re-published (W1). */
+export async function markRosterDraft(rosterId: string): Promise<void> {
+  const { error } = await db()
+    .from("rosters")
+    .update({ status: "draft" })
+    .eq("id", rosterId)
+    .eq("status", "published");
+  if (error) throw new Error(`Could not update the roster status: ${error.message}`);
+}

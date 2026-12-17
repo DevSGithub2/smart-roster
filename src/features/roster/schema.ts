@@ -13,3 +13,26 @@ export const publishSchema = z.object({
   /** The manager has seen the open errors and wants to publish anyway (CLAUDE.md §8 step 7). */
   confirmErrors: z.boolean(),
 });
+
+const STATUSES = ["WORK", "WEEKLY_OFF", "LEAVE", "COMP_OFF", "HOLIDAY", "UNAVAILABLE"] as const;
+
+/** A manager's edit of one roster cell (E7). Only WORK cells carry brand-processes. */
+export const cellEditSchema = z
+  .object({
+    month: monthSchema,
+    employeeId: z.uuid(),
+    date: z.iso.date(),
+    status: z.enum(STATUSES),
+    brandProcessIds: z.array(z.uuid()).max(20),
+  })
+  .refine((v) => v.date.startsWith(v.month), { error: "That day is not in the selected month." });
+
+/** "Apply suggestion": a suggested person covers a brand-process on a day (F1). */
+export const assignCoverSchema = z
+  .object({
+    month: monthSchema,
+    employeeId: z.uuid(),
+    date: z.iso.date(),
+    brandProcessId: z.uuid(),
+  })
+  .refine((v) => v.date.startsWith(v.month), { error: "That day is not in the selected month." });

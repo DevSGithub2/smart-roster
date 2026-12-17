@@ -1,0 +1,74 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import type { MonthKey } from "@/lib/month";
+import type { EntryStatus } from "@/lib/scheduler/types";
+import { CellEditForm, type EditTarget } from "./CellEditForm";
+
+export type EditOptions = {
+  month: MonthKey;
+  /** Every active brand-process, for "also cover…". */
+  brandProcesses: { id: string; label: string }[];
+  /** employeeId -> brand-process ids they are assigned to. */
+  assigned: Record<string, string[]>;
+};
+
+/**
+ * Makes the server-rendered grid editable (E7): one click handler for the whole table reads the
+ * clicked cell's data-* attributes and opens the edit panel. No JavaScript per cell.
+ */
+export function GridEditor({
+  options,
+  children,
+}: {
+  options: EditOptions;
+  children: React.ReactNode;
+}): React.ReactElement {
+  const [target, setTarget] = useState<EditTarget | null>(null);
+
+  const open = (event: React.MouseEvent): void => {
+    const cell = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-date]");
+    const row = cell?.closest<HTMLTableRowElement>("tr[data-emp]");
+    if (!cell || !row) return;
+    setTarget({
+      employeeId: row.dataset.emp ?? "",
+      name: row.dataset.name ?? "",
+      date: cell.dataset.date ?? "",
+      status: (cell.dataset.status ?? "WORK") as EntryStatus,
+      brandProcessIds: cell.dataset.bps ? cell.dataset.bps.split(",") : [],
+    });
+  };
+
+  return (
+    <div onClick={open}>
+      {children}
+      <Sheet open={target !== null} onOpenChange={(isOpen) => !isOpen && setTarget(null)}>
+        <SheetContent className="overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>Edit {target?.name}</SheetTitle>
+            <SheetDescription>
+              The change is validated straight away and kept if you regenerate.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="px-4 pb-6">
+            {target && (
+              <CellEditForm
+                key={`${target.employeeId}${target.date}`}
+                target={target}
+                options={options}
+                onDone={() => setTarget(null)}
+              />
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}

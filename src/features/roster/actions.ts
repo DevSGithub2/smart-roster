@@ -10,7 +10,8 @@ import {
   type PublishOutcome,
   type ValidateSummary,
 } from "@/server/services/rosterService";
-import { monthSchema, publishSchema } from "./schema";
+import { editCell, assignCover, type EditImpact } from "@/server/services/editService";
+import { assignCoverSchema, cellEditSchema, monthSchema, publishSchema } from "./schema";
 
 // Server actions behind the header's Generate / Validate / Publish buttons. Each one validates its
 // input, calls the service, refreshes every page (all views read the roster), and returns a
@@ -55,4 +56,20 @@ export async function publishRosterAction(input: {
   const parsed = publishSchema.safeParse(input);
   if (!parsed.success) return invalidInput;
   return run("publish", () => publishMonth(parsed.data.month, parsed.data.confirmErrors));
+}
+
+export async function editCellAction(input: unknown): Promise<ActionResult<EditImpact>> {
+  const parsed = cellEditSchema.safeParse(input);
+  if (!parsed.success)
+    return { ok: false, error: parsed.error.issues[0]?.message ?? invalidInput.error };
+  const { month, ...edit } = parsed.data;
+  return run("edit", () => editCell(month, edit));
+}
+
+export async function assignCoverAction(input: unknown): Promise<ActionResult<EditImpact>> {
+  const parsed = assignCoverSchema.safeParse(input);
+  if (!parsed.success)
+    return { ok: false, error: parsed.error.issues[0]?.message ?? invalidInput.error };
+  const { month, employeeId, date, brandProcessId } = parsed.data;
+  return run("update", () => assignCover(month, employeeId, date, brandProcessId));
 }

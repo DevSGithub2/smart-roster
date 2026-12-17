@@ -347,3 +347,32 @@ typecheck ✓ lint ✓ build ✓.
 **Checklist IDs:** R1 (UI), R2, R3, A5, S4, B4–B6 configurable in UI, P1 reset.
 
 **Next step:** Step 10: edit a roster cell, re-validate, show impact, apply suggestion.
+
+## Step 10: Editing & change handling (2026-12-17) ✅
+
+**Built**
+
+- `server/services/editService.ts`: `editCell` (set status + brand-processes for one employee-day) and
+  `assignCover` ("Apply suggestion"). Each runs `validateRoster` before and after, saves the cell as a
+  manual override (kept on regenerate, W2), saves the new check, moves a published roster back to draft
+  (W1) and returns the impact: resolved / new conflicts + the new problems in words.
+- Server actions `editCellAction`, `assignCoverAction` with Zod (date must be in the month).
+- Grid: every employee cell is a button; one click handler (`GridEditor`) opens `CellEditForm`
+  (status, covered brand-processes, "also cover…"). Toast reports what the edit fixed and broke.
+- Overview: each coverage gap has "Fix it: choose who covers" with an **Assign** button per
+  suggested person; brand-process names link to the brand grid.
+
+**Verified on the live DB** (then reset):
+
+- **F1**: Inkwell Books · CS has no cover on Sun 10 Jan (single-resource, no backup) → suggestion
+  "Sameer Desai, floater in the same pod" → Assign → 1 resolved, 0 new, coverage 99.4 → 99.5%.
+- **F2**: Kora Activewear, Vikram (CS) on leave 11 Jan → Ananya covers ACC + CS → CS, ACC, NDR all ✓.
+- **E7**: giving Priya an extra off on 5 Jan → "2 new: Lumen CS and ACC need 1 person… could cover
+  Meera, Arjun…".
+- **D2**: putting Sneha on 6 brand-processes → flagged "already at their daily limit".
+- **F3**: leave added after generation is flagged without regenerating (Step 7).
+- Tests 95/95 · typecheck ✓ · lint ✓ · build ✓.
+
+**Checklist IDs:** R7, R8, E7, F1, F2, F3, D5 (multi-brand gap shown), D8.
+
+**Next step:** Step 11 (optional: CSV export), Step 12 polish, Step 13 docs.

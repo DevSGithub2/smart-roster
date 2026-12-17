@@ -1,12 +1,21 @@
 import { ChevronRight, CircleCheck, UserX } from "lucide-react";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { CandidateView, ConflictView } from "@/server/services/overviewService";
+import type { MonthKey } from "@/lib/month";
+import type { ConflictView } from "@/server/services/overviewService";
+import { AssignCoverButton } from "./AssignCoverButton";
 import { COVERAGE_GAP_TYPES, CONFLICT_LABEL } from "./conflictLabels";
 import { SeverityBadge } from "./SeverityBadge";
 
 /** Conflicts of the month: errors always visible, warnings (soft rules) folded away (D7, D8). */
-export function ConflictPanel({ conflicts }: { conflicts: ConflictView[] }): React.ReactElement {
+export function ConflictPanel({
+  conflicts,
+  month,
+}: {
+  conflicts: ConflictView[];
+  month: MonthKey;
+}): React.ReactElement {
   const errors = conflicts.filter((c) => c.severity === "error");
   const warnings = conflicts.filter((c) => c.severity === "warning");
 
@@ -28,7 +37,7 @@ export function ConflictPanel({ conflicts }: { conflicts: ConflictView[] }): Rea
             No errors: every required day is covered and every hard rule is met.
           </p>
         ) : (
-          <ConflictsByDay conflicts={errors} />
+          <ConflictsByDay conflicts={errors} month={month} />
         )}
 
         {warnings.length > 0 && (
@@ -44,7 +53,7 @@ export function ConflictPanel({ conflicts }: { conflicts: ConflictView[] }): Rea
               </span>
             </summary>
             <div className="border-t px-3 pb-2">
-              <ConflictsByDay conflicts={warnings} />
+              <ConflictsByDay conflicts={warnings} month={month} />
             </div>
           </details>
         )}
@@ -53,7 +62,13 @@ export function ConflictPanel({ conflicts }: { conflicts: ConflictView[] }): Rea
   );
 }
 
-function ConflictsByDay({ conflicts }: { conflicts: ConflictView[] }): React.ReactElement {
+function ConflictsByDay({
+  conflicts,
+  month,
+}: {
+  conflicts: ConflictView[];
+  month: MonthKey;
+}): React.ReactElement {
   // Conflicts arrive sorted by date, so consecutive grouping keeps the days in order.
   const days = new Map<string, ConflictView[]>();
   for (const c of conflicts) days.set(c.dayLabel, [...(days.get(c.dayLabel) ?? []), c]);
@@ -67,7 +82,7 @@ function ConflictsByDay({ conflicts }: { conflicts: ConflictView[] }): React.Rea
           </h3>
           <ul className="divide-y">
             {dayConflicts.map((c) => (
-              <ConflictItem key={c.key} conflict={c} />
+              <ConflictItem key={c.key} conflict={c} month={month} />
             ))}
           </ul>
         </section>
@@ -76,7 +91,13 @@ function ConflictsByDay({ conflicts }: { conflicts: ConflictView[] }): React.Rea
   );
 }
 
-function ConflictItem({ conflict: c }: { conflict: ConflictView }): React.ReactElement {
+function ConflictItem({
+  conflict: c,
+  month,
+}: {
+  conflict: ConflictView;
+  month: MonthKey;
+}): React.ReactElement {
   const isGap = COVERAGE_GAP_TYPES.has(c.type) && c.severity === "error";
   // The engine's message already names the top candidates, or says nobody can cover (D8).
   const needsDecision = isGap && c.candidates.length === 0;
@@ -90,29 +111,49 @@ function ConflictItem({ conflict: c }: { conflict: ConflictView }): React.ReactE
             Needs decision
           </Badge>
         )}
-        <span className="text-sm font-medium">{c.brandProcess ?? c.employee}</span>
+        {c.brandHref ? (
+          <Link href={c.brandHref} className="text-sm font-medium hover:underline">
+            {c.brandProcess}
+          </Link>
+        ) : (
+          <span className="text-sm font-medium">{c.brandProcess ?? c.employee}</span>
+        )}
         <span className="text-muted-foreground text-xs">{CONFLICT_LABEL[c.type]}</span>
       </div>
       <p className="text-sm">{c.message}</p>
-      {isGap && c.candidates.length > 0 && <CoverOptions candidates={c.candidates} />}
+      {isGap && c.candidates.length > 0 && <CoverOptions conflict={c} month={month} />}
     </li>
   );
 }
 
-/** Every suggested cover person with the reason, best fit first (suggestBackup.ts tiers). */
-function CoverOptions({ candidates }: { candidates: CandidateView[] }): React.ReactElement {
+/** Suggested cover people, best fit first (suggestBackup.ts tiers), each one click to apply (F1). */
+function CoverOptions({
+  conflict: c,
+  month,
+}: {
+  conflict: ConflictView;
+  month: MonthKey;
+}): React.ReactElement {
   return (
     <details className="group/options text-xs">
       <summary className="text-primary w-fit cursor-pointer list-none hover:underline">
-        Why these people? See {candidates.length} cover option{candidates.length === 1 ? "" : "s"}
+        Fix it: choose who covers ({c.candidates.length} option
+        {c.candidates.length === 1 ? "" : "s"})
       </summary>
-      <ol className="mt-1.5 flex flex-col gap-1 pl-1">
-        {candidates.map((k, i) => (
-          <li key={`${k.name}-${i}`}>
+      <ol className="mt-2 flex flex-col gap-1.5 pl-1">
+        {c.candidates.map((k) => (
+          <li key={k.employeeId} className="flex flex-wrap items-center gap-2">
+            <AssignCoverButton
+              month={month}
+              employeeId={k.employeeId}
+              name={k.name}
+              date={c.date}
+              brandProcessId={c.brandProcessId ?? ""}
+              brandProcess={c.brandProcess ?? ""}
+            />
             <span className="font-medium">{k.name}</span>
             {/* The reason already mentions a public holiday when covering would mean working one. */}
             <span className="text-muted-foreground">
-              {" "}
               — {k.reason}; can take {k.capacityLeft} more
             </span>
           </li>
