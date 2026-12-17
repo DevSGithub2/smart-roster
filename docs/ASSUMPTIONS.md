@@ -54,14 +54,14 @@ Status legend: ✅ agreed. All assumptions below were agreed on 2026-12-16.
 
 ## 5. Leaves, comp-offs, holidays, availability (R3)
 
-| ID  | Assumption                                                                                                                                                                | Configurable?        |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| L1  | Only **approved** leaves affect the roster. Pending and rejected leaves are stored and shown but ignored by the engine. Approving a pending leave triggers re-validation. | Yes: Leaves page     |
-| L2  | Leaves are **full days only** (no half days). Planned and sick leave are handled the same way: the employee is unavailable (hard).                                        | —                    |
-| L3  | **Ad-hoc unavailability** (training, internet outage, etc.) is a one-day "not available" mark with a note. The engine treats it like leave.                               | Yes: Availability UI |
-| L4  | On a public holiday, an employee is `HOLIDAY` (off) unless one of their brand-processes is required that day (`ALL_DAYS` rule). Then they work.                           | Via calendar rules   |
-| L5  | Working on a public holiday **earns one comp-off**. A comp-off is used by choosing a date; this creates an approved `comp_off` leave (hard unavailability).               | D2 (a): auto-created |
-| L6  | Comp-offs **do not expire** in this version (expiry noted as a future improvement).                                                                                       | —                    |
+| ID  | Assumption                                                                                                                                                                | Configurable?                        |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| L1  | Only **approved** leaves affect the roster. Pending and rejected leaves are stored and shown but ignored by the engine. Approving a pending leave triggers re-validation. | Yes: Leaves page                     |
+| L2  | Leaves are **full days only** (no half days). Planned and sick leave are handled the same way: the employee is unavailable (hard).                                        | —                                    |
+| L3  | **Ad-hoc unavailability** (training, internet outage, etc.) is a one-day "not available" mark with a note. The engine treats it like leave.                               | Yes: Availability UI                 |
+| L4  | On a public holiday, an employee is `HOLIDAY` (off) unless one of their brand-processes is required that day (`ALL_DAYS` rule). Then they work.                           | Via calendar rules                   |
+| L5  | Working on a public holiday **earns one comp-off**. A comp-off is used by choosing a date; this creates an approved `comp_off` leave (hard unavailability).               | D2 (a): auto-created at publish (W5) |
+| L6  | Comp-offs **do not expire** in this version (expiry noted as a future improvement).                                                                                       | —                                    |
 
 ## 6. Hard constraints vs soft preferences (D7)
 
@@ -102,11 +102,14 @@ Publishing with open errors needs explicit confirmation.
 
 ## 7. Roster lifecycle and change handling (R7, R8, F1–F3)
 
-| ID  | Assumption                                                                                                                                                                                        |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| W1  | One roster per month. Status: `draft` → `published`. Editing a published roster moves it back to `draft (changed after publish)` until it is re-published.                                        |
-| W2  | Manual cell edits are marked `is_manual_override`. **Regenerating keeps manual overrides** and fills in around them, so the manager's decisions are not lost (F3).                                |
-| W3  | Any change (leave, availability, assignment, rule, cell edit) **re-runs validation** on the stored roster and shows new and resolved conflicts. Full regeneration is a separate, explicit action. |
+| ID  | Assumption                                                                                                                                                                                                                                                             |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| W1  | One roster per month. Status: `draft` → `published`. Editing or **regenerating** a published roster moves it back to `draft` (the last published time is kept) until it is re-published.                                                                               |
+| W2  | Manual cell edits are marked `is_manual_override`. **Regenerating keeps manual overrides** and fills in around them, so the manager's decisions are not lost (F3).                                                                                                     |
+| W3  | Any change (leave, availability, assignment, rule, cell edit) **re-runs validation** on the stored roster and shows new and resolved conflicts. Full regeneration is a separate, explicit action.                                                                      |
+| W4  | **Publishing with open errors needs explicit confirmation** ("Publish anyway"). The roster is then marked _published with errors_, so nobody mistakes it for a clean roster. Warnings never block publishing.                                                          |
+| W5  | Holiday comp-offs (L5) are **credited when the roster is published**, not when a draft is generated, so experimenting with drafts never creates comp-offs. Re-publishing recalculates the roster's unused comp-offs; comp-offs already used or added by hand are kept. |
+| W6  | The Overview **re-checks the saved roster live on every load**, so a new leave or rule change shows up immediately. **Validate** saves that check and reports how many conflicts are new or resolved since the previous saved check.                                   |
 
 ## 8. Demo, access and scale
 

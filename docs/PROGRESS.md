@@ -244,3 +244,54 @@ backup recommendations: done in the engine.
 **Next step:** **Step 7: Services & generate flow**. Load the month from Supabase → engine → save draft
 roster + conflicts + earned comp-offs; Generate / Validate / Publish server actions; Overview page
 with stat cards and the conflict list.
+
+## Step 7: Services & generate flow (2026-12-17) ✅
+
+**Built**
+
+- Migration `20261217120000_roster_persistence.sql`: three transactional SQL functions, callable only
+  with the server key. `save_roster_draft` (replace the month's entries + conflicts in one go),
+  `replace_roster_conflicts` (save a re-check), `publish_roster` (publish + credit holiday comp-offs).
+  Tested on PGlite, applied live, types regenerated.
+- Data layer (`src/server/db/`): `monthData.ts` loads a month in 9 parallel queries; `toSchedulerInput.ts`
+  maps rows to engine input (pure, tested); `fetchAll.ts` pages past Supabase's 1000-row limit
+  (tested with 2,345 rows, i.e. a 2× team); `rosters.ts` reads/writes rosters.
+- Engine additions: `compOffs.ts` (holiday comp-offs earned) and `summary.ts` (coverage %, error and
+  warning counts, new vs resolved conflicts), both pure and tested.
+- Services (`src/server/services/`): `rosterService.ts` runs Generate (keeps hand-edited cells, W2) /
+  Validate (re-check + what changed) / Publish (needs confirmation if errors are open, W4).
+  `overviewService.ts` builds the Overview's data with a live re-check (W6).
+- Server actions (`src/features/roster/`): Zod-validated input, friendly error messages, technical
+  detail only in the server log, all pages refreshed afterwards.
+- UI: header **Generate · Validate · Publish** buttons are live (spinners, toasts, "Publish anyway?"
+  dialog). Overview shows live stat cards, a roster status banner (draft / published / published with
+  errors, "data changed since the last check" notice) and the conflict panel. Errors are grouped by
+  day with expandable cover options; "Needs decision" is shown when nobody can cover; warnings are
+  folded away. Loading skeleton, empty state and an error page with "Try again".
+- ASSUMPTIONS: W1 updated, W4–W6 added, L5 clarified (comp-offs credited at publish).
+
+**Verified** (production build run locally against the live database; actions called over HTTP
+exactly as the buttons call them)
+
+- Generate on live data: **99.4% coverage (941/946), 5 errors, 20 warnings**, the same as the engine
+  tests. Validate straight after: 0 new / 0 resolved. Publish without confirmation → asks first.
+- Publish confirmed → "Published with errors", 20 holiday comp-offs credited. Regenerate → back to
+  draft, last published time kept.
+- **F3 live:** adding Priya's leave for 20 Jan directly in the database (no regeneration) → Overview
+  immediately shows "2 new, 0 resolved", coverage 99.2%, Lumen CS/ACC gaps with listed backups first.
+  Validate → `newConflicts: 2`.
+- Bad input (month `2027-13`, wrong types) and "validate before generate" return friendly messages.
+- Demo data reset afterwards; live DB now holds a fresh January draft (992 entries, 25 conflicts).
+- Tests 81/81 (13 new). Mutation checks: normal rounding instead of rounding down, or a broken
+  new/resolved diff, or ignoring the employee in a conflict's identity → tests fail.
+- typecheck ✓ · lint ✓ · format ✓ · build ✓ (`/` is partially prerendered; data streams in).
+
+**Checklist IDs:** R4, R6, C1. C3 at summary level (per-day grid in Step 8). D8 and F3 now visible
+in the UI. CLAUDE.md §8 step 7 (publish with errors needs confirmation) done.
+
+**Notes:** Vitest now stubs `server-only` (`test/stubs/server-only.ts`) so server helpers can be tested.
+Anyone can Generate / Publish on the public demo (P1, no login); `npm run db:seed` resets it.
+
+**Next step:** **Step 8: Roster views**. Shared `RosterGrid` (sticky employee column + date header,
+status colours with labels, coverage row per brand-process ✓/⚠/✕) for company, pod, brand, process and
+employee views.
