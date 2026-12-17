@@ -322,3 +322,28 @@ Tests 89/89 (8 new). typecheck ✓ lint ✓ build ✓.
 **Checklist IDs:** R5, E1, E2, E3, E4, E5, E6, C3.
 
 **Next step:** Step 9: management (CRUD) pages.
+
+## Step 9: Management (CRUD) pages (2026-12-17) ✅
+
+**Built**
+
+- One config-driven pattern for every entity: `features/admin/fields.ts` (fields declared once, drawn
+  by the form and read back from FormData), `schemas.ts` (Zod, manager-friendly messages),
+  `actions.ts` (one save / delete action, entity + id re-checked on the server).
+- `server/db/admin.ts`: generic insert / update / delete / list; Postgres refusals (duplicate, still in
+  use, out of range) become plain sentences, raw errors go to the log.
+- `server/services/adminService.ts`: saving a comp-off with "use on" creates / moves / removes its
+  approved comp-off leave (L5). **Reset demo data** restores the seed and regenerates January (P1).
+- UI: `AdminSection` (table + Add / Edit side panel + Remove with confirmation) used by 7 pages:
+  Employees, Brands, Processes, Pods, Coverage rules (calendars + min staff + weekday rules,
+  assignments, date overrides), Leaves & comp-offs (+ unavailable days), Holidays.
+- Every save re-checks the roster live (no rebuild), so the Overview and grids show the impact at once.
+
+**Verified:** live DB: comp-off create → leave on 12 Jan, move → 14 Jan, delete → leave removed;
+deleting a pod in use and a duplicate holiday give friendly messages; reset → seed + 992 entries. All 7
+pages render the seed (32 employees, 20 brands, 36 rules, 67 assignments…). Tests 95/95 (6 new).
+typecheck ✓ lint ✓ build ✓.
+
+**Checklist IDs:** R1 (UI), R2, R3, A5, S4, B4–B6 configurable in UI, P1 reset.
+
+**Next step:** Step 10: edit a roster cell, re-validate, show impact, apply suggestion.

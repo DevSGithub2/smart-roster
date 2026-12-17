@@ -1,8 +1,16 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/components/layout/PlaceholderPage";
+import { AdminPage } from "@/components/admin/AdminPage";
+import { TimeOffSections } from "@/components/admin/sections/TimeOffSections";
 
-export const metadata: Metadata = { title: "Leaves" };
+export const metadata: Metadata = { title: "Leaves & comp-offs" };
 
 export default function Page(): React.ReactElement {
-  return <PlaceholderPage href="/leaves" />;
+  return (
+    <AdminPage
+      title="Leaves & comp-offs"
+      description="Planned and sick leave, comp-offs and one-off unavailable days."
+    >
+      <TimeOffSections />
+    </AdminPage>
+  );
 }

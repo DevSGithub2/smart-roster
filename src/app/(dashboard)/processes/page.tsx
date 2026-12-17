@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/components/layout/PlaceholderPage";
+import { AdminPage } from "@/components/admin/AdminPage";
+import { ProcessesSection } from "@/components/admin/sections/TeamSections";
 
 export const metadata: Metadata = { title: "Processes" };
 
 export default function Page(): React.ReactElement {
-  return <PlaceholderPage href="/processes" />;
+  return (
+    <AdminPage title="Processes" description="The catalogue of processes brands can run.">
+      <ProcessesSection />
+    </AdminPage>
+  );
 }

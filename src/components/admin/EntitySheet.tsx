@@ -1,0 +1,67 @@
+"use client";
+
+import { Pencil, Plus } from "lucide-react";
+import { useCallback, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import type { Field, FormState, FormValues } from "@/features/admin/fields";
+import { EntityForm } from "./EntityForm";
+
+type Props = {
+  mode: "add" | "edit";
+  noun: string;
+  fields: Field[];
+  values: FormValues;
+  action: (state: FormState, form: FormData) => Promise<FormState>;
+};
+
+/** "Add" or "Edit" button that opens the entity form in a side panel. */
+export function EntitySheet({ mode, noun, fields, values, action }: Props): React.ReactElement {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const title = mode === "add" ? `Add ${noun}` : `Edit ${noun}`;
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        {mode === "add" ? (
+          <Button size="sm">
+            <Plus />
+            {title}
+          </Button>
+        ) : (
+          <Button size="icon-sm" variant="ghost" aria-label={title}>
+            <Pencil />
+          </Button>
+        )}
+      </SheetTrigger>
+      <SheetContent className="overflow-y-auto">
+        <SheetHeader>
+          <SheetTitle>{title}</SheetTitle>
+          <SheetDescription>
+            Saving re-checks the roster straight away; regenerate to re-plan around the change.
+          </SheetDescription>
+        </SheetHeader>
+        <div className="px-4 pb-6">
+          {/* Mounted only while open, so the form always starts from the current values. */}
+          {open && (
+            <EntityForm
+              fields={fields}
+              values={values}
+              action={action}
+              submitLabel={mode === "add" ? "Add" : "Save"}
+              onSaved={close}
+            />
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

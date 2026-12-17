@@ -1,8 +1,16 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/components/layout/PlaceholderPage";
+import { AdminPage } from "@/components/admin/AdminPage";
+import { EmployeesSection } from "@/components/admin/sections/TeamSections";
 
 export const metadata: Metadata = { title: "Employees" };
 
 export default function Page(): React.ReactElement {
-  return <PlaceholderPage href="/employees" />;
+  return (
+    <AdminPage
+      title="Employees"
+      description="Everyone who can be rostered, their pod, role, weekly-off pattern and daily capacity."
+    >
+      <EmployeesSection />
+    </AdminPage>
+  );
 }

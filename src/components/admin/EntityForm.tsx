@@ -1,0 +1,164 @@
+"use client";
+
+import { useActionState, useEffect } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  isRequired,
+  type Field,
+  type FieldValue,
+  type FormState,
+  type FormValues,
+} from "@/features/admin/fields";
+import { WEEKDAYS } from "@/lib/scheduler/types";
+
+type Props = {
+  fields: Field[];
+  values: FormValues;
+  action: (state: FormState, form: FormData) => Promise<FormState>;
+  submitLabel: string;
+  onSaved: () => void;
+};
+
+const selectClass =
+  "border-input bg-background focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-2.5 text-sm outline-none focus-visible:ring-3";
+
+/** Draws any entity's form from its field list; the server action validates and saves. */
+export function EntityForm({
+  fields,
+  values,
+  action,
+  submitLabel,
+  onSaved,
+}: Props): React.ReactElement {
+  const [state, submit, pending] = useActionState(action, null);
+
+  useEffect(() => {
+    if (!state) return;
+    if (state.ok) {
+      toast.success(state.message);
+      onSaved();
+    }
+  }, [state, onSaved]);
+
+  return (
+    <form action={submit} className="flex flex-col gap-4">
+      {fields.map((field) => (
+        <FieldInput key={field.name} field={field} value={values[field.name] ?? null} />
+      ))}
+      {state && !state.ok && (
+        <p
+          role="alert"
+          className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300"
+        >
+          {state.message}
+        </p>
+      )}
+      <Button type="submit" disabled={pending}>
+        {pending ? "Saving…" : submitLabel}
+      </Button>
+    </form>
+  );
+}
+
+function FieldInput({ field, value }: { field: Field; value: FieldValue }): React.ReactElement {
+  const id = `field-${field.name}`;
+  const hint = field.hint && <p className="text-muted-foreground text-xs">{field.hint}</p>;
+
+  if (field.kind === "checkbox") {
+    return (
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          name={field.name}
+          defaultChecked={value === true}
+          className="size-4"
+        />
+        {field.label}
+      </label>
+    );
+  }
+  if (field.kind === "weekdays" || field.kind === "dayRules") {
+    const picked = Array.isArray(value) ? value : [];
+    const rules = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+    return (
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-sm font-medium">{field.label}</legend>
+        <div className="grid grid-cols-7 gap-1">
+          {WEEKDAYS.map((day) =>
+            field.kind === "weekdays" ? (
+              <label key={day} className="flex flex-col items-center gap-1 text-xs">
+                <input
+                  type="checkbox"
+                  name={field.name}
+                  value={day}
+                  defaultChecked={picked.includes(day)}
+                  className="size-4"
+                />
+                {day}
+              </label>
+            ) : (
+              <label key={day} className="flex flex-col items-center gap-1 text-xs">
+                {day}
+                <Input
+                  type="number"
+                  min={0}
+                  max={50}
+                  name={`${field.name}.${day}`}
+                  defaultValue={rules[day] ?? ""}
+                  className="h-8 px-1 text-center"
+                  aria-label={`${field.label}: ${day}`}
+                />
+              </label>
+            ),
+          )}
+        </div>
+        {hint}
+      </fieldset>
+    );
+  }
+
+  const text = value === null || typeof value === "object" ? "" : String(value);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id}>
+        {field.label}
+        {isRequired(field) && (
+          <span aria-hidden className="text-red-600">
+            *
+          </span>
+        )}
+      </Label>
+      {field.kind === "select" ? (
+        <select
+          id={id}
+          name={field.name}
+          defaultValue={text}
+          required={isRequired(field)}
+          className={selectClass}
+        >
+          {!isRequired(field) && <option value="">None</option>}
+          {isRequired(field) && text === "" && <option value="">Choose…</option>}
+          {(field.options ?? []).map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <Input
+          id={id}
+          name={field.name}
+          type={field.kind}
+          defaultValue={text}
+          required={isRequired(field)}
+          min={field.kind === "number" ? field.min : undefined}
+          max={field.kind === "number" ? field.max : undefined}
+        />
+      )}
+      {hint}
+    </div>
+  );
+}

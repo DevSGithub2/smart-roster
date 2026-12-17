@@ -110,6 +110,7 @@ Publishing with open errors needs explicit confirmation.
 | W4  | **Publishing with open errors needs explicit confirmation** ("Publish anyway"). The roster is then marked _published with errors_, so nobody mistakes it for a clean roster. Warnings never block publishing.                                                          |
 | W5  | Holiday comp-offs (L5) are **credited when the roster is published**, not when a draft is generated, so experimenting with drafts never creates comp-offs. Re-publishing recalculates the roster's unused comp-offs; comp-offs already used or added by hand are kept. |
 | W6  | The Overview **re-checks the saved roster live on every load**, so a new leave or rule change shows up immediately. **Validate** saves that check and reports how many conflicts are new or resolved since the previous saved check.                                   |
+| W7  | Management changes (employees, rules, leaves…) **never rewrite the roster by themselves**. They are re-checked live and shown as conflicts; the manager regenerates or edits when ready (human in control).                                                            |
 
 ## 8. Demo, access and scale
 
