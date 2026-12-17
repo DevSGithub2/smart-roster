@@ -10,7 +10,8 @@ import { loadDirectory } from "@/server/services/adminData";
 import { AdminSection } from "../AdminSection";
 import { Muted } from "../AdminPage";
 
-// Employees, brands, processes and pods: the "who" and "what" of the roster (R1, A1–A5).
+// Employees, brands, processes and pods: the "who" and "what" of the roster (R1, A1–A5). Each
+// table has filter dropdowns above it (`filters`): what each row is filtered by, and its name.
 
 // Small badge used in several tables.
 const ActiveBadge = ({ active }: { active: boolean }): React.ReactElement =>
@@ -29,6 +30,10 @@ export async function EmployeesSection(): Promise<React.ReactElement> {
       rows={dir.employees}
       rowLabel={(e) => e.name}
       options={{ pod_id: dir.options.pod }}
+      filters={[
+        { name: "pod", all: "All pods", of: (e) => e.pod_id, label: dir.podName },
+        { name: "role", all: "All roles", of: (e) => e.role, label: humanize },
+      ]}
       newValues={{
         role: "agent",
         weekly_off_count: 1,
@@ -77,6 +82,7 @@ export async function BrandsSection(): Promise<React.ReactElement> {
       rows={dir.brands}
       rowLabel={(b) => b.name}
       options={{ pod_id: dir.options.pod }}
+      filters={[{ name: "pod", all: "All pods", of: (b) => b.pod_id, label: dir.podName }]}
       newValues={{ active: true }}
       columns={[
         {
@@ -98,8 +104,8 @@ export async function BrandsSection(): Promise<React.ReactElement> {
 // The process catalogue, with how many brands run each process.
 export async function ProcessesSection(): Promise<React.ReactElement> {
   const dir = await loadDirectory();
-  const brandsRunning = (processId: string): number =>
-    dir.brandProcesses.filter((bp) => bp.process_id === processId).length;
+  const brandsRunning = (processId: string): string[] =>
+    dir.brandProcesses.filter((bp) => bp.process_id === processId).map((bp) => bp.brand_id);
   return (
     <AdminSection<Tables<"processes">>
       entity="processes"
@@ -108,6 +114,10 @@ export async function ProcessesSection(): Promise<React.ReactElement> {
       description="CS, ACC, RET, NDR and any brand-specific process. A brand turns one on in Coverage rules."
       rows={dir.processes}
       rowLabel={(p) => p.code}
+      // Pick a brand to see only the processes it runs.
+      filters={[
+        { name: "brand", all: "All brands", of: (p) => brandsRunning(p.id), label: dir.brandName },
+      ]}
       columns={[
         {
           header: "Code",
@@ -118,7 +128,7 @@ export async function ProcessesSection(): Promise<React.ReactElement> {
           ),
         },
         { header: "Name", cell: (p) => p.name },
-        { header: "Brands running it", cell: (p) => brandsRunning(p.id) },
+        { header: "Brands running it", cell: (p) => brandsRunning(p.id).length },
       ]}
     />
   );
@@ -138,6 +148,15 @@ export async function PodsSection(): Promise<React.ReactElement> {
       rows={dir.pods}
       rowLabel={(p) => p.name}
       options={{ lead_employee_id: dir.options.employee }}
+      // Pick an employee to see which pod they belong to.
+      filters={[
+        {
+          name: "employee",
+          all: "All employees",
+          of: (p) => dir.employees.filter((e) => e.pod_id === p.id).map((e) => e.id),
+          label: dir.employeeName,
+        },
+      ]}
       columns={[
         {
           header: "Pod",

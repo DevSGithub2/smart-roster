@@ -667,3 +667,25 @@ Export CSV button was smaller than the dropdowns beside it.
 - Checked on a local build: measured box vs list (same left edge and width) for the pod and
   employee lists at 1440 px and the brand list at 390 px (no sideways scroll); screenshots
   reviewed.
+
+## Filters on every Manage page (2026-12-18) ✅
+
+Dev asked for a dropdown on every Manage page and chose "filter above each table".
+
+- Every Manage table has filter dropdowns in the same style as the Roster picker, with "Showing 8
+  of 32" and **Clear** while a filter is on:
+  - Employees: pod, role. Brands: pod. Processes: brand (the processes it runs). Pods: employee
+    (their pod).
+  - Coverage rules: brand and calendar; Assignments: brand and employee; date overrides: brand.
+  - Leaves, comp-offs, unavailable days: employee. Holidays: month (in date order).
+- Choices come from the table's own rows, so a choice never shows an empty table; a choice whose
+  last row was removed falls back to "all". Filtering happens in the browser (instant, nothing
+  saved) and survives saving an edit.
+- Pieces: `lib/tableFilter.ts` (pure logic, 6 unit tests), `components/admin/FilteredTable.tsx`
+  (filter bar and rows), `AdminSection` takes a `filters` list, `components/layout/listBelow.ts`
+  (how every dropdown list opens, shared with the Roster picker). Each filter bar is a group named
+  after its table, so a screen reader can tell apart the several "Filter by brand" on one page.
+- Checked on a local build against the live database (read-only, nothing saved): one choice per
+  filter on all 7 pages (e.g. Employees by Pod Beta 32 → 8 rows, Assignments by Copper Cookware
+  67 → 4), Clear restores every row, no browser or server errors, no sideways scroll at 360 / 390
+  / 768 px. 119/119 tests, typecheck, lint, format, build.

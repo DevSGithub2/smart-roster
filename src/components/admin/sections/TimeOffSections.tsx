@@ -4,6 +4,8 @@
 
 import { Badge } from "@/components/ui/badge";
 import { humanize } from "@/lib/labels";
+import { formatMonth } from "@/lib/month";
+import type { FilterSpec } from "@/lib/tableFilter";
 import type { Tables } from "@/server/db/database.types";
 import { listRows } from "@/server/db/admin";
 import { loadDirectory } from "@/server/services/adminData";
@@ -35,6 +37,10 @@ export async function TimeOffSections(): Promise<React.ReactElement> {
     listRows("availability", "date"),
   ]);
   const employeeOptions = { employee_id: dir.options.employee };
+  // The filter dropdown above each table here: pick an employee to see only their days.
+  const byEmployee = <T extends { employee_id: string }>(): FilterSpec<T>[] => [
+    { name: "employee", all: "All employees", of: (r) => r.employee_id, label: dir.employeeName },
+  ];
 
   return (
     <>
@@ -47,6 +53,7 @@ export async function TimeOffSections(): Promise<React.ReactElement> {
         rows={byDateDesc(leaves, (l) => l.start_date)}
         rowLabel={(l) => `${dir.employeeName(l.employee_id)}'s leave from ${l.start_date}`}
         options={employeeOptions}
+        filters={byEmployee()}
         newValues={{ type: "planned", status: "approved" }}
         columns={[
           { header: "Employee", cell: (l) => dir.employeeName(l.employee_id) },
@@ -69,6 +76,7 @@ export async function TimeOffSections(): Promise<React.ReactElement> {
         rows={byDateDesc(compOffs, (c) => c.earned_on)}
         rowLabel={(c) => `${dir.employeeName(c.employee_id)}'s comp-off`}
         options={employeeOptions}
+        filters={byEmployee()}
         columns={[
           { header: "Employee", cell: (c) => dir.employeeName(c.employee_id) },
           { header: "Earned on", cell: (c) => c.earned_on },
@@ -85,6 +93,7 @@ export async function TimeOffSections(): Promise<React.ReactElement> {
         rows={byDateDesc(availability, (a) => a.date)}
         rowLabel={(a) => `${dir.employeeName(a.employee_id)} on ${a.date}`}
         options={employeeOptions}
+        filters={byEmployee()}
         columns={[
           { header: "Employee", cell: (a) => dir.employeeName(a.employee_id) },
           { header: "Date", cell: (a) => a.date },
@@ -106,6 +115,16 @@ export async function HolidaysSection(): Promise<React.ReactElement> {
       description="Each brand-process's calendar decides whether it closes on these days (365-day brands stay open)."
       rows={holidays}
       rowLabel={(h) => h.name}
+      // By month ("2027-01" from the date), listed in date order.
+      filters={[
+        {
+          name: "month",
+          all: "All months",
+          of: (h) => h.date.slice(0, 7),
+          label: (month) => formatMonth(month),
+          order: "value",
+        },
+      ]}
       columns={[
         { header: "Date", cell: (h) => h.date },
         { header: "Holiday", cell: (h) => h.name },

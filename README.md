@@ -29,7 +29,7 @@ and pods. Built for the Datastraw Tech Internship assessment.
 
 | Area                    | What you get                                                                                                                                               |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Data (R1, A1–A5, S4)    | Employees, brands, processes, pods + leads, assignments (primary/backup), all editable in the UI with server-side validation                               |
+| Data (R1, A1–A5, S4)    | Employees, brands, processes, pods + leads, assignments (primary/backup), all editable in the UI with server-side validation; filters above every table    |
 | Rules (R2, B1–B7)       | Per brand-process operating calendar (365 days / holidays off / Sundays + holidays off / custom weekdays), min staff, weekday and date overrides           |
 | Availability (R3)       | Weekly-off count + preferred days per employee, leaves (only approved count), comp-offs (using one books the day off), one-off unavailable days, holidays  |
 | Generation (R4, C1–C5)  | Deterministic engine: weekly offs planned around coverage, primaries then listed backups, capacity and shift respected, comp-offs for holiday work         |

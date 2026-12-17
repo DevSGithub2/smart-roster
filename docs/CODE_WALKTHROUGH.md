@@ -779,7 +779,7 @@ A neat trick that keeps the page fast:
   manager" (D8).
 - A gap with candidates gets "Fix it: choose who covers", listing each person, the reason
   ("Floater in the same pod") and spare capacity
-  ([150-184](../src/components/roster/ConflictPanel.tsx#L150-L184)).
+  ([149-183](../src/components/roster/ConflictPanel.tsx#L149-L183)).
 - [AssignCoverButton.tsx](../src/components/roster/AssignCoverButton.tsx) calls `assignCoverAction`,
   then shows the impact. One click, but the manager chose who.
 - [SeverityBadge.tsx](../src/components/roster/SeverityBadge.tsx) always pairs the colour with an
@@ -795,11 +795,21 @@ code:
 - `sections/` ([TeamSections](../src/components/admin/sections/TeamSections.tsx),
   [RuleSections](../src/components/admin/sections/RuleSections.tsx),
   [TimeOffSections](../src/components/admin/sections/TimeOffSections.tsx)) load the rows and say
-  which **columns** to show and the **default values** for "Add" (e.g. a new employee gets 1
-  weekly off and capacity 4, [TeamSections.tsx:32-38](../src/components/admin/sections/TeamSections.tsx#L32-L38)).
-- [AdminSection.tsx](../src/components/admin/AdminSection.tsx#L35-L122) draws the table with
+  which **columns** to show, the **default values** for "Add" (e.g. a new employee gets 1
+  weekly off and capacity 4, [TeamSections.tsx:37-43](../src/components/admin/sections/TeamSections.tsx#L37-L43)),
+  and the **filters** above the table (employees by pod and role,
+  [TeamSections.tsx:33-36](../src/components/admin/sections/TeamSections.tsx#L33-L36)).
+- [AdminSection.tsx](../src/components/admin/AdminSection.tsx#L39-L138) draws the table with
   **Add**, **Edit** and **Remove**. It binds the entity and row id into the server action
-  (`saveEntityAction.bind(null, entity, row.id)`, line 107).
+  (`saveEntityAction.bind(null, entity, row.id)`, line 123).
+- **Filters** ("All pods ▾" above a table). [lib/tableFilter.ts](../src/lib/tableFilter.ts) is the
+  pure, unit-tested logic: each dropdown's choices come from the table's own rows (so a choice
+  never shows an empty table), and a row is shown when it matches every dropdown. AdminSection
+  works the choices out on the server, and
+  [FilteredTable.tsx](../src/components/admin/FilteredTable.tsx) (in the browser) shows the
+  matching rows at once, with "Showing 8 of 32" and **Clear**. Nothing is reloaded and nothing is
+  saved: it only hides rows. Every dropdown list opens the same way
+  ([layout/listBelow.ts](../src/components/layout/listBelow.ts)): below its box, the same width.
 - [EntitySheet.tsx](../src/components/admin/EntitySheet.tsx) opens the form in a side panel.
 - [EntityForm.tsx](../src/components/admin/EntityForm.tsx) draws any form from its field list.
   It submits with `onSubmit` rather than `<form action>`

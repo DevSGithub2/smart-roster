@@ -5,6 +5,7 @@
 
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import type { FilterSpec } from "@/lib/tableFilter";
 import type { Tables } from "@/server/db/database.types";
 import { listRows } from "@/server/db/admin";
 import { loadDirectory } from "@/server/services/adminData";
@@ -42,6 +43,15 @@ export async function RuleSections(): Promise<React.ReactElement> {
       .filter((a) => a.brand_process_id === bpId && a.kind === kind)
       .map((a) => dir.employeeName(a.employee_id))
       .join(", ");
+  // The filter dropdown every table here has: pick a brand to see only its rows.
+  const brandOf = (bpId: string): string | null =>
+    dir.brandProcesses.find((bp) => bp.id === bpId)?.brand_id ?? null;
+  const byBrand = <T extends { brand_process_id: string }>(): FilterSpec<T> => ({
+    name: "brand",
+    all: "All brands",
+    of: (row) => brandOf(row.brand_process_id),
+    label: dir.brandName,
+  });
 
   return (
     <>
@@ -55,6 +65,16 @@ export async function RuleSections(): Promise<React.ReactElement> {
         rows={bps}
         rowLabel={(bp) => dir.bpLabel(bp.id)}
         options={{ brand_id: dir.options.brand, process_id: dir.options.process }}
+        // By brand, or by calendar rule (e.g. every 365-day process, for B1).
+        filters={[
+          { name: "brand", all: "All brands", of: (bp) => bp.brand_id, label: dir.brandName },
+          {
+            name: "calendar",
+            all: "All calendars",
+            of: (bp) => bp.calendar_rule,
+            label: (rule) => CALENDAR[rule as keyof typeof CALENDAR],
+          },
+        ]}
         newValues={{
           calendar_rule: "HOLIDAYS_OFF",
           min_staff: 1,
@@ -120,6 +140,16 @@ export async function RuleSections(): Promise<React.ReactElement> {
         rows={byLabel(assignments)}
         rowLabel={(a) => `${dir.employeeName(a.employee_id)} on ${dir.bpLabel(a.brand_process_id)}`}
         options={{ employee_id: dir.options.employee, brand_process_id: dir.options.brandProcess }}
+        // Who covers a brand, or everything one employee covers (A4).
+        filters={[
+          byBrand(),
+          {
+            name: "employee",
+            all: "All employees",
+            of: (a) => a.employee_id,
+            label: dir.employeeName,
+          },
+        ]}
         newValues={{ kind: "primary" }}
         columns={[
           { header: "Brand · process", cell: (a) => dir.bpLabel(a.brand_process_id) },
@@ -151,6 +181,7 @@ export async function RuleSections(): Promise<React.ReactElement> {
         rows={byLabel(overrides)}
         rowLabel={(o) => `${dir.bpLabel(o.brand_process_id)} on ${o.date}`}
         options={{ brand_process_id: dir.options.brandProcess }}
+        filters={[byBrand()]}
         newValues={{ min_staff: 2 }}
         columns={[
           { header: "Brand · process", cell: (o) => dir.bpLabel(o.brand_process_id) },
