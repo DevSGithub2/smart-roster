@@ -98,7 +98,7 @@ export function RosterActions(): React.ReactElement {
   ];
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1 sm:gap-2">
       {buttons.map(({ action, label, icon: Icon, onClick }) => (
         <Button
           key={action}

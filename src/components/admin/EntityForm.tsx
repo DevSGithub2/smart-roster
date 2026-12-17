@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { startTransition, useActionState, useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,7 +33,15 @@ export function EntityForm({
   submitLabel,
   onSaved,
 }: Props): React.ReactElement {
-  const [state, submit, pending] = useActionState(action, null);
+  const [state, dispatch, pending] = useActionState(action, null);
+
+  // Submitted through onSubmit rather than <form action>: React resets a form's fields after a
+  // form action, which would wipe what the manager typed whenever the server rejects the input.
+  const submit = (event: React.FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    startTransition(() => dispatch(form));
+  };
 
   useEffect(() => {
     if (!state) return;
@@ -44,7 +52,7 @@ export function EntityForm({
   }, [state, onSaved]);
 
   return (
-    <form action={submit} className="flex flex-col gap-4">
+    <form onSubmit={submit} className="flex flex-col gap-4">
       {fields.map((field) => (
         <FieldInput key={field.name} field={field} value={values[field.name] ?? null} />
       ))}

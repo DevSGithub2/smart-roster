@@ -19,7 +19,7 @@ export function RosterGrid({
   const columns = view.days.length + 1;
   return (
     <GridEditor options={editOptions}>
-      <div className="bg-card max-h-[72vh] overflow-auto rounded-xl border">
+      <div className="bg-card relative max-h-[72vh] overflow-auto rounded-xl border">
         <table className="border-separate border-spacing-0 text-xs">
           <caption className="sr-only">
             {view.title} roster. Rows are employees, columns are days. Cell codes: a number is how

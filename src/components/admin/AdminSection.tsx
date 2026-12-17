@@ -61,7 +61,7 @@ export function AdminSection<R extends { id: string }>({
           />
         </CardAction>
       </CardHeader>
-      <div className="overflow-x-auto px-4">
+      <div className="relative overflow-x-auto px-4">
         {rows.length === 0 ? (
           <p className="text-muted-foreground py-6 text-center text-sm">Nothing here yet.</p>
         ) : (

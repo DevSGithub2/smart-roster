@@ -24,11 +24,12 @@ export function shiftMonth(month: MonthKey, delta: number): MonthKey {
   return `${nextYear}-${String(nextMonth).padStart(2, "0")}`;
 }
 
-export function formatMonth(month: MonthKey): string {
+/** "January 2027", or "Jan 2027" with style "short" (used on narrow screens). */
+export function formatMonth(month: MonthKey, style: "long" | "short" = "long"): string {
   const [year, mon] = month.split("-").map(Number);
   // UTC avoids the viewer's time zone shifting the date into the previous month.
   return new Date(Date.UTC(year, mon - 1, 1)).toLocaleDateString("en-IN", {
-    month: "long",
+    month: style,
     year: "numeric",
     timeZone: "UTC",
   });

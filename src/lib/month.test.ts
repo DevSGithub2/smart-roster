@@ -26,3 +26,10 @@ describe("month helpers", () => {
     expect(formatMonth("2027-01")).toBe("January 2027");
   });
 });
+
+describe("formatMonth short style", () => {
+  it("abbreviates the month for narrow screens", () => {
+    expect(formatMonth("2027-01", "short")).toBe("Jan 2027");
+    expect(formatMonth("2027-09", "short").length).toBeLessThan(formatMonth("2027-09").length);
+  });
+});

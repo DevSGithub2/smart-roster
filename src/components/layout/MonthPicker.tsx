@@ -22,7 +22,7 @@ export function MonthPicker(): React.ReactElement {
   };
 
   return (
-    <div className="flex items-center gap-1" role="group" aria-label="Roster month">
+    <div className="flex items-center sm:gap-1" role="group" aria-label="Roster month">
       <Button
         variant="ghost"
         size="icon"
@@ -31,8 +31,9 @@ export function MonthPicker(): React.ReactElement {
       >
         <ChevronLeft />
       </Button>
-      <span className="min-w-32 text-center text-sm font-medium" aria-live="polite">
-        {formatMonth(month)}
+      <span className="min-w-24 text-center text-sm font-medium sm:min-w-32" aria-live="polite">
+        <span className="sm:hidden">{formatMonth(month, "short")}</span>
+        <span className="hidden sm:inline">{formatMonth(month)}</span>
       </span>
       <Button
         variant="ghost"
