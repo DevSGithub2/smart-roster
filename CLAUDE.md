@@ -307,6 +307,8 @@ Pages stay thin; no business logic in components; one responsibility per file; a
   brand_process_ids uuid[], is_manual_override)
 - `conflicts` (id, roster_id, date, brand_process_id, employee_id nullable, type,
   severity: error | warning, message, suggestion jsonb)
+- `activity_log` (id, created_at, kind, tone, title, detail, month nullable, read_at nullable)
+  ← notification bell history (added at Dev's request, 18 Dec 2026; ASSUMPTIONS W8)
 
 Foreign keys with sensible `ON DELETE`, unique constraints (e.g. one entry per employee per day
 per roster), indexes on `roster_entries(roster_id,date)`, `roster_entries(employee_id,date)`,

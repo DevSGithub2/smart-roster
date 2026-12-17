@@ -1,12 +1,15 @@
 // [BRIDGE · server actions (browser -> server)]
-// What: The functions the management forms call: save (add/edit), delete, reset demo data.
+// What: The functions the management forms call: save (add/edit), delete, reset demo data. Each
+//       change is recorded in the activity log (notification bell).
 // Why:  One set of actions for every entity, so adding an entity needs no new action code (S4).
 
 "use server";
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { DEFAULT_MONTH } from "@/lib/config";
 import { FriendlyDbError } from "@/server/db/admin";
+import { recordActivity } from "@/server/services/activityService";
 import * as admin from "@/server/services/adminService";
 import { ENTITY_FIELDS, readForm, type EntityKey, type FormState } from "./fields";
 import { ENTITY_SCHEMAS } from "./schemas";
@@ -18,6 +21,21 @@ import { ENTITY_SCHEMAS } from "./schemas";
 // both are checked: the entity must be one we know, the id a UUID (or null for a new row).
 const entitySchema = z.enum(Object.keys(ENTITY_FIELDS) as [EntityKey, ...EntityKey[]]);
 const idSchema = z.uuid().nullable();
+
+// How each kind of record is named in a notification ("Leave added: Priya Sharma · 20 Jan").
+const NOUN: Record<EntityKey, string> = {
+  employees: "employee",
+  brands: "brand",
+  processes: "process",
+  pods: "pod",
+  brand_processes: "brand-process rule",
+  assignments: "assignment",
+  coverage_overrides: "date override",
+  holidays: "public holiday",
+  leaves: "leave",
+  comp_offs: "comp-off",
+  availability: "unavailable day",
+};
 
 // Shared wrapper: run the change, refresh all pages, and return a message for the form. Known
 // database refusals (FriendlyDbError) are shown as they are; anything else is logged.
@@ -49,8 +67,17 @@ export async function saveEntityAction(
   if (!parsed.success)
     return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the form." };
 
+  // Save, then record it for the notification bell (recordActivity never throws).
   return attempt(
-    () => admin.saveEntity(key.data, rowId.data, parsed.data),
+    async () => {
+      await admin.saveEntity(key.data, rowId.data, parsed.data);
+      await recordActivity({
+        kind: "data",
+        action: rowId.data ? "updated" : "added",
+        noun: NOUN[key.data],
+        values: parsed.data,
+      });
+    },
     rowId.data
       ? "Saved. The roster has been re-checked."
       : "Added. The roster has been re-checked.",
@@ -62,13 +89,16 @@ export async function deleteEntityAction(entity: EntityKey, id: string): Promise
   const key = entitySchema.safeParse(entity);
   const rowId = z.uuid().safeParse(id);
   if (!key.success || !rowId.success) return { ok: false, message: "That request is not valid." };
-  return attempt(
-    () => admin.deleteEntity(key.data, rowId.data),
-    "Removed. The roster has been re-checked.",
-  );
+  return attempt(async () => {
+    await admin.deleteEntity(key.data, rowId.data);
+    await recordActivity({ kind: "data", action: "removed", noun: NOUN[key.data], values: null });
+  }, "Removed. The roster has been re-checked.");
 }
 
 // Restore the demo data (see adminService.resetDemoData).
 export async function resetDemoAction(): Promise<FormState> {
-  return attempt(() => admin.resetDemoData(), "Demo data restored and January 2027 regenerated.");
+  return attempt(async () => {
+    await admin.resetDemoData();
+    await recordActivity({ kind: "reset", month: DEFAULT_MONTH });
+  }, "Demo data restored and January 2027 regenerated.");
 }

@@ -1,12 +1,13 @@
 // [FRONTEND · server component]
-// What: Top bar: mobile menu, month picker, Generate · Validate · Publish buttons, dark-mode
-//       toggle.
+// What: Top bar: mobile menu, month picker, Generate · Validate · Publish buttons, notification
+//       bell, dark-mode toggle.
 // Why:  Keeps the main roster actions on every page (CLAUDE.md §12). Parts that read the URL load
 //       inside Suspense.
 
 import { Suspense } from "react";
 import { MobileNav } from "./MobileNav";
 import { MonthPicker, MonthPickerFallback } from "./MonthPicker";
+import { NotificationBell, NotificationBellFallback } from "./NotificationBell";
 import { RosterActions, RosterActionsFallback } from "./RosterActions";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -27,7 +28,14 @@ export function Header(): React.ReactElement {
         <Suspense fallback={<RosterActionsFallback />}>
           <RosterActions />
         </Suspense>
-        <ThemeToggle />
+        {/* Loads the activity log from the database, so it waits in Suspense too. */}
+        <Suspense fallback={<NotificationBellFallback />}>
+          <NotificationBell />
+        </Suspense>
+        {/* No room on phones: there it moves into the slide-out menu (MobileNav). */}
+        <div className="hidden sm:block">
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );

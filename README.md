@@ -37,6 +37,7 @@ and pods. Built for the Datastraw Tech Internship assessment.
 | Views (R5, E1–E6)       | Company, pod, brand, process, employee grids with sticky headers, conflict markers and daily coverage rows                                                |
 | Changes (R7, R8, F1–F3) | Cell edits and "Assign" suggestions are validated with an impact report; any data change is re-checked live; hand edits survive regeneration              |
 | Lifecycle               | Draft → Validate → Publish (confirmation if errors remain); CSV export; reset demo data                                                                   |
+| Notifications           | Bell in the header: history of every action (generated, published, edits, leaves added…) with its effect, unread count and "Mark all read"                |
 
 ## How it works
 

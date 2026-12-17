@@ -61,9 +61,9 @@ What happens when the manager presses **Generate**:
 1. **Browser.** The button lives in
    [RosterActions.tsx](../src/components/layout/RosterActions.tsx#L55-L72). It calls
    `generateRosterAction(month)`.
-2. **Server action.** [features/roster/actions.ts:49-54](../src/features/roster/actions.ts#L49-L54)
+2. **Server action.** [features/roster/actions.ts:51-61](../src/features/roster/actions.ts#L51-L61)
    checks the month with Zod, then calls the service inside `run()`, which catches errors and
-   refreshes every page afterwards ([lines 28-41](../src/features/roster/actions.ts#L28-L41)).
+   refreshes every page afterwards ([lines 30-43](../src/features/roster/actions.ts#L30-L43)).
 3. **Service.** [rosterService.ts:40-54](../src/server/services/rosterService.ts#L40-L54):
    - loads the month's data and the existing roster **at the same time** (`Promise.all`);
    - keeps any cells the manager edited by hand (`lockedEntries`);
@@ -180,6 +180,14 @@ update`), then replace all its entries and conflicts.
   replaces this roster's _unused_ comp-offs (line 83), never ones already used or added by hand.
 
 ---
+
+### 2.5 Notification history: [activity_log.sql](../supabase/migrations/20261218090000_activity_log.sql)
+
+One table, `activity_log`: one row per manager action (generate, validate, publish, a cell edit,
+assign cover, a change on a management page, reset). Columns: `kind` (which action, picks the
+icon), `tone` (success / warning / info, picks the colour), `title`, `detail`, `month` (to link to)
+and `read_at` (null = unread). Locked like every table: RLS on, no policies, server key only.
+Reset demo data does **not** empty it, so the reset itself shows in the history.
 
 ## 3. Server code that talks to the database
 
@@ -568,6 +576,16 @@ zone (line 17) so the right column is highlighted.
 
 ---
 
+### 5.6 [activityService.ts](../src/server/services/activityService.ts): the notification history
+
+- `recordActivity(input)`: the actions pass ids; the service looks up names ("Priya Sharma",
+  "Inkwell Books · CS"), turns the event into text with the pure function `describeActivity`
+  ([lib/activity.ts](../src/lib/activity.ts), unit-tested), and saves it. It **never throws**: if
+  saving a notification fails, the manager's action still succeeds (the error is only logged).
+- `getNotifications()`: the newest 30 entries and the unread count, for the bell.
+- The database code ([db/activity.ts](../src/server/db/activity.ts)) keeps only the newest 200
+  entries, so the table never grows without limit.
+
 ## 6. The bridge: server actions, Zod and the CSV route
 
 ### 6.1 Roster actions: [features/roster/actions.ts](../src/features/roster/actions.ts)
@@ -576,14 +594,15 @@ The file starts with `"use server"`: these functions run on the server, but the 
 them. **Treat them like public API endpoints**: anyone could call them with anything.
 
 Each action follows the same three steps (e.g. `editCellAction`,
-[73-81](../src/features/roster/actions.ts#L73-L81)):
+[96-115](../src/features/roster/actions.ts#L96-L115)):
 
 1. **Check the input** with a Zod schema (`safeParse` never throws; it returns success or the
    error).
-2. **Call the service** inside `run()`.
+2. **Call the service** inside `run()`, then **record it** for the notification bell with
+   `recordActivity` (see 5.6).
 3. **Return a plain result**: `{ ok: true, data }` or `{ ok: false, error: "friendly text" }`.
 
-`run()` ([28-41](../src/features/roster/actions.ts#L28-L41)) is shared: on success it calls
+`run()` ([30-43](../src/features/roster/actions.ts#L30-L43)) is shared: on success it calls
 `revalidatePath("/", "layout")`, which tells Next.js to refresh every page (they all show the
 roster). On failure it logs the real error on the server and shows the manager a friendly one.
 
@@ -599,7 +618,7 @@ roster). On failure it logs the real error on the server and shows the manager a
 
 **One** set of actions serves every management page. Each page binds which entity it is, e.g.
 `saveEntityAction.bind(null, "holidays", null)`. `saveEntityAction`
-([36-58](../src/features/admin/actions.ts#L36-L58)):
+([54-85](../src/features/admin/actions.ts#L54-L85)):
 
 1. checks the entity name and row id are valid;
 2. reads the form ([fields.ts `readForm`](../src/features/admin/fields.ts#L194-L229)) and checks it
@@ -668,6 +687,18 @@ A client component (it needs clicks).
 - Results show as toasts, worded by [rosterActionText.ts](../src/components/layout/rosterActionText.ts).
   Each toast also says what to do next (Generate: "Saved as a draft. Fix the red errors, then
   Publish"; Publish: comp-offs credited, and "Nothing is emailed: share it with Export CSV").
+
+### 7.3b Notification bell: [NotificationBell.tsx](../src/components/layout/NotificationBell.tsx) and [NotificationMenu.tsx](../src/components/layout/NotificationMenu.tsx)
+
+- `NotificationBell` is a **server** component in the header. It calls `connection()` so it is
+  read at request time (it reads no URL, so Next.js would otherwise try to build it ahead of
+  time), loads the list, and passes it to `NotificationMenu`.
+- `NotificationMenu` is a **client** component: the bell with a red unread badge, and a dropdown
+  listing each entry (icon by kind, colour by tone, time in India time). An entry with a month
+  links to that month's Overview. **Mark all read** calls `markNotificationsReadAction`.
+- Every action already calls `revalidatePath`, so after Generate, an edit or a new leave the bell
+  refreshes by itself. On phones the header is full, so the dark-mode button moves into the
+  slide-out menu.
 
 ### 7.4 Overview page
 

@@ -2,7 +2,8 @@
 // What: The functions the roster buttons call: generate, validate, publish, edit a cell, assign
 //       cover. They run on the server.
 // Why:  This is the door from the browser into the backend. Each one checks its input with Zod,
-//       calls a service, and refreshes the pages.
+//       calls a service, records the result in the activity log (notification bell), and
+//       refreshes the pages.
 
 "use server";
 
@@ -17,6 +18,7 @@ import {
   type ValidateSummary,
 } from "@/server/services/rosterService";
 import { editCell, assignCover, type EditImpact } from "@/server/services/editService";
+import { recordActivity } from "@/server/services/activityService";
 import { assignCoverSchema, cellEditSchema, monthSchema, publishSchema } from "./schema";
 
 // Server actions behind the header's Generate / Validate / Publish buttons. Each one validates its
@@ -50,14 +52,23 @@ const invalidInput = {
 export async function generateRosterAction(month: string): Promise<ActionResult<GenerateSummary>> {
   const parsed = monthSchema.safeParse(month);
   if (!parsed.success) return invalidInput;
-  return run("generate", () => generateMonth(parsed.data));
+  // After the work, record it for the notification bell (recordActivity never throws).
+  return run("generate", async () => {
+    const summary = await generateMonth(parsed.data);
+    await recordActivity({ kind: "generate", month: parsed.data, summary });
+    return summary;
+  });
 }
 
 // Validate: re-check the saved roster against today's data and save the conflicts.
 export async function validateRosterAction(month: string): Promise<ActionResult<ValidateSummary>> {
   const parsed = monthSchema.safeParse(month);
   if (!parsed.success) return invalidInput;
-  return run("validate", () => validateMonth(parsed.data));
+  return run("validate", async () => {
+    const summary = await validateMonth(parsed.data);
+    await recordActivity({ kind: "validate", month: parsed.data, summary });
+    return summary;
+  });
 }
 
 // Publish: confirmErrors is true only after the manager accepted the warning dialog.
@@ -67,7 +78,19 @@ export async function publishRosterAction(input: {
 }): Promise<ActionResult<PublishOutcome>> {
   const parsed = publishSchema.safeParse(input);
   if (!parsed.success) return invalidInput;
-  return run("publish", () => publishMonth(parsed.data.month, parsed.data.confirmErrors));
+  return run("publish", async () => {
+    const outcome = await publishMonth(parsed.data.month, parsed.data.confirmErrors);
+    // "needs_confirmation" published nothing, so there is nothing to record yet.
+    if (outcome.status === "published") {
+      await recordActivity({
+        kind: "publish",
+        month: parsed.data.month,
+        errors: outcome.errors,
+        compOffs: outcome.compOffs,
+      });
+    }
+    return outcome;
+  });
 }
 
 // Edit one roster cell (E7). The input is `unknown` because anything could arrive from the browser;
@@ -77,7 +100,18 @@ export async function editCellAction(input: unknown): Promise<ActionResult<EditI
   if (!parsed.success)
     return { ok: false, error: parsed.error.issues[0]?.message ?? invalidInput.error };
   const { month, ...edit } = parsed.data;
-  return run("edit", () => editCell(month, edit));
+  return run("edit", async () => {
+    const impact = await editCell(month, edit);
+    await recordActivity({
+      kind: "edit",
+      month,
+      employeeId: edit.employeeId,
+      date: edit.date,
+      status: edit.status,
+      impact,
+    });
+    return impact;
+  });
 }
 
 // Apply a suggested cover person to a gap (F1).
@@ -86,5 +120,9 @@ export async function assignCoverAction(input: unknown): Promise<ActionResult<Ed
   if (!parsed.success)
     return { ok: false, error: parsed.error.issues[0]?.message ?? invalidInput.error };
   const { month, employeeId, date, brandProcessId } = parsed.data;
-  return run("update", () => assignCover(month, employeeId, date, brandProcessId));
+  return run("update", async () => {
+    const impact = await assignCover(month, employeeId, date, brandProcessId);
+    await recordActivity({ kind: "cover", month, employeeId, brandProcessId, date, impact });
+    return impact;
+  });
 }

@@ -1,5 +1,6 @@
 // [FRONTEND · client component (runs in the browser)]
-// What: The slide-out menu on phones (the sidebar is hidden on small screens).
+// What: The slide-out menu on phones (the sidebar is hidden on small screens), with the dark-mode
+//       toggle on the smallest screens, where the header has no room for it.
 // Why:  The app must work on phones. Opening a menu is a click, so it runs in the browser.
 
 "use client";
@@ -11,6 +12,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { ActiveNavLinks } from "./ActiveNavLinks";
 import { Brand } from "./Brand";
 import { NavLinks } from "./NavLinks";
+import { ThemeToggle } from "./ThemeToggle";
 
 /** Slide-out menu for screens narrower than the `lg` breakpoint. */
 export function MobileNav(): React.ReactElement {
@@ -32,6 +34,12 @@ export function MobileNav(): React.ReactElement {
         <Suspense fallback={<NavLinks pathname={null} month={null} onNavigate={close} />}>
           <ActiveNavLinks onNavigate={close} />
         </Suspense>
+        {/* On phones the header is full (month, 3 actions, bell), so dark mode lives here. From
+            the `sm` width up it is in the header instead. */}
+        <div className="mt-auto flex items-center justify-between px-2 sm:hidden">
+          <span className="text-muted-foreground text-sm">Dark mode</span>
+          <ThemeToggle />
+        </div>
       </SheetContent>
     </Sheet>
   );

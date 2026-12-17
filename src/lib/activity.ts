@@ -1,0 +1,148 @@
+// [SHARED HELPER]
+// What: Turns something the manager did (generate, publish, an edit, a leave added…) into the
+//       text of a notification: title, detail, tone and month.
+// Why:  One place for the wording, as a pure function, so it is easy to test and every
+//       notification reads the same way. The server saves the result in activity_log.
+
+import { formatMonth, type MonthKey } from "@/lib/month";
+import { humanize } from "@/lib/labels";
+import { formatDay } from "@/lib/scheduler/dates";
+import type { RunSummary } from "@/lib/scheduler/summary";
+import type { EntryStatus, ISODate } from "@/lib/scheduler/types";
+
+/** What happened, with the facts the text needs. Each `kind` is one type of action. */
+export type ActivityEvent =
+  | { kind: "generate"; month: MonthKey; summary: RunSummary & { wasPublished: boolean } }
+  | {
+      kind: "validate";
+      month: MonthKey;
+      summary: RunSummary & { newConflicts: number; resolvedConflicts: number };
+    }
+  | { kind: "publish"; month: MonthKey; errors: number; compOffs: number }
+  | {
+      kind: "edit";
+      month: MonthKey;
+      employee: string;
+      date: ISODate;
+      status: EntryStatus;
+      impact: { newConflicts: number; resolvedConflicts: number };
+    }
+  | {
+      kind: "cover";
+      month: MonthKey;
+      employee: string;
+      brandProcess: string;
+      date: ISODate;
+      impact: { newConflicts: number; resolvedConflicts: number };
+    }
+  | {
+      kind: "data";
+      action: "added" | "updated" | "removed";
+      noun: string;
+      name: string | null;
+      month: MonthKey | null;
+    }
+  | { kind: "reset"; month: MonthKey };
+
+export type ActivityKind = "generate" | "validate" | "publish" | "edit" | "data" | "reset";
+export type ActivityTone = "info" | "success" | "warning";
+
+/** The text and labels of one notification, ready to save. */
+export type ActivityText = {
+  kind: ActivityKind;
+  tone: ActivityTone;
+  title: string;
+  detail: string | null;
+  month: MonthKey | null;
+};
+
+// "1 error", "5 errors"
+const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
+
+// "1 conflict resolved, 2 new" (or "No change in conflicts") after an edit.
+const impactText = ({
+  newConflicts,
+  resolvedConflicts,
+}: {
+  newConflicts: number;
+  resolvedConflicts: number;
+}): string =>
+  newConflicts + resolvedConflicts === 0
+    ? "No change in conflicts"
+    : `${count(resolvedConflicts, "conflict")} resolved, ${newConflicts} new`;
+
+/** Build the notification text for one event. */
+export function describeActivity(event: ActivityEvent): ActivityText {
+  switch (event.kind) {
+    // Generate: the new draft's coverage and conflicts; orange if errors remain.
+    case "generate": {
+      const { errors, warnings, coveragePct } = event.summary;
+      return {
+        kind: "generate",
+        tone: errors > 0 ? "warning" : "success",
+        title: `Draft roster generated · ${formatMonth(event.month)}`,
+        detail: `${coveragePct}% covered · ${count(errors, "error")} · ${count(warnings, "warning")}${event.summary.wasPublished ? " · back to draft" : ""}`,
+        month: event.month,
+      };
+    }
+    // Validate: what changed since the previous check. Nobody is moved.
+    case "validate": {
+      const { errors, newConflicts, resolvedConflicts } = event.summary;
+      return {
+        kind: "validate",
+        tone: errors > 0 ? "warning" : "info",
+        title: `Roster re-checked · ${formatMonth(event.month)}`,
+        detail: `${count(errors, "error")} open · ${newConflicts} new, ${resolvedConflicts} resolved since the last check`,
+        month: event.month,
+      };
+    }
+    // Publish: official now; comp-offs credited; orange if published with errors.
+    case "publish":
+      return {
+        kind: "publish",
+        tone: event.errors > 0 ? "warning" : "success",
+        title:
+          event.errors > 0
+            ? `Published with ${count(event.errors, "open error")} · ${formatMonth(event.month)}`
+            : `Roster published · ${formatMonth(event.month)}`,
+        detail: `${count(event.compOffs, "holiday comp-off")} credited`,
+        month: event.month,
+      };
+    // A cell edited on the Roster page: who, which day, the new status, and its effect.
+    case "edit":
+      return {
+        kind: "edit",
+        tone: event.impact.newConflicts > 0 ? "warning" : "info",
+        title: `${event.employee} set to ${humanize(event.status === "WORK" ? "working" : event.status)} on ${formatDay(event.date)}`,
+        detail: impactText(event.impact),
+        month: event.month,
+      };
+    // "Apply suggestion": a person now covers a brand-process on a day.
+    case "cover":
+      return {
+        kind: "edit",
+        tone: event.impact.newConflicts > 0 ? "warning" : "success",
+        title: `${event.employee} now covers ${event.brandProcess} on ${formatDay(event.date)}`,
+        detail: impactText(event.impact),
+        month: event.month,
+      };
+    // A management page change. The roster is not rebuilt; it is re-checked live.
+    case "data":
+      return {
+        kind: "data",
+        tone: "info",
+        title: `${humanize(event.noun)} ${event.action}${event.name ? `: ${event.name}` : ""}`,
+        detail: "The roster was re-checked; any new gap shows on the Overview.",
+        month: event.month,
+      };
+    // Reset: the demo data is back and the demo month regenerated.
+    case "reset":
+      return {
+        kind: "reset",
+        tone: "info",
+        title: "Demo data reset",
+        detail: `Sample data restored and ${formatMonth(event.month)} regenerated.`,
+        month: event.month,
+      };
+  }
+}

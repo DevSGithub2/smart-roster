@@ -585,3 +585,25 @@ Publish?"). The engine was proven correct (entry above), so the fix is wording, 
   and a new check in the browser test `manager-flow.spec.ts` (F3).
 - Checked: format, typecheck, lint, 108/108 unit tests, build, and screenshots of the new Overview,
   a tooltip and the phone layout. Browser tests not re-run (they reset the live demo).
+
+## Notification bell (2026-12-18) ✅
+
+Dev asked for notifications with a history, top right, stored in the database (Dev chose the
+database over browser-only, and approved the production migration).
+
+- **Database:** migration `20261218090000_activity_log.sql` (applied to Supabase): table
+  `activity_log` (kind, tone, title, detail, month, read_at), RLS on, server key only. Types
+  regenerated (`database.types.ts` header restored).
+- **Recording:** `recordActivity` (activityService) after Generate, Validate, Publish, cell edit,
+  assign cover, every management add / edit / remove, and reset. Names are looked up from ids;
+  wording is the pure, tested `describeActivity` (`lib/activity.ts`). It never throws, so a
+  notification problem can't fail the action. Only the newest 200 entries are kept.
+- **Bell:** `NotificationBell` (server, `connection()` so it is read per request) +
+  `NotificationMenu` (client): unread badge, newest 30 entries with icon / colour / time, links to
+  the month, "Mark all read". Refreshes by itself after every action (`revalidatePath`).
+- **Phones:** the header had no room at 360 px, so the dark-mode button moved into the slide-out
+  menu below `sm`. Checked 360 / 390 / 768 / 1440 px on 3 pages: no sideways scroll.
+- Tested: 113/113 unit tests (5 new), typecheck, lint, format, build; on a local build against
+  the live database: Validate added an unread entry, Mark all read cleared it, no server errors.
+  Browser test `manager-flow` now checks the badge (not run: it resets the live demo).
+- Docs: ASSUMPTIONS W8, CLAUDE.md §7 data model, README features, walkthrough 2.5 / 5.6 / 7.3b.

@@ -14,6 +14,40 @@ export type Database = {
   };
   public: {
     Tables: {
+      activity_log: {
+        Row: {
+          created_at: string;
+          detail: string | null;
+          id: string;
+          kind: string;
+          month: string | null;
+          read_at: string | null;
+          title: string;
+          tone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          detail?: string | null;
+          id?: string;
+          kind: string;
+          month?: string | null;
+          read_at?: string | null;
+          title: string;
+          tone?: string;
+        };
+        Update: {
+          created_at?: string;
+          detail?: string | null;
+          id?: string;
+          kind?: string;
+          month?: string | null;
+          read_at?: string | null;
+          title?: string;
+          tone?: string;
+        };
+        Relationships: [];
+      };
       assignments: {
         Row: {
           brand_process_id: string;
