@@ -695,7 +695,8 @@ A client component (it needs clicks).
   time), loads the list, and passes it to `NotificationMenu`.
 - `NotificationMenu` is a **client** component: the bell with a red unread badge, and a dropdown
   listing each entry (icon by kind, colour by tone, time in India time). An entry with a month
-  links to that month's Overview. **Mark all read** calls `markNotificationsReadAction`.
+  links to that month's Overview. **Opening the list** calls `markNotificationsReadAction` (like
+  most apps); the entries that were new keep their dot until the list is closed (`newIds`).
 - Every action already calls `revalidatePath`, so after Generate, an edit or a new leave the bell
   refreshes by itself. On phones the header is full, so the dark-mode button moves into the
   slide-out menu.

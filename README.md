@@ -27,17 +27,17 @@ and pods. Built for the Datastraw Tech Internship assessment.
 
 ## Features
 
-| Area                    | What you get                                                                                                                                              |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Data (R1, A1–A5, S4)    | Employees, brands, processes, pods + leads, assignments (primary/backup), all editable in the UI with server-side validation                              |
-| Rules (R2, B1–B7)       | Per brand-process operating calendar (365 days / holidays off / Sundays + holidays off / custom weekdays), min staff, weekday and date overrides          |
-| Availability (R3)       | Weekly-off count + preferred days per employee, leaves (only approved count), comp-offs (using one books the day off), one-off unavailable days, holidays |
-| Generation (R4, C1–C5)  | Deterministic engine: weekly offs planned around coverage, primaries then listed backups, capacity and shift respected, comp-offs for holiday work        |
-| Conflicts (R6, D1–D8)   | 8 conflict types, red errors vs grey notes (soft warnings), plain-English cause + ranked cover suggestions; "Needs decision" when nobody can cover        |
-| Views (R5, E1–E6)       | Company, pod, brand, process, employee grids with sticky headers, conflict markers and daily coverage rows                                                |
-| Changes (R7, R8, F1–F3) | Cell edits and "Assign" suggestions are validated with an impact report; any data change is re-checked live; hand edits survive regeneration              |
-| Lifecycle               | Draft → Validate → Publish (confirmation if errors remain); CSV export; reset demo data                                                                   |
-| Notifications           | Bell in the header: history of every action (generated, published, edits, leaves added…) with its effect, unread count and "Mark all read"                |
+| Area                    | What you get                                                                                                                                               |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data (R1, A1–A5, S4)    | Employees, brands, processes, pods + leads, assignments (primary/backup), all editable in the UI with server-side validation                               |
+| Rules (R2, B1–B7)       | Per brand-process operating calendar (365 days / holidays off / Sundays + holidays off / custom weekdays), min staff, weekday and date overrides           |
+| Availability (R3)       | Weekly-off count + preferred days per employee, leaves (only approved count), comp-offs (using one books the day off), one-off unavailable days, holidays  |
+| Generation (R4, C1–C5)  | Deterministic engine: weekly offs planned around coverage, primaries then listed backups, capacity and shift respected, comp-offs for holiday work         |
+| Conflicts (R6, D1–D8)   | 8 conflict types, red errors vs grey notes (soft warnings), plain-English cause + ranked cover suggestions; "Needs decision" when nobody can cover         |
+| Views (R5, E1–E6)       | Company, pod, brand, process, employee grids with sticky headers, conflict markers and daily coverage rows                                                 |
+| Changes (R7, R8, F1–F3) | Cell edits and "Assign" suggestions are validated with an impact report; any data change is re-checked live; hand edits survive regeneration               |
+| Lifecycle               | Draft → Validate → Publish (confirmation if errors remain); CSV export; reset demo data                                                                    |
+| Notifications           | Bell in the header: history of every action (generated, published, edits, leaves added…) with its effect, unread count and cleared when the list is opened |
 
 ## How it works
 

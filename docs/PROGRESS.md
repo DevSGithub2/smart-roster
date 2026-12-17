@@ -623,3 +623,16 @@ Generate icon (sparkles) was unclear for the most-used button. Dev chose the opt
   typecheck, lint, format, build; screenshots of Overview, grid, legend and phone header.
 - Follow-up: the bell's unread badge was red, and Dev read it as "1 error remaining". It is now
   purple (the app's main colour); red only ever means an error.
+
+## Bell and banner fixes from Dev's screenshot (2026-12-18) ✅
+
+Dev's flow (from the activity log): Reset → 5 errors → assigned 5 covers → Generate (0 errors,
+covers kept) → Validate. The logic was right; three things on screen were not:
+
+- The unread badge sat on top of the bell, hiding it; it now sits on the bell's corner.
+- The count stayed until "Mark all read". Opening the list now marks everything read (like most
+  apps); the entries that were new keep their dot until the list closes. "Mark all read" removed.
+- The draft banner said "Fix the red errors below" with 0 errors. It now says "there are no
+  errors. Press Publish…" (or "Fix the N red errors" when there are some).
+- Tested on a local build against the live database: 1 unread → open (dot shown, "1 new") →
+  close (badge gone) → reopen (no dots) → reload (still read). No server errors. 113/113 tests.

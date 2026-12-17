@@ -17,7 +17,14 @@ const timestamp = new Intl.DateTimeFormat("en-IN", {
 });
 
 /** Where the month's roster is in its life: draft -> reviewed -> published (CLAUDE.md §8 step 7). */
-export function RosterStatusBanner({ roster }: { roster: RosterStatusView }): React.ReactElement {
+export function RosterStatusBanner({
+  roster,
+  errors,
+}: {
+  roster: RosterStatusView;
+  /** Open errors in today's check: the next step differs when there are none. */
+  errors: number;
+}): React.ReactElement {
   // Has the data changed since the last saved check (for example, a leave was added)? If so, show a
   // blue note.
   const { newConflicts, resolvedConflicts } = roster.sinceLastCheck;
@@ -33,11 +40,14 @@ export function RosterStatusBanner({ roster }: { roster: RosterStatusView }): Re
             ` · last published ${timestamp.format(new Date(roster.publishedAt))}`}
         </span>
       </div>
-      {/* What this status means and what to do next, in plain words. */}
+      {/* What this status means and what to do next, in plain words. A draft with no errors is
+          ready to publish, so it says that instead of asking to fix errors that aren't there. */}
       <p className="text-muted-foreground">
-        {roster.status === "draft"
-          ? "Draft: not final yet. Fix the red errors below, then press Publish to make it the official roster. You can Generate again any time; cells you edited by hand are kept."
-          : "Published: this is the official roster. Nothing is emailed; share it from the Roster page with Export CSV. Any later edit turns it back into a draft until you publish again. Leaves and rule changes are still re-checked live below."}
+        {roster.status === "published"
+          ? "Published: this is the official roster. Nothing is emailed; share it from the Roster page with Export CSV. Any later edit turns it back into a draft until you publish again. Leaves and rule changes are still re-checked live below."
+          : errors > 0
+            ? `Draft: not final yet. Fix the ${errors === 1 ? "red error" : `${errors} red errors`} below, then press Publish to make it the official roster. You can Generate again any time; cells you edited by hand are kept.`
+            : "Draft: not final yet, but there are no errors. Press Publish to make it the official roster. You can Generate again any time; cells you edited by hand are kept."}
       </p>
       {changed && (
         <p className="flex items-start gap-2 text-blue-700 dark:text-blue-300">

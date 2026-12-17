@@ -43,7 +43,7 @@ export async function listActivity(
   return { entries: list.data, unread: unread.count ?? 0 };
 }
 
-/** "Mark all read": stamp every unread entry with the current time. */
+/** Mark all read (when the bell is opened): stamp every unread entry with the current time. */
 export async function markAllActivityRead(): Promise<void> {
   const { error } = await db()
     .from("activity_log")

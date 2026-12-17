@@ -31,7 +31,7 @@ export async function OverviewContent({
       <StatCards {...overview} />
       {overview.roster ? (
         <>
-          <RosterStatusBanner roster={overview.roster} />
+          <RosterStatusBanner roster={overview.roster} errors={overview.summary?.errors ?? 0} />
           <ConflictPanel conflicts={overview.conflicts} month={month} />
         </>
       ) : (

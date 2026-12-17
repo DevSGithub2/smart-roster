@@ -163,7 +163,7 @@ export async function getNotifications(
   };
 }
 
-/** "Mark all read" on the bell. */
+/** Opening the bell's list marks everything read. */
 export async function markAllNotificationsRead(): Promise<void> {
   await markAllActivityRead();
 }

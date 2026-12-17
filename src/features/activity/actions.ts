@@ -1,5 +1,5 @@
 // [BRIDGE · server actions (browser -> server)]
-// What: The notification bell's "Mark all read" button.
+// What: Marks every notification read; the bell calls it when its list is opened.
 // Why:  The only way the browser changes the activity log. It takes no input, so there is nothing
 //       for Zod to check; failures become a friendly message.
 
