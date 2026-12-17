@@ -33,10 +33,11 @@ export function RosterStatusBanner({ roster }: { roster: RosterStatusView }): Re
             ` · last published ${timestamp.format(new Date(roster.publishedAt))}`}
         </span>
       </div>
+      {/* What this status means and what to do next, in plain words. */}
       <p className="text-muted-foreground">
         {roster.status === "draft"
-          ? "Review the conflicts below, then Publish. Generate again any time: hand-edited cells are kept."
-          : "Leaves and rule changes made after publishing are re-checked live below."}
+          ? "Draft: not final yet. Fix the red errors below, then press Publish to make it the official roster. You can Generate again any time; cells you edited by hand are kept."
+          : "Published: this is the official roster. Nothing is emailed; share it from the Roster page with Export CSV. Any later edit turns it back into a draft until you publish again. Leaves and rule changes are still re-checked live below."}
       </p>
       {changed && (
         <p className="flex items-start gap-2 text-blue-700 dark:text-blue-300">

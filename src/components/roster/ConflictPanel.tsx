@@ -32,9 +32,20 @@ export function ConflictPanel({
         <CardTitle>
           <h2>Conflicts and coverage gaps</h2>
         </CardTitle>
-        <CardDescription>
-          Errors break a hard rule (required coverage, leave, weekly off, capacity) and need
-          attention before publishing. Warnings are preferences the roster could not meet.
+        {/* Red vs orange in plain words, coloured like the badges in the list below. */}
+        <CardDescription className="flex flex-col gap-1">
+          <span>
+            <strong className="font-medium text-red-700 dark:text-red-400">Red errors</strong>: a
+            client is not covered on a day, or a hard rule (leave, weekly off, daily limit) is
+            broken. Fix these before publishing; each one lists who is free to cover.
+          </span>
+          <span>
+            <strong className="font-medium text-orange-700 dark:text-orange-400">
+              Orange warnings
+            </strong>
+            : an employee&apos;s wish, such as a preferred day off, could not be met because a
+            client needed them. The roster is still valid.
+          </span>
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">

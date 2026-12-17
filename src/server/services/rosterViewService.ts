@@ -7,7 +7,7 @@ import { APP_TIME_ZONE } from "@/lib/config";
 import type { MonthKey } from "@/lib/month";
 import type { RosterMonthData } from "@/lib/roster/types";
 import { isInMonth } from "@/lib/scheduler/dates";
-import { validateRoster } from "@/lib/scheduler/validate";
+import { reconcileRoster, validateRoster } from "@/lib/scheduler/validate";
 import { getPods, getProcesses } from "@/server/db/directory";
 import { loadSchedulerInput } from "@/server/db/monthData";
 import { getRoster, getRosterEntries } from "@/server/db/rosters";
@@ -37,8 +37,12 @@ export async function loadRosterMonth(month: MonthKey): Promise<RosterMonth> {
 
   // Then the cells, re-checked live, plus today's date if it falls in this month (to highlight its
   // column).
-  const entries = await getRosterEntries(roster.id);
-  const { coverage, conflicts } = validateRoster(input, entries);
+  const saved = await getRosterEntries(roster.id);
+  const { coverage, conflicts } = validateRoster(input, saved);
+  // Show the roster the checker judged, not the raw saved cells: a leave approved after the roster
+  // was made shows as Leave at once (instead of "working" with a red ring), and paused
+  // brand-processes and inactive people drop out. The saved cells are not changed.
+  const entries = reconcileRoster(input, saved);
   const today = todayIso();
   return {
     exists: true,

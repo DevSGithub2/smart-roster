@@ -86,6 +86,11 @@ test("F3: a late leave is checked at once, and a rejected save keeps the input",
       .filter({ hasText: "Lumen Skincare · CS needs 1 person on Wed 20 Jan" })
       .first(),
   ).toBeVisible();
+  // The grid shows the leave at once, not the "working" cell saved before it was approved.
+  await page.goto(`/roster?month=${DEMO.month}`);
+  await expect(
+    page.locator('tr[data-name="Priya Sharma"] button[data-date="2027-01-20"]'),
+  ).toHaveAttribute("data-status", "LEAVE");
 });
 
 test("F3: removing the leave re-checks the roster again", async ({ page }) => {

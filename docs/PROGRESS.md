@@ -564,3 +564,24 @@ apart from a confusing frontend.
   confusing; Publish does not create a new plan or send anything. Next: proposed frontend
   explanations (how-it-works box, clearer button messages, tooltips) and, optionally, the checker
   as a permanent test. Waiting for Dev's choice.
+
+## The app explains itself (2026-12-17) ✅
+
+Dev found the Overview and Generate / Validate / Publish confusing ("what got posted when I clicked
+Publish?"). The engine was proven correct (entry above), so the fix is wording, not logic.
+
+- **How it works** box at the top of the Overview (`components/overview/HowItWorks.tsx`): set up →
+  Generate → fix red errors → Publish, each with what it does.
+- **Status banner** says what Draft and Published mean: draft = not final; published = the official
+  roster, nothing emailed, share with Export CSV, any later edit makes it a draft again.
+- **Conflict panel** explains red errors (a client not covered or a hard rule broken; fix before
+  publishing) and orange warnings (an employee's wish not met; roster still valid).
+- **Buttons:** hover tips on Generate, Validate, Publish. The toasts now say what changed and what
+  to do next (Publish: "This is now the official roster. N people earned a comp-off … Nothing is
+  emailed"). The toast titles the browser tests look for are unchanged.
+- **Leave shows at once (Dev's open question from the audit):** the roster views and the CSV show
+  `reconcileRoster(input, saved)`, so a leave approved after generation shows as Leave instead of
+  "working" with a red ring. Saved cells are unchanged (ASSUMPTIONS W7). New unit test (108/108)
+  and a new check in the browser test `manager-flow.spec.ts` (F3).
+- Checked: format, typecheck, lint, 108/108 unit tests, build, and screenshots of the new Overview,
+  a tooltip and the phone layout. Browser tests not re-run (they reset the live demo).

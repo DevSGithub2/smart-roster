@@ -59,7 +59,7 @@ read the lines, come back.
 What happens when the manager presses **Generate**:
 
 1. **Browser.** The button lives in
-   [RosterActions.tsx](../src/components/layout/RosterActions.tsx#L53-L65). It calls
+   [RosterActions.tsx](../src/components/layout/RosterActions.tsx#L55-L72). It calls
    `generateRosterAction(month)`.
 2. **Server action.** [features/roster/actions.ts:49-54](../src/features/roster/actions.ts#L49-L54)
    checks the month with Zod, then calls the service inside `run()`, which catches errors and
@@ -549,9 +549,11 @@ needs no lookups of its own.
 
 ### 5.4 [rosterViewService.ts](../src/server/services/rosterViewService.ts): the roster views
 
-`loadRosterMonth` ([28-56](../src/server/services/rosterViewService.ts#L28-L56)): one batched load
-for all five views, also re-validated live. "Today" is worked out in India's time zone (line 17) so
-the right column is highlighted.
+`loadRosterMonth` ([28-60](../src/server/services/rosterViewService.ts#L28-L60)): one batched load
+for all five views, also re-validated live. The grid shows `reconcileRoster(input, saved)`, the
+roster as the checker judges it: a leave approved after generation shows as Leave at once, without
+changing the saved cells. The CSV export uses the same loader. "Today" is worked out in India's time
+zone (line 17) so the right column is highlighted.
 
 ### 5.5 [adminService.ts](../src/server/services/adminService.ts): management pages and reset
 
@@ -652,16 +654,20 @@ can read the URL, every page agrees on the month, and a copied link opens the sa
 
 A client component (it needs clicks).
 
-- `useTransition` ([40](../src/components/layout/RosterActions.tsx#L40)) gives `isPending`, used to
+- `useTransition` ([42](../src/components/layout/RosterActions.tsx#L42)) gives `isPending`, used to
   disable all three buttons while one runs, so nobody double-clicks.
-- `start()` ([44-51](../src/components/layout/RosterActions.tsx#L44-L51)) remembers which button
+- `start()` ([46-53](../src/components/layout/RosterActions.tsx#L46-L53)) remembers which button
   is running, so only that one shows a spinner.
 - `publish(false)` first. If the server answers `needs_confirmation`, a dialog opens
-  ([93-96](../src/components/layout/RosterActions.tsx#L93-L96)): "Publish with 5 open errors?" with
+  ([102-105](../src/components/layout/RosterActions.tsx#L102-L105)): "Publish with 5 open errors?" with
   **Review first** or **Publish anyway**, which calls `publish(true)`
-  ([130-153](../src/components/layout/RosterActions.tsx#L130-L153)). The server checks this too,
+  ([177-200](../src/components/layout/RosterActions.tsx#L177-L200)). The server checks this too,
   so it can't be skipped.
+- Each button has a hover tip (`tip`) saying what it does and changes, e.g. Validate: "Nobody is
+  moved."
 - Results show as toasts, worded by [rosterActionText.ts](../src/components/layout/rosterActionText.ts).
+  Each toast also says what to do next (Generate: "Saved as a draft. Fix the red errors, then
+  Publish"; Publish: comp-offs credited, and "Nothing is emailed: share it with Export CSV").
 
 ### 7.4 Overview page
 
@@ -669,10 +675,13 @@ A client component (it needs clicks).
 [OverviewContent.tsx](../src/components/overview/OverviewContent.tsx#L19-L46), a server component
 that reads the month, calls `getMonthOverview`, then shows:
 
+- [HowItWorks](../src/components/overview/HowItWorks.tsx): the 4 steps (set up, Generate, fix red
+  errors, Publish) in plain words, shown before any data loads;
 - [StatCards](../src/components/overview/StatCards.tsx): employees, brands, coverage %, errors and
   warnings;
-- [RosterStatusBanner](../src/components/overview/RosterStatusBanner.tsx): draft or published, and
-  what changed since the last check;
+- [RosterStatusBanner](../src/components/overview/RosterStatusBanner.tsx): draft or published, what
+  that means (draft = not final; published = official, nothing emailed), and what changed since the
+  last check;
 - [ConflictPanel](../src/components/roster/ConflictPanel.tsx): see 7.6;
 - or, with no roster yet, an [EmptyState](../src/components/layout/EmptyState.tsx) telling you to
   press Generate.
@@ -726,16 +735,18 @@ A neat trick that keeps the page fast:
 
 [ConflictPanel.tsx](../src/components/roster/ConflictPanel.tsx):
 
+- The card's description explains the colours: red errors = a client isn't covered or a hard rule
+  is broken; orange warnings = an employee's wish wasn't met, the roster is still valid.
 - Errors are always shown; warnings are folded inside a `<details>`
-  ([50-66](../src/components/roster/ConflictPanel.tsx#L50-L66)) with the note "preferences overridden
+  ([61-77](../src/components/roster/ConflictPanel.tsx#L61-L77)) with the note "preferences overridden
   to keep clients covered". That's the hard-vs-soft distinction (D7) made visible.
-- Conflicts are grouped by day ([79-81](../src/components/roster/ConflictPanel.tsx#L79-L81)).
+- Conflicts are grouped by day ([90-92](../src/components/roster/ConflictPanel.tsx#L90-L92)).
 - A gap with no candidates gets a red **Needs decision** badge
-  ([108-122](../src/components/roster/ConflictPanel.tsx#L108-L122)): "clearly flagged for the
+  ([119-133](../src/components/roster/ConflictPanel.tsx#L119-L133)): "clearly flagged for the
   manager" (D8).
 - A gap with candidates gets "Fix it: choose who covers", listing each person, the reason
   ("Floater in the same pod") and spare capacity
-  ([139-173](../src/components/roster/ConflictPanel.tsx#L139-L173)).
+  ([150-184](../src/components/roster/ConflictPanel.tsx#L150-L184)).
 - [AssignCoverButton.tsx](../src/components/roster/AssignCoverButton.tsx) calls `assignCoverAction`,
   then shows the impact. One click, but the manager chose who.
 - [SeverityBadge.tsx](../src/components/roster/SeverityBadge.tsx) always pairs the colour with an

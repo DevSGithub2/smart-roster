@@ -358,6 +358,20 @@ describe("validateRoster", () => {
     expect(worksRepublicDay(reconcileRoster(later, roster.entries))).toBe(false);
   });
 
+  it("shows a leave approved after generation as Leave, which is what the roster views display", () => {
+    // Priya was rostered to work on 20 Jan; then a leave for that day is approved. The saved cell
+    // still says WORK, but the reconciled roster (shown in the grid and the CSV) says LEAVE.
+    const roster = generateRoster(lumen(true));
+    const on20 = (entries: RosterEntry[]): RosterEntry | undefined =>
+      entries.find((e) => e.employeeId === "priya" && e.date === "2027-01-20");
+    expect(on20(roster.entries)?.status).toBe("WORK");
+    const later = lumen(true, { leaves: [leaveOn("priya", "2027-01-20")] });
+    expect(on20(reconcileRoster(later, roster.entries))).toMatchObject({
+      status: "LEAVE",
+      brandProcessIds: [],
+    });
+  });
+
   it("is deterministic", () => {
     const input = seedSchedulerInput();
     const roster = generateRoster(input);

@@ -1,6 +1,7 @@
 // [FRONTEND · client component (runs in the browser)]
-// What: The Generate · Validate · Publish buttons. Each calls a server action and shows the result
-//       in a toast; Publish asks for confirmation if errors are still open.
+// What: The Generate · Validate · Publish buttons. Each has a hover tip, calls a server action and
+//       shows the result in a toast that says what changed and what to do next; Publish asks for
+//       confirmation if errors are still open.
 // Why:  C1, R4, R6. 'Never silently publish an invalid roster' (CLAUDE.md §8 step 7) is enforced
 //       here and again on the server.
 
@@ -21,6 +22,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   generateRosterAction,
   publishRosterAction,
@@ -50,7 +52,8 @@ export function RosterActions(): React.ReactElement {
     });
   };
 
-  // Generate: call the server action, then show a toast with the coverage and conflict counts.
+  // Generate: call the server action, then show a toast with the coverage and conflict counts, and
+  // remind the manager that this is only a draft.
   const generate = (): void =>
     start("generate", async () => {
       const result = await generateRosterAction(month);
@@ -58,13 +61,17 @@ export function RosterActions(): React.ReactElement {
         toast.error(result.error);
         return;
       }
-      const { wasPublished } = result.data;
+      const { wasPublished, errors } = result.data;
+      const next =
+        errors > 0
+          ? "Saved as a draft. Fix the red errors on the Overview, then Publish."
+          : "Saved as a draft. No errors: press Publish to make it official.";
       toast.success(`Draft roster for ${formatMonth(month)} generated`, {
-        description: `${describeRun(result.data)}${wasPublished ? " · It is a draft again: publish when ready." : ""}`,
+        description: `${describeRun(result.data)}. ${next}${wasPublished ? " (It was published before; it is a draft again until you publish.)" : ""}`,
       });
     });
 
-  // Validate: re-check the saved roster and say what changed since the last check.
+  // Validate: re-check the saved roster and say what changed since the last check. Nobody is moved.
   const validate = (): void =>
     start("validate", async () => {
       const result = await validateRosterAction(month);
@@ -77,7 +84,9 @@ export function RosterActions(): React.ReactElement {
         newConflicts + resolvedConflicts === 0
           ? "No change since the last check"
           : `${newConflicts} new, ${resolvedConflicts} resolved since the last check`;
-      toast.info("Roster re-checked", { description: `${changes} · ${describeRun(result.data)}` });
+      toast.info("Roster re-checked", {
+        description: `${changes} · ${describeRun(result.data)}. Nobody was moved; only the conflict list was refreshed.`,
+      });
     });
 
   // Publish: first without confirmation. If the server answers "needs_confirmation", open the
@@ -94,37 +103,75 @@ export function RosterActions(): React.ReactElement {
         setErrorsToConfirm(outcome.errors);
         return;
       }
-      const credited = `${outcome.compOffs} holiday comp-off${outcome.compOffs === 1 ? "" : "s"} credited`;
+      // Say what Publish changed (the status, and comp-offs for holiday work) and how to share it,
+      // because nothing is sent to anyone.
+      const credited =
+        outcome.compOffs > 0
+          ? `${outcome.compOffs} ${outcome.compOffs === 1 ? "person earned a comp-off" : "people earned a comp-off"} for working a public holiday (see Leaves & comp-offs). `
+          : "";
+      const share = "Nothing is emailed: share it with Export CSV on the Roster page.";
       if (outcome.errors > 0) {
         toast.warning(`Published with ${issues(outcome.errors, "open error")}`, {
-          description: credited,
+          description: `It is the official roster, marked as having errors. ${credited}${share}`,
         });
       } else {
-        toast.success(`Roster for ${formatMonth(month)} published`, { description: credited });
+        toast.success(`Roster for ${formatMonth(month)} published`, {
+          description: `This is now the official roster. ${credited}${share}`,
+        });
       }
     });
 
-  // The three buttons as data, so the JSX below draws them all the same way.
-  const buttons: { action: Action; label: string; icon: LucideIcon; onClick: () => void }[] = [
-    { action: "generate", label: "Generate", icon: Sparkles, onClick: generate },
-    { action: "validate", label: "Validate", icon: CheckCircle2, onClick: validate },
-    { action: "publish", label: "Publish", icon: Send, onClick: () => publish(false) },
+  // The three buttons as data, so the JSX below draws them all the same way. `tip` is the hover
+  // text: what the button does and what it changes.
+  const buttons: {
+    action: Action;
+    label: string;
+    icon: LucideIcon;
+    tip: string;
+    onClick: () => void;
+  }[] = [
+    {
+      action: "generate",
+      label: "Generate",
+      icon: Sparkles,
+      tip: "Build the whole month's roster automatically and save it as a draft. Cells you edited by hand are kept.",
+      onClick: generate,
+    },
+    {
+      action: "validate",
+      label: "Validate",
+      icon: CheckCircle2,
+      tip: "Re-check the saved roster against the latest leaves and rules. Nobody is moved.",
+      onClick: validate,
+    },
+    {
+      action: "publish",
+      label: "Publish",
+      icon: Send,
+      tip: "Mark this roster as the official version. Nothing is emailed.",
+      onClick: () => publish(false),
+    },
   ];
 
   return (
     <div className="flex items-center gap-1 sm:gap-2">
-      {buttons.map(({ action, label, icon: Icon, onClick }) => (
-        <Button
-          key={action}
-          variant={action === "generate" ? "default" : "outline"}
-          size="sm"
-          onClick={onClick}
-          disabled={isPending}
-          aria-label={`${label} roster for ${formatMonth(month)}`}
-        >
-          {running === action ? <Loader2 className="animate-spin" /> : <Icon />}
-          <span className="hidden sm:inline">{label}</span>
-        </Button>
+      {/* Each button sits inside a Tooltip: hovering or focusing it shows the `tip` text. */}
+      {buttons.map(({ action, label, icon: Icon, tip, onClick }) => (
+        <Tooltip key={action}>
+          <TooltipTrigger asChild>
+            <Button
+              variant={action === "generate" ? "default" : "outline"}
+              size="sm"
+              onClick={onClick}
+              disabled={isPending}
+              aria-label={`${label} roster for ${formatMonth(month)}`}
+            >
+              {running === action ? <Loader2 className="animate-spin" /> : <Icon />}
+              <span className="hidden sm:inline">{label}</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent className="max-w-64">{tip}</TooltipContent>
+        </Tooltip>
       ))}
 
       {/* The confirmation dialog. It is open while errorsToConfirm holds a number. */}
