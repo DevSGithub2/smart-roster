@@ -1,6 +1,6 @@
 // [BACKEND · Supabase database access]
 // What: Reads and writes the activity_log table: add an entry, list the newest, count unread,
-//       mark all read, and look up names for the entry text.
+//       mark one or all read, and look up names for the entry text.
 // Why:  Every Supabase query lives in src/server/db (CLAUDE.md §5); the notification bell and the
 //       activity service only call these functions.
 
@@ -43,12 +43,16 @@ export async function listActivity(
   return { entries: list.data, unread: unread.count ?? 0 };
 }
 
-/** Mark all read (when the bell is opened): stamp every unread entry with the current time. */
-export async function markAllActivityRead(): Promise<void> {
-  const { error } = await db()
+/**
+ * Mark one entry read (by id), or every entry (null): stamp it with the current time. Entries
+ * already read keep their first read time.
+ */
+export async function markActivityRead(id: string | null): Promise<void> {
+  const unread = db()
     .from("activity_log")
     .update({ read_at: new Date().toISOString() })
     .is("read_at", null);
+  const { error } = await (id === null ? unread : unread.eq("id", id));
   if (error) throw new Error(`Could not mark activity read: ${error.message}`);
 }
 

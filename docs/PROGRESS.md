@@ -689,3 +689,24 @@ Dev asked for a dropdown on every Manage page and chose "filter above each table
   filter on all 7 pages (e.g. Employees by Pod Beta 32 → 8 rows, Assignments by Copper Cookware
   67 → 4), Clear restores every row, no browser or server errors, no sideways scroll at 360 / 390
   / 768 px. 119/119 tests, typecheck, lint, format, build.
+
+## Mark read in the notification bell (2026-12-18) ✅
+
+Dev asked for a mark-read feature and chose "per item + Mark all read".
+
+- Opening the list no longer marks anything read. Each unread entry has a dot (left) and a **✓**
+  button (right) that marks just that one read; opening an entry (its month) marks it read too;
+  **Mark all read** in the header clears them all. The ✓ and Mark all read keep the list open.
+- The change shows at once (`useOptimistic` with `markReadLocally` in `lib/activity.ts`, 3 new
+  unit tests) while the server saves it; if saving fails it snaps back with an error toast.
+- One server action `markNotificationsReadAction(id | null)` (Zod: a uuid or null) →
+  `markNotificationsRead` → `markActivityRead` (one entry by id, or all unread).
+- Keyboard and screen readers: the ✓ and Mark all read are menu items (arrow keys reach them),
+  labelled "Mark as read: <title>"; unread titles are read out with "New:".
+- Browser test (`e2e/manager-flow.spec.ts` C1) now opens the bell, checks the ✓ is there, and
+  marks all read.
+- Checked on a local build against the live database (only read flags and 4 "Roster re-checked"
+  entries from Validate): open keeps 3 unread → ✓ makes it 2 at once and after reload → opening an
+  entry goes to January and makes it 1 → keyboard's first stop is Mark all read → Mark all read
+  makes it 0 at once and after reload; phone 390 px fits; no browser or server errors.
+  122/122 tests, typecheck, lint, format, build.

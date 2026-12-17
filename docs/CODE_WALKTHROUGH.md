@@ -693,10 +693,17 @@ A client component (it needs clicks).
 - `NotificationBell` is a **server** component in the header. It calls `connection()` so it is
   read at request time (it reads no URL, so Next.js would otherwise try to build it ahead of
   time), loads the list, and passes it to `NotificationMenu`.
-- `NotificationMenu` is a **client** component: the bell with a red unread badge, and a dropdown
-  listing each entry (icon by kind, colour by tone, time in India time). An entry with a month
-  links to that month's Overview. **Opening the list** calls `markNotificationsReadAction` (like
-  most apps); the entries that were new keep their dot until the list is closed (`newIds`).
+- `NotificationMenu` is a **client** component: the bell with a purple unread badge, and a
+  dropdown listing each entry (icon by kind, colour by tone, time in India time). An entry with a
+  month links to that month's Overview.
+- **Marking read** is the manager's choice; opening the list alone changes nothing. Each unread
+  entry has a dot and a **✓** button (marks that one read); opening an entry marks it read too;
+  **Mark all read** in the header clears them all. Each calls `markNotificationsReadAction(id)`
+  ([features/activity/actions.ts](../src/features/activity/actions.ts)), with `null` meaning
+  "all"; Zod checks the id first. The change shows at once through React's `useOptimistic`
+  (`markReadLocally` in [lib/activity.ts](../src/lib/activity.ts), unit-tested) while the server
+  saves it, and snaps back with an error message if saving fails. The ✓ and Mark all read are
+  menu items, so the arrow keys reach them, and they keep the list open.
 - Every action already calls `revalidatePath`, so after Generate, an edit or a new leave the bell
   refreshes by itself. On phones the header is full, so the dark-mode button moves into the
   slide-out menu.

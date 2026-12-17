@@ -1,9 +1,10 @@
 // [TEST · unit (Vitest)]
-// What: Checks the wording, tone and month of every kind of notification.
+// What: Checks the wording, tone and month of every kind of notification, and the badge count
+//       after marking one or all read.
 // Why:  The bell is how the manager learns what changed; its text must be right and consistent.
 
 import { describe, expect, it } from "vitest";
-import { describeActivity } from "./activity";
+import { describeActivity, markReadLocally } from "./activity";
 
 // A run summary like the engine's, with the counts each test cares about.
 const summary = (errors: number, warnings = 19) => ({
@@ -116,5 +117,39 @@ describe("describeActivity", () => {
       }),
     ).toMatchObject({ title: "Public holiday removed", month: null });
     expect(describeActivity({ kind: "reset", month: "2027-01" }).title).toBe("Demo data reset");
+  });
+});
+
+describe("markReadLocally", () => {
+  // 3 shown, 2 of them unread; the badge counts 5 unread (some are older than the list).
+  const view = {
+    items: [
+      { id: "a", read: false },
+      { id: "b", read: true },
+      { id: "c", read: false },
+    ],
+    unread: 5,
+  };
+
+  it("marks one entry read and lowers the badge by one", () => {
+    expect(markReadLocally(view, "a")).toEqual({
+      items: [
+        { id: "a", read: true },
+        { id: "b", read: true },
+        { id: "c", read: false },
+      ],
+      unread: 4,
+    });
+  });
+
+  it("leaves the badge alone for an entry that was already read, or unknown", () => {
+    expect(markReadLocally(view, "b").unread).toBe(5);
+    expect(markReadLocally(view, "zzz").unread).toBe(5);
+  });
+
+  it("marks everything read with null, and the badge goes to 0", () => {
+    const all = markReadLocally(view, null);
+    expect(all.unread).toBe(0);
+    expect(all.items.every((i) => i.read)).toBe(true);
   });
 });

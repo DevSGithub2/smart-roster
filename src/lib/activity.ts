@@ -1,6 +1,7 @@
 // [SHARED HELPER]
 // What: Turns something the manager did (generate, publish, an edit, a leave added…) into the
-//       text of a notification: title, detail, tone and month.
+//       text of a notification: title, detail, tone and month. Also how the bell looks right
+//       after a "mark read", before the server confirms it.
 // Why:  One place for the wording, as a pure function, so it is easy to test and every
 //       notification reads the same way. The server saves the result in activity_log.
 
@@ -145,4 +146,23 @@ export function describeActivity(event: ActivityEvent): ActivityText {
         month: event.month,
       };
   }
+}
+
+/** What the bell shows: the newest notifications and the total unread count for its badge. */
+export type BellView<T extends { id: string; read: boolean }> = { items: T[]; unread: number };
+
+/**
+ * The bell right after the manager marks one notification read (its id) or all of them (null),
+ * shown at once while the server saves it. The count only drops for an entry that was unread.
+ */
+export function markReadLocally<T extends { id: string; read: boolean }>(
+  view: BellView<T>,
+  id: string | null,
+): BellView<T> {
+  if (id === null) return { items: view.items.map((i) => ({ ...i, read: true })), unread: 0 };
+  const wasUnread = view.items.some((i) => i.id === id && !i.read);
+  return {
+    items: view.items.map((i) => (i.id === id ? { ...i, read: true } : i)),
+    unread: wasUnread ? Math.max(0, view.unread - 1) : view.unread,
+  };
 }

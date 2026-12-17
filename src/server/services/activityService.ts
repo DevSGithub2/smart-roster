@@ -20,7 +20,7 @@ import {
   employeeName,
   insertActivity,
   listActivity,
-  markAllActivityRead,
+  markActivityRead,
 } from "@/server/db/activity";
 
 type Impact = { newConflicts: number; resolvedConflicts: number };
@@ -163,7 +163,7 @@ export async function getNotifications(
   };
 }
 
-/** Opening the bell's list marks everything read. */
-export async function markAllNotificationsRead(): Promise<void> {
-  await markAllActivityRead();
+/** Mark one notification read (its ✓, or opening it), or all of them (null: "Mark all read"). */
+export async function markNotificationsRead(id: string | null): Promise<void> {
+  await markActivityRead(id);
 }

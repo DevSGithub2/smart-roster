@@ -1,17 +1,26 @@
 // [BRIDGE · server actions (browser -> server)]
-// What: Marks every notification read; the bell calls it when its list is opened.
-// Why:  The only way the browser changes the activity log. It takes no input, so there is nothing
-//       for Zod to check; failures become a friendly message.
+// What: Marks one notification read (its ✓ button, or opening it), or all of them ("Mark all
+//       read").
+// Why:  The only way the browser changes the activity log. The id comes from the browser, so Zod
+//       checks it first; failures become a friendly message.
 
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { markAllNotificationsRead } from "@/server/services/activityService";
+import { z } from "zod";
+import { markNotificationsRead } from "@/server/services/activityService";
 
-/** Mark every notification read, then refresh the pages so the bell's badge clears. */
-export async function markNotificationsReadAction(): Promise<{ ok: boolean; error?: string }> {
+// A notification id, or null for "all". Anything else is refused before touching the database.
+const targetSchema = z.uuid().nullable();
+
+/** Mark one notification (id) or all (null) read, then refresh the pages so the badge updates. */
+export async function markNotificationsReadAction(
+  id: string | null,
+): Promise<{ ok: boolean; error?: string }> {
+  const parsed = targetSchema.safeParse(id);
+  if (!parsed.success) return { ok: false, error: "That notification could not be found." };
   try {
-    await markAllNotificationsRead();
+    await markNotificationsRead(parsed.data);
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (error) {

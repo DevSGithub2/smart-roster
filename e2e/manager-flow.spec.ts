@@ -22,8 +22,16 @@ test("C1/R6: Generate builds the draft and Validate re-checks it", async ({ page
   );
   await page.getByRole("button", { name: `Validate roster for ${DEMO.monthName}` }).click();
   await expect(toast(page, "Roster re-checked")).toContainText("No change since the last check");
-  // Both actions are recorded in the notification history (the bell's unread badge).
-  await expect(page.getByRole("button", { name: /^Notifications, \d+ unread$/ })).toBeVisible();
+  // Both actions are recorded in the notification history (the bell's unread badge). Opening the
+  // list leaves them unread; "Mark all read" clears the badge.
+  const bell = page.getByRole("button", { name: /^Notifications, \d+ unread$/ });
+  await bell.click();
+  await expect(
+    page.getByRole("menuitem", { name: /^Mark as read: Roster re-checked/ }).first(),
+  ).toBeVisible();
+  await page.getByRole("menuitem", { name: "Mark all read" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Notifications", exact: true })).toBeVisible();
 });
 
 test("F1: assigning a suggested backup closes a single-resource brand's gap", async ({ page }) => {
