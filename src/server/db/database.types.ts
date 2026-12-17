@@ -183,6 +183,7 @@ export type Database = {
           id: string;
           leave_id: string | null;
           reason: string | null;
+          roster_id: string | null;
           used_on: string | null;
         };
         ComputedFields: never;
@@ -193,6 +194,7 @@ export type Database = {
           id?: string;
           leave_id?: string | null;
           reason?: string | null;
+          roster_id?: string | null;
           used_on?: string | null;
         };
         Update: {
@@ -202,6 +204,7 @@ export type Database = {
           id?: string;
           leave_id?: string | null;
           reason?: string | null;
+          roster_id?: string | null;
           used_on?: string | null;
         };
         Relationships: [
@@ -217,6 +220,13 @@ export type Database = {
             columns: ["leave_id"];
             isOneToOne: false;
             referencedRelation: "leaves";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "comp_offs_roster_id_fkey";
+            columns: ["roster_id"];
+            isOneToOne: false;
+            referencedRelation: "rosters";
             referencedColumns: ["id"];
           },
         ];
@@ -565,7 +575,19 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      publish_roster: {
+        Args: { p_comp_offs: Json; p_conflicts: Json; p_roster_id: string; p_with_errors: boolean };
+        Returns: undefined;
+      };
+      replace_roster_conflicts: {
+        Args: { p_conflicts: Json; p_roster_id: string };
+        Returns: undefined;
+      };
       reset_demo_data: { Args: { payload: Json }; Returns: undefined };
+      save_roster_draft: {
+        Args: { p_conflicts: Json; p_entries: Json; p_month: string };
+        Returns: string;
+      };
     };
     Enums: {
       assignment_kind: "primary" | "backup";

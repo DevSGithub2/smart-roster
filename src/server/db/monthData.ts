@@ -1,0 +1,93 @@
+import "server-only";
+import type { MonthKey } from "@/lib/month";
+import { monthDays } from "@/lib/scheduler/dates";
+import type { SchedulerInput } from "@/lib/scheduler/types";
+import { db } from "./client";
+import { fetchAll } from "./fetchAll";
+import { toSchedulerInput } from "./toSchedulerInput";
+
+/**
+ * Everything the engine needs for one month, in 9 parallel queries (never one query per day or
+ * per employee: CLAUDE.md §11). Date-based tables are limited to the month.
+ */
+export async function loadSchedulerInput(month: MonthKey): Promise<SchedulerInput> {
+  const days = monthDays(month);
+  const first = days[0];
+  const last = days[days.length - 1];
+  const client = db();
+
+  const [
+    employees,
+    brands,
+    processes,
+    brandProcesses,
+    assignments,
+    holidays,
+    coverageOverrides,
+    leaves,
+    availability,
+  ] = await Promise.all([
+    fetchAll("employees", (from, to) =>
+      client.from("employees").select("*").order("id").range(from, to),
+    ),
+    fetchAll("brands", (from, to) => client.from("brands").select("*").order("id").range(from, to)),
+    fetchAll("processes", (from, to) =>
+      client.from("processes").select("*").order("id").range(from, to),
+    ),
+    fetchAll("brand processes", (from, to) =>
+      client.from("brand_processes").select("*").order("id").range(from, to),
+    ),
+    fetchAll("assignments", (from, to) =>
+      client.from("assignments").select("*").order("id").range(from, to),
+    ),
+    fetchAll("holidays", (from, to) =>
+      client
+        .from("holidays")
+        .select("*")
+        .gte("date", first)
+        .lte("date", last)
+        .order("date")
+        .range(from, to),
+    ),
+    fetchAll("coverage overrides", (from, to) =>
+      client
+        .from("coverage_overrides")
+        .select("*")
+        .gte("date", first)
+        .lte("date", last)
+        .order("id")
+        .range(from, to),
+    ),
+    // Any leave that overlaps the month (it may start before or end after it).
+    fetchAll("leaves", (from, to) =>
+      client
+        .from("leaves")
+        .select("*")
+        .lte("start_date", last)
+        .gte("end_date", first)
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAll("availability", (from, to) =>
+      client
+        .from("availability")
+        .select("*")
+        .gte("date", first)
+        .lte("date", last)
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
+
+  return toSchedulerInput(month, {
+    employees,
+    brands,
+    processes,
+    brandProcesses,
+    assignments,
+    holidays,
+    coverageOverrides,
+    leaves,
+    availability,
+  });
+}

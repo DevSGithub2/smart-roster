@@ -9,6 +9,7 @@
 // The generator never judges its own output: the same validateRoster() that checks manual edits
 // checks the generated roster, so gaps and broken rules are always reported the same way.
 
+import { earnedCompOffs } from "./compOffs";
 import { buildContext } from "./context";
 import { monthDays } from "./dates";
 import { validateRoster } from "./validate";
@@ -61,9 +62,9 @@ export function generateRoster(
     }
   }
 
-  const compOffsEarned = entries
-    .filter((e) => e.status === "WORK" && e.brandProcessIds.length > 0 && ctx.holidays.has(e.date))
-    .map((e) => ({ employeeId: e.employeeId, date: e.date }));
-
-  return { entries, compOffsEarned, ...validateRoster(input, entries) };
+  return {
+    entries,
+    compOffsEarned: earnedCompOffs(entries, input.holidays),
+    ...validateRoster(input, entries),
+  };
 }

@@ -1,0 +1,124 @@
+import "server-only";
+import type { MonthKey } from "@/lib/month";
+import type { ConflictIdentity } from "@/lib/scheduler/summary";
+import type { Conflict, CoverCandidate, EarnedCompOff, RosterEntry } from "@/lib/scheduler/types";
+import { db } from "./client";
+import type { Json, Tables } from "./database.types";
+import { fetchAll } from "./fetchAll";
+
+export type RosterRow = Tables<"rosters">;
+
+/** "2027-01" -> "2027-01-01": rosters are keyed by the first day of their month. */
+const monthStart = (month: MonthKey): string => `${month}-01`;
+
+export async function getRoster(month: MonthKey): Promise<RosterRow | null> {
+  const { data, error } = await db()
+    .from("rosters")
+    .select("*")
+    .eq("month", monthStart(month))
+    .maybeSingle();
+  if (error) throw new Error(`Could not load the roster for ${month}: ${error.message}`);
+  return data;
+}
+
+export async function getRosterEntries(rosterId: string): Promise<RosterEntry[]> {
+  const rows = await fetchAll("roster entries", (from, to) =>
+    db()
+      .from("roster_entries")
+      .select("employee_id, date, status, brand_process_ids, is_manual_override")
+      .eq("roster_id", rosterId)
+      .order("employee_id")
+      .order("date")
+      .range(from, to),
+  );
+  return rows.map((r) => ({
+    employeeId: r.employee_id,
+    date: r.date,
+    status: r.status,
+    brandProcessIds: r.brand_process_ids,
+    isManualOverride: r.is_manual_override,
+  }));
+}
+
+/** The last saved check's conflicts, to tell which are new or resolved after a change. */
+export async function getStoredConflictKeys(rosterId: string): Promise<ConflictIdentity[]> {
+  const rows = await fetchAll("conflicts", (from, to) =>
+    db()
+      .from("conflicts")
+      .select("type, date, brand_process_id, employee_id")
+      .eq("roster_id", rosterId)
+      .order("id")
+      .range(from, to),
+  );
+  return rows.map((r) => ({
+    type: r.type,
+    date: r.date,
+    brandProcessId: r.brand_process_id,
+    employeeId: r.employee_id,
+  }));
+}
+
+// -------------------------------------------------------------------------------------------------
+// Writes: each goes through one SQL function, so it is a single transaction.
+// -------------------------------------------------------------------------------------------------
+
+const entriesJson = (entries: RosterEntry[]): Json =>
+  entries.map((e) => ({
+    employee_id: e.employeeId,
+    date: e.date,
+    status: e.status,
+    brand_process_ids: e.brandProcessIds,
+    is_manual_override: e.isManualOverride,
+  }));
+
+const conflictsJson = (conflicts: Conflict[]): Json =>
+  conflicts.map((c) => ({
+    date: c.date,
+    brand_process_id: c.brandProcessId,
+    employee_id: c.employeeId,
+    type: c.type,
+    severity: c.severity,
+    message: c.message,
+    suggestion: { candidates: c.candidates satisfies CoverCandidate[] },
+  }));
+
+export async function saveDraftRoster(
+  month: MonthKey,
+  entries: RosterEntry[],
+  conflicts: Conflict[],
+): Promise<string> {
+  const { data, error } = await db().rpc("save_roster_draft", {
+    p_month: monthStart(month),
+    p_entries: entriesJson(entries),
+    p_conflicts: conflictsJson(conflicts),
+  });
+  if (error) throw new Error(`Could not save the roster for ${month}: ${error.message}`);
+  return data;
+}
+
+export async function replaceConflicts(rosterId: string, conflicts: Conflict[]): Promise<void> {
+  const { error } = await db().rpc("replace_roster_conflicts", {
+    p_roster_id: rosterId,
+    p_conflicts: conflictsJson(conflicts),
+  });
+  if (error) throw new Error(`Could not save conflicts: ${error.message}`);
+}
+
+export async function publishRoster(
+  rosterId: string,
+  conflicts: Conflict[],
+  withErrors: boolean,
+  compOffs: EarnedCompOff[],
+): Promise<void> {
+  const { error } = await db().rpc("publish_roster", {
+    p_roster_id: rosterId,
+    p_conflicts: conflictsJson(conflicts),
+    p_with_errors: withErrors,
+    p_comp_offs: compOffs.map((c) => ({
+      employee_id: c.employeeId,
+      earned_on: c.date,
+      reason: "Worked a public holiday (credited when the roster was published)",
+    })),
+  });
+  if (error) throw new Error(`Could not publish the roster: ${error.message}`);
+}
