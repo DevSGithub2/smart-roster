@@ -27,7 +27,7 @@ export function RosterGrid({
   return (
     <GridEditor options={editOptions}>
       <div className="bg-card relative max-h-[72vh] overflow-auto rounded-xl border">
-        <table className="border-separate border-spacing-0 text-xs">
+        <table className="w-full border-separate border-spacing-0 text-xs">
           {/* A hidden caption that explains the cell codes to screen-reader users. */}
           <caption className="sr-only">
             {view.title} roster. Rows are employees, columns are days. Cell codes: a number is how

@@ -636,3 +636,17 @@ covers kept) → Validate. The logic was right; three things on screen were not:
   errors. Press Publish…" (or "Fix the N red errors" when there are some).
 - Tested on a local build against the live database: 1 unread → open (dot shown, "1 new") →
   close (badge gone) → reopen (no dots) → reload (still read). No server errors. 113/113 tests.
+
+## Margins and the colour key (2026-12-18) ✅
+
+Dev's feedback from screenshots: uneven margins, and the key to the symbols should be above the
+grid.
+
+- Pages are full width with the header's side padding (`PageShell`: no `max-w-7xl`), so the page
+  edges line up with the month picker and the buttons, and all 31 days fit on a laptop screen.
+- The header is solid (no see-through blur), so scrolled text no longer shows behind it.
+- The Legend is a "Key" bar right above the grid, in two aligned rows: Cells (statuses, error and
+  note rings) and Coverage rows (covered, short, uncovered). The grid table fills its card.
+- Checked on a local build: screenshots of Roster, Overview, Employees and a scrolled header at
+  1640 px and the phone roster at 390 px; no sideways scroll at 360 / 390 / 768 / 1024 / 1440 /
+  1920 px on 4 pages. 113/113 tests, typecheck, lint, format, build.

@@ -11,11 +11,11 @@ import { NotificationBell, NotificationBellFallback } from "./NotificationBell";
 import { RosterActions, RosterActionsFallback } from "./RosterActions";
 import { ThemeToggle } from "./ThemeToggle";
 
-// Server component. `sticky top-0` keeps the bar on screen while scrolling, and backdrop-blur
-// softens the content passing under it.
+// Server component. `sticky top-0` keeps the bar on screen while scrolling. Its background is
+// solid, so the page scrolling under it never shows through.
 export function Header(): React.ReactElement {
   return (
-    <header className="bg-background/80 sticky top-0 z-20 flex h-14 items-center gap-1 border-b px-2 backdrop-blur sm:gap-2 sm:px-4 lg:px-6">
+    <header className="bg-background sticky top-0 z-20 flex h-14 items-center gap-1 border-b px-2 sm:gap-2 sm:px-4 lg:px-6">
       {/* Menu button, shown only on phones and small tablets. */}
       <MobileNav />
       {/* The month picker reads the URL, which is only known when a request arrives, so it waits

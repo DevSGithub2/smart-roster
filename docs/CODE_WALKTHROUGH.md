@@ -729,7 +729,7 @@ All five views share one path:
    loading.
 3. [RosterViewContent.tsx](../src/components/roster/RosterViewContent.tsx#L26-L81): loads the month
    (`loadRosterMonth`), shows an empty state if there's no roster, otherwise builds the view and
-   draws the grid, legend and CSV button.
+   draws the CSV button, the colour key (Legend, right above the grid) and the grid.
 4. **Building the view** (pure functions, unit-tested):
    - [scope.ts `resolveScope`](../src/lib/roster/scope.ts#L23-L120) decides **who and what** the
      view shows. Company: everyone, grouped by pod. Pod: its team and its brands. Brand: its

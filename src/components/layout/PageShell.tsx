@@ -19,7 +19,9 @@ export function PageShell({
   children,
 }: PageShellProps): React.ReactElement {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 lg:p-6">
+    // Full width with the header's side padding (px-4, lg:px-6), so the page's left and right
+    // edges line up with the month picker and the buttons above, and the roster grid gets room.
+    <div className="flex w-full flex-col gap-6 px-4 py-5 lg:px-6 lg:py-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>

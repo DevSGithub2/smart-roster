@@ -71,11 +71,11 @@ export async function RosterViewContent({
           </Button>
         </div>
       </div>
-      {/* Only the employee view has a summary card. Then the grid (clickable through GridEditor)
-          and the legend. */}
+      {/* Only the employee view has a summary card. Then the key to the colours, right above the
+          grid it explains, and the grid (clickable through GridEditor). */}
       {view.employeeSummary && <EmployeeSummaryCard summary={view.employeeSummary} />}
-      <RosterGrid view={view} editOptions={editOptions(loaded.data)} />
       <Legend />
+      <RosterGrid view={view} editOptions={editOptions(loaded.data)} />
     </>
   );
 }
