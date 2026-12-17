@@ -477,3 +477,12 @@ still a suggestion (the page may be out of date).
 
 **Next step:** nothing left to build. Dev's items are listed under Step 13 (video, LinkedIn link,
 email, rehearsal).
+
+## File header comments (2026-12-17) ✅
+
+- Every source file starts with `[LAYER]`, `What:` and `Why:` lines, to help Dev walk through
+  the code in the demo video and interview. Files that already explained themselves (engine, SQL
+  migrations) got only the layer tag. Comments only: typecheck, lint, format, 104/104 tests and
+  the production build all pass.
+- `docs/CODE_MAP.md`: key to the layer tags, the Generate click end to end, the engine in reading
+  order, and the JSON/config files that cannot hold comments.
