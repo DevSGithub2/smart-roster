@@ -1,0 +1,49 @@
+import "server-only";
+import { APP_TIME_ZONE } from "@/lib/config";
+import type { MonthKey } from "@/lib/month";
+import type { RosterMonthData } from "@/lib/roster/types";
+import { isInMonth } from "@/lib/scheduler/dates";
+import { validateRoster } from "@/lib/scheduler/validate";
+import { getPods, getProcesses } from "@/server/db/directory";
+import { loadSchedulerInput } from "@/server/db/monthData";
+import { getRoster, getRosterEntries } from "@/server/db/rosters";
+
+/** Today in the operations team's time zone, "YYYY-MM-DD". */
+function todayIso(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: APP_TIME_ZONE }).format(new Date());
+}
+
+export type RosterMonth =
+  | { exists: true; data: RosterMonthData }
+  | { exists: false; data: Pick<RosterMonthData, "month" | "input" | "pods" | "processes"> };
+
+/**
+ * One batched load for every roster view (CLAUDE.md §11). Like the Overview, coverage and conflicts
+ * are re-checked live, so the grid always reflects today's leaves and rules (W6).
+ */
+export async function loadRosterMonth(month: MonthKey): Promise<RosterMonth> {
+  const [input, pods, processes, roster] = await Promise.all([
+    loadSchedulerInput(month),
+    getPods(),
+    getProcesses(),
+    getRoster(month),
+  ]);
+  if (!roster) return { exists: false, data: { month, input, pods, processes } };
+
+  const entries = await getRosterEntries(roster.id);
+  const { coverage, conflicts } = validateRoster(input, entries);
+  const today = todayIso();
+  return {
+    exists: true,
+    data: {
+      month,
+      input,
+      pods,
+      processes,
+      entries,
+      coverage,
+      conflicts,
+      today: isInMonth(today, month) ? today : null,
+    },
+  };
+}

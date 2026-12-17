@@ -4,10 +4,6 @@ import { PageShell } from "./PageShell";
 
 // What each not-yet-built page will do, and the build step (CLAUDE.md §14) that delivers it.
 const PLANNED: Record<string, { description: string; step: number }> = {
-  "/roster": {
-    description: "Company, pod, brand, process and employee views of the monthly roster.",
-    step: 8,
-  },
   "/employees": {
     description: "Employees, their pod, role, weekly-off pattern and daily capacity.",
     step: 9,

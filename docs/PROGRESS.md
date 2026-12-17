@@ -297,3 +297,28 @@ Anyone can Generate / Publish on the public demo (P1, no login); `npm run db:see
 **Next step:** **Step 8: Roster views**. Shared `RosterGrid` (sticky employee column + date header,
 status colours with labels, coverage row per brand-process ✓/⚠/✕) for company, pod, brand, process and
 employee views.
+
+## Step 8: Roster views (2026-12-17) ✅
+
+**Built**
+
+- Routes: `/roster` (company), `/roster/pods/[id]`, `/roster/brands/[id]`, `/roster/processes/[code]`,
+  `/roster/employees/[id]`, all keeping `?month=`. A view picker switches between them.
+- `src/lib/roster/`: pure `buildRosterView(data, scope)` (+ `scope.ts`, `links.ts`, `types.ts`), tested
+  on the real demo month. One batched load (`rosterViewService.loadRosterMonth`) feeds every view, with
+  the same live re-check as the Overview.
+- `RosterGrid` (server-rendered table): sticky employee column and date header, Sundays/holidays
+  shaded, today highlighted, status colours always with a text code, red/orange ring on cells with a
+  conflict, dotted underline on hand-edited cells, a "Working" count per day, and a coverage row per
+  brand-process (✓ / ⚠ / ✕ / · closed) with tooltips naming who covers it.
+- Brand view says "Single-resource brand" or "Multi-employee brand (n)" and splits primary vs backup
+  people. Employee view adds day counts by status and the assignment list (E5).
+- Legend, loading skeleton, empty state (no roster yet) and 404 for unknown ids.
+
+**Verified:** all five views against the live DB (company 32 people / 36 coverage rows; Pod Alpha lead
+Meera; Kora multi-employee (3); Lumen single-resource; Inkwell gaps ✕). Company page is 79 KB gzipped.
+Tests 89/89 (8 new). typecheck ✓ lint ✓ build ✓.
+
+**Checklist IDs:** R5, E1, E2, E3, E4, E5, E6, C3.
+
+**Next step:** Step 9: management (CRUD) pages.

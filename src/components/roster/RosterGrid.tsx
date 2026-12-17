@@ -1,0 +1,171 @@
+import Link from "next/link";
+import type { GridDay, RosterView } from "@/lib/roster/types";
+import { cn } from "@/lib/utils";
+import { CELL_CLASS, COVERAGE_STYLE } from "./statusStyles";
+
+/**
+ * The month as a table: one row per employee, one column per day, then a coverage row per
+ * brand-process (✓ met · ⚠ short · ✕ uncovered). Sticky names and dates keep it readable when
+ * scrolled (CLAUDE.md §12). Server-rendered: tooltips are native titles, so no JS per cell.
+ */
+export function RosterGrid({ view }: { view: RosterView }): React.ReactElement {
+  const columns = view.days.length + 1;
+  return (
+    <div className="bg-card max-h-[72vh] overflow-auto rounded-xl border">
+      <table className="border-separate border-spacing-0 text-xs">
+        <caption className="sr-only">
+          {view.title} roster. Rows are employees, columns are days. Cell codes: a number is how
+          many brand-processes the person covers, Off is a weekly off, L leave, CO comp-off, H
+          public holiday, NA unavailable. Coverage rows: ✓ covered, ⚠ short, ✕ uncovered, · not an
+          operating day.
+        </caption>
+        <thead className="bg-card sticky top-0 z-20">
+          <tr>
+            <th scope="col" className="bg-card sticky left-0 z-30 min-w-48 border-b px-3 text-left">
+              Employee
+            </th>
+            {view.days.map((d) => (
+              <th
+                key={d.date}
+                scope="col"
+                title={d.holiday ?? undefined}
+                className={cn("min-w-9 border-b px-0 py-1.5 text-center font-normal", dayShade(d))}
+              >
+                <span className="text-muted-foreground block text-[10px]">{d.weekday}</span>
+                <span className={cn("block font-semibold", d.isToday && "text-primary")}>
+                  {d.dayOfMonth}
+                </span>
+                {d.holiday && <span className="sr-only">, holiday: {d.holiday}</span>}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {view.groups.map((group) => (
+            <GroupRows key={group.id} group={group} days={view.days} columns={columns} />
+          ))}
+          <tr>
+            <th
+              scope="row"
+              className="bg-card sticky left-0 border-t px-3 py-1.5 text-left font-medium"
+            >
+              Working
+            </th>
+            {view.workingPerDay.map((n, i) => (
+              <td
+                key={view.days[i].date}
+                className={cn("border-t text-center tabular-nums", dayShade(view.days[i]))}
+              >
+                {n}
+              </td>
+            ))}
+          </tr>
+          {view.coverage.length > 0 && (
+            <SectionRow columns={columns} title="Coverage by brand-process" />
+          )}
+          {view.coverage.map((row) => (
+            <tr key={row.id}>
+              <th scope="row" className="bg-card sticky left-0 px-3 py-1 text-left font-normal">
+                <Link href={row.href} className="hover:underline">
+                  {row.label}
+                </Link>
+              </th>
+              {row.cells.map((cell, i) => {
+                const style = COVERAGE_STYLE[cell.state];
+                return (
+                  <td key={view.days[i].date} className={cn("p-0.5", dayShade(view.days[i]))}>
+                    <span title={cell.title} className={cn("coverage-cell", style.className)}>
+                      {style.symbol}
+                    </span>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function GroupRows({
+  group,
+  days,
+  columns,
+}: {
+  group: RosterView["groups"][number];
+  days: GridDay[];
+  columns: number;
+}): React.ReactElement {
+  return (
+    <>
+      <SectionRow columns={columns} title={group.title} href={group.href} />
+      {group.rows.map((row) => (
+        <tr key={row.id}>
+          <th scope="row" className="bg-card sticky left-0 z-10 px-3 py-0.5 text-left font-normal">
+            <Link href={row.href} className="font-medium hover:underline">
+              {row.name}
+            </Link>
+            {row.detail && (
+              <span className="text-muted-foreground ml-1.5 capitalize">{row.detail}</span>
+            )}
+          </th>
+          {row.cells.map((cell, i) => (
+            <td key={days[i].date} className={cn("p-0.5", dayShade(days[i]))}>
+              <span
+                title={cell.title}
+                className={cn(
+                  "roster-cell",
+                  CELL_CLASS[cell.status],
+                  cell.flag === "error" && "ring-2 ring-red-500 ring-inset",
+                  cell.flag === "warning" && "ring-1 ring-orange-400 ring-inset",
+                  cell.manual && "underline decoration-dotted underline-offset-2",
+                )}
+              >
+                {cell.label}
+              </span>
+            </td>
+          ))}
+        </tr>
+      ))}
+    </>
+  );
+}
+
+function SectionRow({
+  columns,
+  title,
+  href,
+}: {
+  columns: number;
+  title: string;
+  href?: string | null;
+}): React.ReactElement {
+  return (
+    <tr>
+      <th
+        scope="colgroup"
+        colSpan={columns}
+        className="bg-muted/60 text-muted-foreground border-y px-3 py-1 text-left text-[11px] font-semibold tracking-wide uppercase"
+      >
+        <span className="sticky left-3">
+          {href ? (
+            <Link href={href} className="hover:underline">
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
+        </span>
+      </th>
+    </tr>
+  );
+}
+
+/** Sundays and public holidays are shaded; today is tinted with the accent colour. */
+function dayShade(day: GridDay): string | undefined {
+  if (day.isToday) return "bg-primary/10";
+  if (day.holiday) return "bg-blue-500/5";
+  if (day.isSunday) return "bg-muted/50";
+  return undefined;
+}

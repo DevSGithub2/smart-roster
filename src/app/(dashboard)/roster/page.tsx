@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/components/layout/PlaceholderPage";
+import { RosterPage } from "@/components/roster/RosterPage";
 
 export const metadata: Metadata = { title: "Roster" };
 
-export default function Page(): React.ReactElement {
-  return <PlaceholderPage href="/roster" />;
+export default function Page({ searchParams }: PageProps<"/roster">): React.ReactElement {
+  return <RosterPage scope={Promise.resolve({ kind: "company" })} searchParams={searchParams} />;
 }

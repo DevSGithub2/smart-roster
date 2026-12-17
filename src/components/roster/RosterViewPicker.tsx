@@ -1,0 +1,75 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { rosterHref } from "@/lib/roster/links";
+import type { RosterScope } from "@/lib/roster/types";
+import type { MonthKey } from "@/lib/month";
+
+type Kind = RosterScope["kind"];
+export type PickerOptions = Record<Exclude<Kind, "company">, { id: string; name: string }[]>;
+
+const KINDS: { kind: Kind; label: string }[] = [
+  { kind: "company", label: "Company" },
+  { kind: "pod", label: "Pod" },
+  { kind: "brand", label: "Brand" },
+  { kind: "process", label: "Process" },
+  { kind: "employee", label: "Employee" },
+];
+
+/** Switch between the five roster views (E1–E5) without losing the selected month. */
+export function RosterViewPicker({
+  scope,
+  options,
+  month,
+}: {
+  scope: RosterScope;
+  options: PickerOptions;
+  month: MonthKey;
+}): React.ReactElement {
+  const router = useRouter();
+  const go = (next: RosterScope): void => router.push(rosterHref(next, month));
+
+  const changeKind = (kind: Kind): void => {
+    if (kind === "company") return go({ kind });
+    const first = options[kind][0];
+    if (first) go({ kind, id: first.id });
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Select value={scope.kind} onValueChange={(v) => changeKind(v as Kind)}>
+        <SelectTrigger className="w-36" aria-label="Roster view">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {KINDS.map((k) => (
+            <SelectItem key={k.kind} value={k.kind}>
+              {k.label} view
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {scope.kind !== "company" && (
+        <Select value={scope.id} onValueChange={(id) => go({ kind: scope.kind, id })}>
+          <SelectTrigger className="w-56" aria-label={`Choose ${scope.kind}`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {options[scope.kind].map((o) => (
+              <SelectItem key={o.id} value={o.id}>
+                {o.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    </div>
+  );
+}
