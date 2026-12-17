@@ -98,10 +98,15 @@ async function applyEdit(
   // Build the changed cell (marked as a manual override) and swap it into a copy of the entries.
   // `.with()` returns a new array and leaves the original untouched.
   const index = entries.findIndex((e) => e.employeeId === employeeId && e.date === date);
+  const next = change(entries[index], before);
+  // Only active brand-processes can be saved. A server action is public, so a hand-made request
+  // could send any id; and a cell may still list one paused since the roster was made.
+  const activeIds = new Set(input.brandProcesses.filter((bp) => bp.active).map((bp) => bp.id));
   const updated: RosterEntry = {
     employeeId,
     date,
-    ...change(entries[index], before),
+    status: next.status,
+    brandProcessIds: next.brandProcessIds.filter((id) => activeIds.has(id)),
     isManualOverride: true,
   };
   const nextEntries = index >= 0 ? entries.with(index, updated) : [...entries, updated];

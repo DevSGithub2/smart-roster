@@ -41,7 +41,9 @@ export function generateRoster(
     if (ctx.absences.get(entry.employeeId)?.has(entry.date)) continue;
     plan.set(entry.employeeId, entry.date, {
       status: entry.status,
-      brandProcessIds: [...entry.brandProcessIds],
+      // Keep the edit, minus any brand-process paused or deleted since: it needs no cover now and
+      // must not use up the person's daily capacity.
+      brandProcessIds: entry.brandProcessIds.filter((id) => ctx.brandProcessById.has(id)),
       locked: true,
     });
   }

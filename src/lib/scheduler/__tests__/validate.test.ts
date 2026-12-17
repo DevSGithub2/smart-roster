@@ -4,10 +4,11 @@
 // Why:  Validation is used after every edit, so it must be right on its own.
 
 import { describe, expect, it } from "vitest";
+import { earnedCompOffs } from "../compOffs";
 import { generateRoster } from "../generate";
 import type { Assignment, Conflict, Leave, RosterEntry, SchedulerInput } from "../types";
-import { validateRoster } from "../validate";
-import { brandProcess, employee, schedulerInput } from "./fixtures";
+import { reconcileRoster, validateRoster } from "../validate";
+import { brandProcess, employee, JAN_HOLIDAYS, schedulerInput } from "./fixtures";
 import { seedSchedulerInput } from "./seedInput";
 
 // Helpers to build assignments, leaves and roster entries by hand. These tests feed the validator
@@ -327,6 +328,34 @@ describe("validateRoster", () => {
     const gap = errors(after.conflicts).find((c) => c.date === "2027-01-26")!;
     expect(gap.brandProcessId).toBe("lumen-cs");
     expect(gap.candidates).toEqual([]);
+  });
+
+  it("ignores a brand-process paused or deleted after the roster was made", () => {
+    const input = schedulerInput({
+      employees: [employee({ id: "x", maxBrandProcessesPerDay: 1 })],
+      brandProcesses: [
+        brandProcess({ id: "a" }),
+        brandProcess({ id: "b", processCode: "ACC", active: false }),
+      ],
+      assignments: [primary("x", "a"), primary("x", "b")],
+    });
+    // The saved cell still lists "b" (paused) and "gone" (deleted). Neither has a shift or needs
+    // cover, so neither may count as a second shift or toward the daily limit of 1.
+    const { conflicts } = validateRoster(input, [work("x", "2027-01-05", ["a", "b", "gone"])]);
+    expect(ofType(conflicts, "SHIFT_CLASH")).toEqual([]);
+    expect(ofType(conflicts, "OVER_CAPACITY")).toEqual([]);
+  });
+
+  it("credits no holiday comp-off to someone whose leave for it was approved later", () => {
+    const roster = generateRoster(lumen(true));
+    const worksRepublicDay = (entries: RosterEntry[]): boolean =>
+      earnedCompOffs(entries, JAN_HOLIDAYS).some(
+        (c) => c.employeeId === "priya" && c.date === "2027-01-26",
+      );
+    // Priya is rostered on the 26 Jan holiday, then her leave for it is approved.
+    expect(worksRepublicDay(roster.entries)).toBe(true);
+    const later = lumen(true, { leaves: [leaveOn("priya", "2027-01-26")] });
+    expect(worksRepublicDay(reconcileRoster(later, roster.entries))).toBe(false);
   });
 
   it("is deterministic", () => {

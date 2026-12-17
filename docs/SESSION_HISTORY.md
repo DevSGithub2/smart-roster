@@ -301,3 +301,16 @@ cases it found are fixed (section 5), and the one honest limit is in section 4.
 **Starting a new session:** read `CLAUDE.md`, then `docs/PROGRESS.md`, then this file. Check
 `git log --oneline -5` and the live site. Run `npm run typecheck && npm run lint && npm test`
 before changing anything.
+
+---
+
+## 10. Later on 17 Dec (after 09:35)
+
+- **Comments for learning:** every file got a `[LAYER]` / What / Why header and block-by-block
+  comments; `docs/CODE_MAP.md` (which file is which) and `docs/CODE_WALKTHROUGH.md` (a beginner
+  tour with line links and ten interview questions) were written. CLAUDE.md §3 records that the
+  comments must be kept up to date.
+- **Full audit:** every doc, the CLAUDE.md cautions and edge cases were checked. Two engine edge
+  cases (a paused brand-process after generation; comp-offs for leave approved later) and stale
+  walkthrough line links were fixed. Details and the one open question are in `docs/PROGRESS.md`
+  ("Full audit"). Unit tests: 107.

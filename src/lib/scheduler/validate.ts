@@ -25,14 +25,30 @@ import type {
  * treated as away, so they are neither counted as cover nor suggested as cover.
  */
 function reconcile(ctx: SchedulerContext, entries: RosterEntry[]): RosterEntry[] {
-  // Drop entries of people no longer active, then replace any "working" entry on a day of approved
-  // absence with that absence.
-  return entries
-    .filter((e) => ctx.employeeById.has(e.employeeId))
-    .map((e) => {
-      const away = ctx.absences.get(e.employeeId)?.get(e.date);
-      return away && !OFF_STATUSES.has(e.status) ? { ...e, status: away, brandProcessIds: [] } : e;
-    });
+  return (
+    entries
+      // Drop entries of people no longer active.
+      .filter((e) => ctx.employeeById.has(e.employeeId))
+      .map((e) => {
+        // Replace any "working" entry on a day of approved absence with that absence.
+        const away = ctx.absences.get(e.employeeId)?.get(e.date);
+        if (away && !OFF_STATUSES.has(e.status)) return { ...e, status: away, brandProcessIds: [] };
+        // A saved roster can still list a brand-process that was paused or deleted after it was
+        // made. Nobody needs to cover it any more, so it must not count toward the person's daily
+        // limit or their shifts (it has no shift, which used to read as a false SHIFT_CLASH).
+        const live = e.brandProcessIds.filter((id) => ctx.brandProcessById.has(id));
+        return live.length === e.brandProcessIds.length ? e : { ...e, brandProcessIds: live };
+      })
+  );
+}
+
+/**
+ * The roster as the checker sees it: approved absences win, inactive people and paused or deleted
+ * brand-processes drop out. Publishing credits comp-offs from this, so nobody earns one for a
+ * holiday they are now on leave for.
+ */
+export function reconcileRoster(input: SchedulerInput, entries: RosterEntry[]): RosterEntry[] {
+  return reconcile(buildContext(input), entries);
 }
 
 /** Why a brand-process is short, in words: who is away, or why on-duty people aren't on it. */
@@ -170,7 +186,8 @@ export function validateRoster(
   input: SchedulerInput,
   rosterEntries: RosterEntry[],
 ): ValidationResult {
-  // Step 1: build the lookups, and reconcile the entries with today's approved absences.
+  // Step 1: build the lookups, and reconcile the entries with today's data (approved absences,
+  // inactive people, paused brand-processes).
   const ctx = buildContext(input);
   const entries = reconcile(ctx, rosterEntries);
   // Step 2: index entries by "employee|date", and compute coverage for every required day

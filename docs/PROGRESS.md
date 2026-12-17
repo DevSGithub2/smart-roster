@@ -504,3 +504,63 @@ email, rehearsal).
   the production build pass.
 - CLAUDE.md §3 now records this as Dev's exception to "comment the why, not the what", so future
   sessions keep the comments and update them with the code.
+
+## Full audit (2026-12-17) ✅
+
+Dev asked for a check of every doc, the cautions in CLAUDE.md, errors in the code and edge cases.
+
+- **Checks:** typecheck, lint, format, unit tests and production build pass. Security (CLAUDE.md
+  §10): no `NEXT_PUBLIC_` secret, `.env.local` never committed, no key in any tracked file, no
+  `dangerouslySetInnerHTML`, no `any`, no client file imports server code, RLS on all 14 tables
+  with no policies, the 4 SQL functions run only with the server key, Zod on every server action
+  and the CSV route, CSV formula injection neutralised.
+- **Edge-case probes** (scratch scripts, not in the repo): leap-year February, a month with no
+  holidays, no employees, no brand-processes, everyone inactive, 0 or 3 weekly offs, capacity 1,
+  min staff 0 or 50, the whole team on leave. No crash, and every gap is reported.
+- **Found and fixed:**
+  1. Pausing or deleting a brand-process after generation: saved cells still listed it, so it
+     counted toward the person's daily limit and read as a second shift ("?"). On the demo month,
+     pausing Kora ACC gave 11 false SHIFT_CLASH errors. The validator now drops paused or deleted
+     brand-processes, Generate drops them from manual edits, a cell edit saves only active ones
+     (a hand-made request can't store made-up ids), and the edit form no longer shows a blank
+     tick box for one.
+  2. Publish credited comp-offs from the raw saved cells, so someone whose leave for a holiday was
+     approved after generation still earned one. It now uses the reconciled roster
+     (`reconcileRoster`, the same one the validator judges).
+  3. Docs: `CODE_WALKTHROUGH.md` line links pointed a few lines off after the inline comments were
+     added. All 133 links and 30 line mentions were moved, each checked to point at the same code.
+     `CODE_MAP.md` no longer lists `globals.css` as uncommented. ASSUMPTIONS §6 and W5 record the
+     two rules above.
+- 3 regression tests (each fails on the old code): 107/107. The demo month's output is
+  byte-identical before and after, so the demo script's numbers are unchanged. Browser tests were
+  not re-run: they reset the live demo.
+- **Open question for Dev:** the grid and the CSV show the saved cell. Someone whose leave was
+  approved after generation still shows as working (with a red conflict ring, and the gap in the
+  coverage row) until the roster is regenerated or edited. Showing the leave instead is a small
+  change.
+
+## Independent engine check and live-site review (2026-12-17) ✅
+
+Dev asked whether the rules and the deterministic logic really work, to tell a backend problem
+apart from a confusing frontend.
+
+- **Independent checker** (scratch script, not in the repo): its own calendar and rule code, not
+  the app's validator. 15 rules checked on every roster: one entry per person per day, approved
+  absences never worked, pending/rejected leave ignored, work only on assigned brand-processes on
+  open days (calendar rules, holidays, weekday and date overrides), daily capacity, one shift per
+  day, weekly offs, every gap reported as an error (no silent gaps, no false alarms), no gap left
+  that a free assigned person could fill, suggestions only free people, comp-offs exactly for
+  holiday workers, preferences only warnings, validate() = generate().
+- **Results:** demo data for Jan, Feb, Mar, Dec 2027 and Feb 2028 pass (January: exactly the 5
+  planned errors, 5 suggestions each). Determinism: 45/45 shuffled inputs gave byte-identical
+  output. Stress: 300 random teams up to 70 people / 45 brands (~290,000 cells) pass; slowest run
+  0.1 s.
+- One finding was the checker's, not the engine's: a person away all week except a public holiday
+  they have off gets no separate weekly off. They work no day that week, so the rest rule holds.
+- **Live site:** screenshots of every page, roster view, form and dialog, dark mode and phone size
+  (read-only; nothing saved). All render correctly. The live January roster had been edited and
+  published (0 errors); press Reset demo data before recording the video.
+- **Dev's feedback:** the Overview (errors vs warnings) and Generate / Validate / Publish were
+  confusing; Publish does not create a new plan or send anything. Next: proposed frontend
+  explanations (how-it-works box, clearer button messages, tooltips) and, optionally, the checker
+  as a permanent test. Waiting for Dev's choice.

@@ -35,17 +35,22 @@ export function CellEditForm({
   options: EditOptions;
   onDone: () => void;
 }): React.ReactElement {
+  // Labels of the active brand-processes (options lists only active ones).
+  const label = new Map(options.brandProcesses.map((bp) => [bp.id, bp.label]));
+
   // Form state: the chosen status and the ticked brand-processes, starting from the cell's current
-  // values.
+  // values. A brand-process paused since the roster was made has no label, so it is left out rather
+  // than shown as a blank tick box.
   const [status, setStatus] = useState<EntryStatus>(target.status);
-  const [picked, setPicked] = useState<string[]>(target.brandProcessIds);
+  const [picked, setPicked] = useState<string[]>(() =>
+    target.brandProcessIds.filter((id) => label.has(id)),
+  );
   const [pending, start] = useTransition();
 
   // Which brand-processes get a tick box: the person's own assignments plus anything already
-  // ticked. Everything else is in the "Also cover…" dropdown.
-  const label = new Map(options.brandProcesses.map((bp) => [bp.id, bp.label]));
+  // ticked (active ones only). Everything else is in the "Also cover…" dropdown.
   const mine = options.assigned[target.employeeId] ?? [];
-  const shown = [...new Set([...mine, ...picked])];
+  const shown = [...new Set([...mine, ...picked])].filter((id) => label.has(id));
   const others = options.brandProcesses.filter((bp) => !shown.includes(bp.id));
   const toggle = (id: string): void =>
     setPicked((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]));

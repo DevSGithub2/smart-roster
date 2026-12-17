@@ -95,6 +95,9 @@ Publishing with open errors needs explicit confirmation.
 - `WEEKLY_OFF_MISSING` is an `error` (the count is a hard rule). It mostly appears after manual edits.
 - Approved leave or unavailability always wins over the saved roster. If leave is approved after
   generation, the person is treated as away and the gap appears straight away (F3).
+- A brand-process paused or deleted after generation needs no cover. Saved cells that still list
+  it are checked without it, so it never counts toward someone's daily limit or shifts. A cell
+  edit saves only active brand-processes, and regenerating drops paused ones from manual edits.
 - Suggested cover, best first: listed backup → same-pod floater → same-pod lead → someone doing
   the same process for another brand (same pod, then other pods) → other floaters. Candidates
   must be on duty (or on a public holiday, if they have had that week's weekly off), have spare
@@ -104,15 +107,15 @@ Publishing with open errors needs explicit confirmation.
 
 ## 7. Roster lifecycle and change handling (R7, R8, F1–F3)
 
-| ID  | Assumption                                                                                                                                                                                                                                                             |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| W1  | One roster per month. Status: `draft` → `published`. Editing or **regenerating** a published roster moves it back to `draft` (the last published time is kept) until it is re-published.                                                                               |
-| W2  | Manual cell edits are marked `is_manual_override`. **Regenerating keeps manual overrides** and fills in around them, so the manager's decisions are not lost (F3). Leave approved later for that day still wins.                                                       |
-| W3  | Any change (leave, availability, assignment, rule, cell edit) **re-runs validation** on the stored roster and shows new and resolved conflicts. Full regeneration is a separate, explicit action.                                                                      |
-| W4  | **Publishing with open errors needs explicit confirmation** ("Publish anyway"). The roster is then marked _published with errors_, so nobody mistakes it for a clean roster. Warnings never block publishing.                                                          |
-| W5  | Holiday comp-offs (L5) are **credited when the roster is published**, not when a draft is generated, so experimenting with drafts never creates comp-offs. Re-publishing recalculates the roster's unused comp-offs; comp-offs already used or added by hand are kept. |
-| W6  | The Overview **re-checks the saved roster live on every load**, so a new leave or rule change shows up immediately. **Validate** saves that check and reports how many conflicts are new or resolved since the previous saved check.                                   |
-| W7  | Management changes (employees, rules, leaves…) **never rewrite the roster by themselves**. They are re-checked live and shown as conflicts; the manager regenerates or edits when ready (human in control).                                                            |
+| ID  | Assumption                                                                                                                                                                                                                                                                                                                                                             |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| W1  | One roster per month. Status: `draft` → `published`. Editing or **regenerating** a published roster moves it back to `draft` (the last published time is kept) until it is re-published.                                                                                                                                                                               |
+| W2  | Manual cell edits are marked `is_manual_override`. **Regenerating keeps manual overrides** and fills in around them, so the manager's decisions are not lost (F3). Leave approved later for that day still wins.                                                                                                                                                       |
+| W3  | Any change (leave, availability, assignment, rule, cell edit) **re-runs validation** on the stored roster and shows new and resolved conflicts. Full regeneration is a separate, explicit action.                                                                                                                                                                      |
+| W4  | **Publishing with open errors needs explicit confirmation** ("Publish anyway"). The roster is then marked _published with errors_, so nobody mistakes it for a clean roster. Warnings never block publishing.                                                                                                                                                          |
+| W5  | Holiday comp-offs (L5) are **credited when the roster is published**, not when a draft is generated, so experimenting with drafts never creates comp-offs. Re-publishing recalculates the roster's unused comp-offs; comp-offs already used or added by hand are kept. Leave approved after generation wins: no comp-off for a holiday the person is now on leave for. |
+| W6  | The Overview **re-checks the saved roster live on every load**, so a new leave or rule change shows up immediately. **Validate** saves that check and reports how many conflicts are new or resolved since the previous saved check.                                                                                                                                   |
+| W7  | Management changes (employees, rules, leaves…) **never rewrite the roster by themselves**. They are re-checked live and shown as conflicts; the manager regenerates or edits when ready (human in control).                                                                                                                                                            |
 
 ## 8. Demo, access and scale
 

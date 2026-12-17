@@ -352,6 +352,27 @@ describe("generateRoster", () => {
     expect(gaps(roster)).toEqual([]);
   });
 
+  it("W2: keeps a manual edit but drops a brand-process paused since it was made", () => {
+    const input = schedulerInput({
+      employees: [employee({ id: "x" })],
+      brandProcesses: [
+        brandProcess({ id: "a" }),
+        brandProcess({ id: "b", processCode: "ACC", active: false }),
+      ],
+      assignments: [primary("x", "a"), primary("x", "b")],
+    });
+    // The manager put x on both on 5 Jan; "b" has been paused since.
+    const edit: RosterEntry = {
+      employeeId: "x",
+      date: "2027-01-05",
+      status: "WORK",
+      brandProcessIds: ["a", "b"],
+      isManualOverride: true,
+    };
+    const roster = generateRoster(input, { lockedEntries: [edit] });
+    expect(entry(roster, "x", "2027-01-05")).toEqual({ ...edit, brandProcessIds: ["a"] });
+  });
+
   it("is deterministic: same input in a different order gives the same roster", () => {
     const input = seedSchedulerInput();
     const shuffled: SchedulerInput = {

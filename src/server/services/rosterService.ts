@@ -9,7 +9,7 @@ import { earnedCompOffs } from "@/lib/scheduler/compOffs";
 import { generateRoster } from "@/lib/scheduler/generate";
 import { diffConflicts, summarize, type RunSummary } from "@/lib/scheduler/summary";
 import type { RosterEntry, SchedulerInput, ValidationResult } from "@/lib/scheduler/types";
-import { validateRoster } from "@/lib/scheduler/validate";
+import { reconcileRoster, validateRoster } from "@/lib/scheduler/validate";
 import { loadSchedulerInput } from "@/server/db/monthData";
 import {
   getRoster,
@@ -101,8 +101,9 @@ export async function publishMonth(
   if (errors > 0 && !confirmErrors) return { status: "needs_confirmation", errors };
 
   // Credit a comp-off to everyone rostered on a public holiday, then publish, all in one
-  // transaction.
-  const compOffs = earnedCompOffs(entries, input.holidays);
+  // transaction. The comp-offs come from the reconciled roster (the one the checker judged), so
+  // someone whose leave on a holiday was approved after generation doesn't earn one.
+  const compOffs = earnedCompOffs(reconcileRoster(input, entries), input.holidays);
   await publishRoster(roster.id, result.conflicts, errors > 0, compOffs);
   return { status: "published", errors, compOffs: compOffs.length };
 }

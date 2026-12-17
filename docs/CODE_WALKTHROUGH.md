@@ -59,22 +59,22 @@ read the lines, come back.
 What happens when the manager presses **Generate**:
 
 1. **Browser.** The button lives in
-   [RosterActions.tsx](../src/components/layout/RosterActions.tsx#L50-L61). It calls
+   [RosterActions.tsx](../src/components/layout/RosterActions.tsx#L53-L65). It calls
    `generateRosterAction(month)`.
-2. **Server action.** [features/roster/actions.ts:46-50](../src/features/roster/actions.ts#L46-L50)
+2. **Server action.** [features/roster/actions.ts:49-54](../src/features/roster/actions.ts#L49-L54)
    checks the month with Zod, then calls the service inside `run()`, which catches errors and
-   refreshes every page afterwards ([lines 28-38](../src/features/roster/actions.ts#L28-L38)).
-3. **Service.** [rosterService.ts:40-51](../src/server/services/rosterService.ts#L40-L51):
+   refreshes every page afterwards ([lines 28-41](../src/features/roster/actions.ts#L28-L41)).
+3. **Service.** [rosterService.ts:40-54](../src/server/services/rosterService.ts#L40-L54):
    - loads the month's data and the existing roster **at the same time** (`Promise.all`);
    - keeps any cells the manager edited by hand (`lockedEntries`);
    - calls the engine: `generateRoster(input, { lockedEntries })`;
    - saves the result as a draft.
-4. **Database read.** [monthData.ts](../src/server/db/monthData.ts#L19-L99) runs 9 queries in
-   parallel, and [toSchedulerInput.ts](../src/server/db/toSchedulerInput.ts#L40-L101) converts the
+4. **Database read.** [monthData.ts](../src/server/db/monthData.ts#L19-L103) runs 9 queries in
+   parallel, and [toSchedulerInput.ts](../src/server/db/toSchedulerInput.ts#L41-L107) converts the
    rows into the engine's input format.
-5. **Engine.** [generate.ts](../src/lib/scheduler/generate.ts#L22-L72) builds the roster, then
-   [validate.ts](../src/lib/scheduler/validate.ts#L153-L176) finds every conflict.
-6. **Database write.** [rosters.ts:90-102](../src/server/db/rosters.ts#L90-L102) calls the SQL
+5. **Engine.** [generate.ts](../src/lib/scheduler/generate.ts#L22-L89) builds the roster, then
+   [validate.ts](../src/lib/scheduler/validate.ts#L185-L214) finds every conflict.
+6. **Database write.** [rosters.ts:94-108](../src/server/db/rosters.ts#L94-L108) calls the SQL
    function `save_roster_draft`, which replaces the month's entries and conflicts in one
    transaction.
 7. **Back in the browser.** A toast shows "Draft roster generated · 99.4% covered · 5 errors".
@@ -105,36 +105,36 @@ lists of allowed values, e.g. `calendar_rule` can only be `ALL_DAYS`, `HOLIDAYS_
 
 | Table             | Lines                                                                         | What it stores                                                                                                        | Worth noticing                                                                                                                                                |
 | ----------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pods`            | [40-46](../supabase/migrations/20261216120000_initial_schema.sql#L40-L46)     | Pod name and its lead                                                                                                 | Pods and employees point at each other, so the lead's foreign key is added later ([66-68](../supabase/migrations/20261216120000_initial_schema.sql#L66-L68)). |
-| `employees`       | [48-64](../supabase/migrations/20261216120000_initial_schema.sql#L48-L64)     | Name, pod, role, weekly offs, preferred off days, daily capacity                                                      | `check (...)` rules: weekly offs 0–3, capacity 1–20. `on delete restrict`: a pod can't be deleted while people are in it.                                     |
-| `brands`          | [70-76](../supabase/migrations/20261216120000_initial_schema.sql#L70-L76)     | Brand name and pod                                                                                                    |                                                                                                                                                               |
-| `processes`       | [79-84](../supabase/migrations/20261216120000_initial_schema.sql#L79-L84)     | CS, ACC, RET, NDR + custom                                                                                            | Code must be capitals (a regex check).                                                                                                                        |
-| `brand_processes` | [87-107](../supabase/migrations/20261216120000_initial_schema.sql#L87-L107)   | One row per process a brand runs: its calendar rule, min staff, weekday rules (`day_rules`, e.g. `{"SAT": 2}`), shift | `unique (brand_id, process_id)`: a brand can't have CS twice. A CUSTOM calendar must list at least one day (lines 104-106).                                   |
-| `assignments`     | [110-117](../supabase/migrations/20261216120000_initial_schema.sql#L110-L117) | Who covers which brand-process, as `primary` or `backup`                                                              | This is how one employee can cover several brands (A4).                                                                                                       |
+| `pods`            | [40-48](../supabase/migrations/20261216120000_initial_schema.sql#L40-L48)     | Pod name and its lead                                                                                                 | Pods and employees point at each other, so the lead's foreign key is added later ([68-70](../supabase/migrations/20261216120000_initial_schema.sql#L68-L70)). |
+| `employees`       | [50-66](../supabase/migrations/20261216120000_initial_schema.sql#L50-L66)     | Name, pod, role, weekly offs, preferred off days, daily capacity                                                      | `check (...)` rules: weekly offs 0–3, capacity 1–20. `on delete restrict`: a pod can't be deleted while people are in it.                                     |
+| `brands`          | [72-78](../supabase/migrations/20261216120000_initial_schema.sql#L72-L78)     | Brand name and pod                                                                                                    |                                                                                                                                                               |
+| `processes`       | [81-86](../supabase/migrations/20261216120000_initial_schema.sql#L81-L86)     | CS, ACC, RET, NDR + custom                                                                                            | Code must be capitals (a regex check).                                                                                                                        |
+| `brand_processes` | [89-109](../supabase/migrations/20261216120000_initial_schema.sql#L89-L109)   | One row per process a brand runs: its calendar rule, min staff, weekday rules (`day_rules`, e.g. `{"SAT": 2}`), shift | `unique (brand_id, process_id)`: a brand can't have CS twice. A CUSTOM calendar must list at least one day (lines 106-108).                                   |
+| `assignments`     | [112-119](../supabase/migrations/20261216120000_initial_schema.sql#L112-L119) | Who covers which brand-process, as `primary` or `backup`                                                              | This is how one employee can cover several brands (A4).                                                                                                       |
 
 **Group 2: availability**
 
 | Table                | Lines                                                                         | What it stores                                                                                                                      |
 | -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `holidays`           | [124-129](../supabase/migrations/20261216120000_initial_schema.sql#L124-L129) | Public holidays (each brand-process's calendar rule decides what a holiday means for it)                                            |
-| `coverage_overrides` | [132-140](../supabase/migrations/20261216120000_initial_schema.sql#L132-L140) | "On this date, this brand-process needs N people" (e.g. a sale day)                                                                 |
-| `leaves`             | [143-153](../supabase/migrations/20261216120000_initial_schema.sql#L143-L153) | Leave from/to, type, status. Only `approved` affects the roster. `check (end_date >= start_date)`                                   |
-| `comp_offs`          | [157-168](../supabase/migrations/20261216120000_initial_schema.sql#L157-L168) | Earned by working a holiday; using one creates an approved comp-off leave. `unique (employee_id, earned_on)` stops double-crediting |
-| `availability`       | [171-179](../supabase/migrations/20261216120000_initial_schema.sql#L171-L179) | One-off "can't work this day" (training, outage)                                                                                    |
+| `holidays`           | [126-131](../supabase/migrations/20261216120000_initial_schema.sql#L126-L131) | Public holidays (each brand-process's calendar rule decides what a holiday means for it)                                            |
+| `coverage_overrides` | [134-142](../supabase/migrations/20261216120000_initial_schema.sql#L134-L142) | "On this date, this brand-process needs N people" (e.g. a sale day)                                                                 |
+| `leaves`             | [145-155](../supabase/migrations/20261216120000_initial_schema.sql#L145-L155) | Leave from/to, type, status. Only `approved` affects the roster. `check (end_date >= start_date)`                                   |
+| `comp_offs`          | [159-170](../supabase/migrations/20261216120000_initial_schema.sql#L159-L170) | Earned by working a holiday; using one creates an approved comp-off leave. `unique (employee_id, earned_on)` stops double-crediting |
+| `availability`       | [173-181](../supabase/migrations/20261216120000_initial_schema.sql#L173-L181) | One-off "can't work this day" (training, outage)                                                                                    |
 
 **Group 3: the roster the engine produces**
 
 | Table            | Lines                                                                         | What it stores                                                                                                                                                                                                      |
 | ---------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rosters`        | [186-195](../supabase/migrations/20261216120000_initial_schema.sql#L186-L195) | One per month: draft or published, timestamps                                                                                                                                                                       |
-| `roster_entries` | [198-213](../supabase/migrations/20261216120000_initial_schema.sql#L198-L213) | What one employee does on one day: status + the brand-processes they cover (an array). `unique (roster_id, employee_id, date)` = one entry per person per day. Only a WORK day may list brand-processes (line 212). |
-| `conflicts`      | [215-227](../supabase/migrations/20261216120000_initial_schema.sql#L215-L227) | Each problem found: type, severity, message, suggested cover (JSON)                                                                                                                                                 |
+| `rosters`        | [189-198](../supabase/migrations/20261216120000_initial_schema.sql#L189-L198) | One per month: draft or published, timestamps                                                                                                                                                                       |
+| `roster_entries` | [201-216](../supabase/migrations/20261216120000_initial_schema.sql#L201-L216) | What one employee does on one day: status + the brand-processes they cover (an array). `unique (roster_id, employee_id, date)` = one entry per person per day. Only a WORK day may list brand-processes (line 215). |
+| `conflicts`      | [218-230](../supabase/migrations/20261216120000_initial_schema.sql#L218-L230) | Each problem found: type, severity, message, suggested cover (JSON)                                                                                                                                                 |
 
-**Indexes** ([lines 233-245](../supabase/migrations/20261216120000_initial_schema.sql#L233-L245)):
+**Indexes** ([lines 236-248](../supabase/migrations/20261216120000_initial_schema.sql#L236-L248)):
 like a book's index, they make "all entries of this roster on this date" fast. Postgres doesn't
 create them for foreign keys automatically, so we add them for the queries the app actually runs.
 
-**RLS** ([lines 252-265](../supabase/migrations/20261216120000_initial_schema.sql#L252-L265)):
+**RLS** ([lines 255-268](../supabase/migrations/20261216120000_initial_schema.sql#L255-L268)):
 switched on for every table with no policies, so the public key can't read or write anything.
 
 **Why constraints in the database too?** Zod checks inputs in the app, and the database checks
@@ -147,14 +147,14 @@ failed reset changes nothing.
 
 - [Lines 19-22](../supabase/migrations/20261216160000_reset_demo_data.sql#L19-L22): tables are
   loaded parents first (pods before employees before assignments), so every foreign key exists.
-- [Line 27](../supabase/migrations/20261216160000_reset_demo_data.sql#L27): `truncate` empties all
+- [Line 27-29](../supabase/migrations/20261216160000_reset_demo_data.sql#L27-L29): `truncate` empties all
   tables at once.
-- [Lines 31-49](../supabase/migrations/20261216160000_reset_demo_data.sql#L31-L49): for each table,
+- [Lines 33-51](../supabase/migrations/20261216160000_reset_demo_data.sql#L33-L51): for each table,
   insert the rows from the JSON payload. `format('%I', ...)` safely quotes column names, so the JSON
   can't inject SQL.
-- [Lines 52-55](../supabase/migrations/20261216160000_reset_demo_data.sql#L52-L55): set pod leads
+- [Lines 54-57](../supabase/migrations/20261216160000_reset_demo_data.sql#L54-L57): set pod leads
   last (pods and employees point at each other).
-- [Lines 60-61](../supabase/migrations/20261216160000_reset_demo_data.sql#L60-L61): only the
+- [Lines 62-63](../supabase/migrations/20261216160000_reset_demo_data.sql#L62-L63): only the
   server's secret key may call it.
 
 The data itself is built in TypeScript ([buildSeed.ts](../src/server/seed/buildSeed.ts)), so it is
@@ -172,12 +172,12 @@ Three SQL functions. Each one runs as a single transaction, so a roster is never
 - **`replace_roster_conflicts`** ([lines 13-27](../supabase/migrations/20261217120000_roster_persistence.sql#L13-L27)):
   delete a roster's conflicts and insert the new list. `jsonb_to_recordset` turns the JSON array we
   send into table rows.
-- **`save_roster_draft`** ([lines 33-57](../supabase/migrations/20261217120000_roster_persistence.sql#L33-L57)):
+- **`save_roster_draft`** ([lines 33-58](../supabase/migrations/20261217120000_roster_persistence.sql#L33-L58)):
   create the month's roster or, if it exists, set it back to draft (`on conflict (month) do
 update`), then replace all its entries and conflicts.
-- **`publish_roster`** ([lines 61-88](../supabase/migrations/20261217120000_roster_persistence.sql#L61-L88)):
+- **`publish_roster`** ([lines 62-89](../supabase/migrations/20261217120000_roster_persistence.sql#L62-L89)):
   mark it published, store the final conflicts, and credit comp-offs for holidays worked. It only
-  replaces this roster's _unused_ comp-offs (line 82), never ones already used or added by hand.
+  replaces this roster's _unused_ comp-offs (line 83), never ones already used or added by hand.
 
 ---
 
@@ -193,25 +193,25 @@ Mac, Vercel's settings when live) and checks them with Zod. It is called the fir
 database is used, not when the file loads, so `next build` works without secrets. If a key is
 missing you get a clear message instead of a confusing Supabase error.
 
-### 3.2 The connection: [client.ts](../src/server/db/client.ts#L20-L28)
+### 3.2 The connection: [client.ts](../src/server/db/client.ts#L21-L30)
 
 `db()` creates **one** Supabase client and reuses it (the `if (client) return client;` line).
 `createClient<Database>` is typed with the generated
 [database.types.ts](../src/server/db/database.types.ts), so a typo in a table or column name is a
 TypeScript error. `persistSession: false`: there are no user logins; the server acts as the manager.
 
-### 3.3 Never lose rows: [fetchAll.ts](../src/server/db/fetchAll.ts#L12-L23)
+### 3.3 Never lose rows: [fetchAll.ts](../src/server/db/fetchAll.ts#L12-L25)
 
 Supabase returns at most 1,000 rows per request. A month's roster is about 1,000 entries
 (32 people × 31 days = 992), so a plain query could silently cut rows off. `fetchAll` asks for rows
 0–999, then 1,000–1,999, and so on, until a page comes back short.
 
-### 3.4 Load a month: [monthData.ts](../src/server/db/monthData.ts#L19-L99)
+### 3.4 Load a month: [monthData.ts](../src/server/db/monthData.ts#L19-L103)
 
 `loadSchedulerInput(month)` runs **9 queries at once** with `Promise.all`: employees, brands,
 processes, brand-processes, assignments, and the month's holidays, overrides, leaves and
 unavailable days. Date tables are filtered to the month (`.gte("date", first).lte("date", last)`).
-Leaves use an overlap test (lines 67-76): a leave from 28 Dec to 3 Jan matters for January too.
+Leaves use an overlap test (lines 70-79): a leave from 28 Dec to 3 Jan matters for January too.
 
 **Why:** "batch reads, never one query per day or per cell" (CLAUDE.md §11). One month = 9 queries,
 whether the team has 30 people or 300.
@@ -221,12 +221,12 @@ whether the team has 30 people or 300.
 The database uses `snake_case` columns (`pod_id`); the engine uses `camelCase` (`podId`). This file
 is the only place that knows both.
 
-- [Lines 28-38](../src/server/db/toSchedulerInput.ts#L28-L38): `day_rules` is free-form JSON in the
+- [Lines 29-39](../src/server/db/toSchedulerInput.ts#L29-L39): `day_rules` is free-form JSON in the
   database, so it's checked with Zod; a bad value is ignored with a warning instead of crashing.
-- [Lines 44-64](../src/server/db/toSchedulerInput.ts#L44-L64): each brand-process gets its brand's
+- [Lines 46-68](../src/server/db/toSchedulerInput.ts#L46-L68): each brand-process gets its brand's
   name, pod and process code attached, so the engine needs no extra lookups. A paused brand pauses
-  all its processes (line 62).
-- [Lines 97-99](../src/server/db/toSchedulerInput.ts#L97-L99): only "not available" days are passed
+  all its processes (line 66).
+- [Lines 103-105](../src/server/db/toSchedulerInput.ts#L103-L105): only "not available" days are passed
   on.
 
 It's pure (no database calls), so it has its own unit tests.
@@ -235,16 +235,16 @@ It's pure (no database calls), so it has its own unit tests.
 
 - **Reads:** `getRoster` (the month's roster row), `getRosterEntries` (all its cells, paged),
   `getStoredConflictKeys` (the last saved conflicts, used to count "new / resolved").
-- **Writes** ([lines 66-155](../src/server/db/rosters.ts#L66-L155)): `saveDraftRoster`,
+- **Writes** ([lines 69-166](../src/server/db/rosters.ts#L69-L166)): `saveDraftRoster`,
   `replaceConflicts` and `publishRoster` each call one SQL function from §2.4.
-  `saveManualEntry` ([131-145](../src/server/db/rosters.ts#L131-L145)) saves one edited cell with
+  `saveManualEntry` ([140-156](../src/server/db/rosters.ts#L140-L156)) saves one edited cell with
   `is_manual_override: true` so regeneration keeps it. `markRosterDraft` moves a published roster
   back to draft after an edit.
 
 ### 3.7 Management pages: [admin.ts](../src/server/db/admin.ts)
 
 Generic insert / update / delete / list for any management table.
-`friendly()` ([lines 14-35](../src/server/db/admin.ts#L14-L35)) turns Postgres error codes into
+`friendly()` ([lines 16-39](../src/server/db/admin.ts#L16-L39)) turns Postgres error codes into
 sentences: `23505` (duplicate) → "That already exists", `23503` (still referenced) → "It is still
 in use… move or remove those first". The technical error goes to the server log.
 
@@ -265,20 +265,20 @@ Two main functions:
 
 Read this file first: it describes the engine's whole input and output.
 
-- `Employee` ([19-31](../src/lib/scheduler/types.ts#L19-L31)): `weeklyOffCount` is a **hard** rule,
+- `Employee` ([23-37](../src/lib/scheduler/types.ts#L23-L37)): `weeklyOffCount` is a **hard** rule,
   `preferredOffDays` is a **soft** preference, `maxBrandProcessesPerDay` is their daily capacity.
-- `BrandProcess` ([34-52](../src/lib/scheduler/types.ts#L34-L52)): its calendar rule, min staff,
+- `BrandProcess` ([40-58](../src/lib/scheduler/types.ts#L40-L58)): its calendar rule, min staff,
   weekday rules, shift.
-- `SchedulerInput` ([77-86](../src/lib/scheduler/types.ts#L77-L86)): everything for one month.
-- `RosterEntry` ([98-105](../src/lib/scheduler/types.ts#L98-L105)): one person, one day, a status,
+- `SchedulerInput` ([83-92](../src/lib/scheduler/types.ts#L83-L92)): everything for one month.
+- `RosterEntry` ([105-112](../src/lib/scheduler/types.ts#L105-L112)): one person, one day, a status,
   and the brand-processes covered. `WORK` with an empty list = on duty, free to help.
-- `CoverageCell` ([110-117](../src/lib/scheduler/types.ts#L110-L117)): one brand-process on one
+- `CoverageCell` ([117-124](../src/lib/scheduler/types.ts#L117-L124)): one brand-process on one
   day: needed, assigned, and `MET` / `SHORT` / `UNCOVERED`.
-- `ConflictType` ([127-135](../src/lib/scheduler/types.ts#L127-L135)): the 8 kinds of problem, each
+- `ConflictType` ([134-144](../src/lib/scheduler/types.ts#L134-L144)): the 8 kinds of problem, each
   tagged with its requirement (D1–D7).
-- `Severity` ([138](../src/lib/scheduler/types.ts#L138)): `error` = a hard rule is broken;
+- `Severity` ([147](../src/lib/scheduler/types.ts#L147)): `error` = a hard rule is broken;
   `warning` = a preference isn't met.
-- `Conflict` ([150-160](../src/lib/scheduler/types.ts#L150-L160)): a plain-English `message` and
+- `Conflict` ([159-169](../src/lib/scheduler/types.ts#L159-L169)): a plain-English `message` and
   `candidates` (who could fix it). Empty candidates = needs a manager decision (D8).
 
 ### 4.2 Dates: [dates.ts](../src/lib/scheduler/dates.ts)
@@ -286,35 +286,35 @@ Read this file first: it describes the engine's whole input and output.
 Dates are plain strings like `"2027-01-18"`, and all maths runs in UTC, so a server in another time
 zone can never shift a date by a day.
 
-- `weekdayOf` ([23-26](../src/lib/scheduler/dates.ts#L23-L26)): JavaScript counts Sunday as 0; we
+- `weekdayOf` ([28-31](../src/lib/scheduler/dates.ts#L28-L31)): JavaScript counts Sunday as 0; we
   start weeks on Monday, hence `+ 6) % 7`.
-- `monthDays` ([35-39](../src/lib/scheduler/dates.ts#L35-L39)): every date of the month. Trick:
+- `monthDays` ([40-45](../src/lib/scheduler/dates.ts#L40-L45)): every date of the month. Trick:
   "day 0 of next month" is the last day of this month.
-- `weeksOfMonth` ([46-53](../src/lib/scheduler/dates.ts#L46-L53)): groups the month into Monday–
+- `weeksOfMonth` ([53-60](../src/lib/scheduler/dates.ts#L53-L60)): groups the month into Monday–
   Sunday weeks; the first and last week can be partial.
 
 ### 4.3 When is cover needed? [calendar.ts](../src/lib/scheduler/calendar.ts)
 
 This is the **operating calendar** side. It knows nothing about employees.
 
-- `isOperatingDay` ([9-26](../src/lib/scheduler/calendar.ts#L9-L26)): a `switch` on the calendar
+- `isOperatingDay` ([9-29](../src/lib/scheduler/calendar.ts#L9-L29)): a `switch` on the calendar
   rule. `ALL_DAYS` → always (B1). `HOLIDAYS_OFF` → not on holidays (B2).
   `SUNDAYS_AND_HOLIDAYS_OFF` → not Sundays or holidays (B3). `CUSTOM` → only the listed weekdays.
-- `requiredStaff` ([33-43](../src/lib/scheduler/calendar.ts#L33-L43)): how many people on this
+- `requiredStaff` ([36-48](../src/lib/scheduler/calendar.ts#L36-L48)): how many people on this
   date. Order of priority: paused → 0; a date override wins (even on a closed day, e.g. a holiday
   sale); closed by the calendar → 0; a weekday rule like `{SAT: 2}` (B5); otherwise `minStaff`.
-- `buildCoverageRequirements` ([52-69](../src/lib/scheduler/calendar.ts#L52-L69)): builds
+- `buildCoverageRequirements` ([57-78](../src/lib/scheduler/calendar.ts#L57-L78)): builds
   `date → (brand-process → people needed)` for the whole month. Brand-processes are **sorted by id**
-  first (line 57), so the result is always in the same order: this is where determinism starts.
+  first (line 64), so the result is always in the same order: this is where determinism starts.
 
 ### 4.4 Who is away? [availability.ts](../src/lib/scheduler/availability.ts)
 
 The first half of the **employee schedule** side.
 
-- `buildAbsences` ([16-39](../src/lib/scheduler/availability.ts#L16-L39)) produces
+- `buildAbsences` ([16-44](../src/lib/scheduler/availability.ts#L16-L44)) produces
   `employee → (date → reason)`.
-- Only **approved** leave counts (line 30). Pending and rejected leave is ignored.
-- A leave across two months: only this month's days are marked (lines 32-34, via `isInMonth`).
+- Only **approved** leave counts (line 33). Pending and rejected leave is ignored.
+- A leave across two months: only this month's days are marked (lines 35-37, via `isInMonth`).
 - If two records cover the same day, the stronger reason wins: leave > comp-off > unavailable
   (`PRIORITY`, line 14).
 
@@ -322,45 +322,45 @@ Weekly offs are **not** decided here: choosing them depends on coverage, so the 
 
 ### 4.5 Lookups built once: [context.ts](../src/lib/scheduler/context.ts)
 
-`buildContext` ([38-82](../src/lib/scheduler/context.ts#L38-L82)) prepares the lookup tables every
+`buildContext` ([42-93](../src/lib/scheduler/context.ts#L42-L93)) prepares the lookup tables every
 other step needs, so nothing searches through lists over and over:
 
 - `primaries` / `backups`: brand-process → the people who cover it;
 - `primaryOf` / `backupOf`: person → what they cover;
 - `required` (from calendar.ts) and `absences` (from availability.ts).
 
-Backups are sorted floaters first, then agents, then pod leads (`BACKUP_ORDER`, line 28): floaters
+Backups are sorted floaters first, then agents, then pod leads (`BACKUP_ORDER`, line 30): floaters
 exist to cover gaps, and pod leads should be asked last. Inactive people and paused brand-processes
-are dropped here (line 56).
+are dropped here (line 64).
 
 ### 4.6 The roster being built: [plan.ts](../src/lib/scheduler/plan.ts)
 
 `RosterPlan` is a grid of cells, one per person per day, stored in a `Map` with the key
 `"employeeId|date"`. An empty cell means "on duty, nothing decided yet".
 
-- `isOff` ([24-27](../src/lib/scheduler/plan.ts#L24-L27)): away all day? A public HOLIDAY is
+- `isOff` ([31-34](../src/lib/scheduler/plan.ts#L31-L34)): away all day? A public HOLIDAY is
   deliberately _not_ "off" here: a backup can still be called in on a holiday (and earns a
   comp-off).
-- `canTakeWork` ([30-33](../src/lib/scheduler/plan.ts#L30-L33)): not off, and not a cell the
+- `canTakeWork` ([37-40](../src/lib/scheduler/plan.ts#L37-L40)): not off, and not a cell the
   manager locked by editing it.
-- `assign` ([39-46](../src/lib/scheduler/plan.ts#L39-L46)): add a brand-process to the person's day.
+- `assign` ([47-56](../src/lib/scheduler/plan.ts#L47-L56)): add a brand-process to the person's day.
 
 ### 4.7 The generator: [generate.ts](../src/lib/scheduler/generate.ts)
 
 The header ([lines 4-11](../src/lib/scheduler/generate.ts#L4-L11)) lists the phases. The function
-([22-72](../src/lib/scheduler/generate.ts#L22-L72)) does them in order, each one filling more cells:
+([22-89](../src/lib/scheduler/generate.ts#L22-L89)) does them in order, each one filling more cells:
 
-1. **Manager edits first** ([31-40](../src/lib/scheduler/generate.ts#L31-L40)): cells the manager
+1. **Manager edits first** ([36-49](../src/lib/scheduler/generate.ts#L36-L49)): cells the manager
    edited are kept and `locked`, _unless_ leave was approved for that day afterwards: leave is a
-   hard fact and wins.
-2. **Absences** ([42-46](../src/lib/scheduler/generate.ts#L42-L46)): leave, comp-off, unavailable.
-3. **Days with nothing to do** (`markDaysWithoutWork`, line 48): if none of someone's brands
+   hard fact and wins. A brand-process paused since the edit is dropped from the cell.
+2. **Absences** ([51-57](../src/lib/scheduler/generate.ts#L51-L57)): leave, comp-off, unavailable.
+3. **Days with nothing to do** (`markDaysWithoutWork`, line 61): if none of someone's brands
    operate that day, it becomes a HOLIDAY (public holiday) or counts as their weekly off.
-4. **Weekly offs** (`planWeeklyOffs`, line 49): see 4.8.
-5. **Work** (`assignWork`, line 50): see 4.9.
-6. **Turn the grid into entries** ([52-65](../src/lib/scheduler/generate.ts#L52-L65)): an untouched
+4. **Weekly offs** (`planWeeklyOffs`, line 62): see 4.8.
+5. **Work** (`assignWork`, line 63): see 4.9.
+6. **Turn the grid into entries** ([65-80](../src/lib/scheduler/generate.ts#L65-L80)): an untouched
    cell becomes `WORK` with nothing assigned (on duty, free).
-7. **Check it** ([67-71](../src/lib/scheduler/generate.ts#L67-L71)): the generator never marks its
+7. **Check it** ([82-88](../src/lib/scheduler/generate.ts#L82-L88)): the generator never marks its
    own homework. It calls the same `validateRoster` used everywhere else, and works out the
    comp-offs earned.
 
@@ -381,31 +381,31 @@ The costs ([line 13](../src/lib/scheduler/weeklyOffs.ts#L13)):
 
 So: **client coverage beats a preferred day off** (D7), because 100,000 > 500.
 
-- `offCost` ([23-54](../src/lib/scheduler/weeklyOffs.ts#L23-L54)) adds these up for one person and
+- `offCost` ([25-62](../src/lib/scheduler/weeklyOffs.ts#L25-L62)) adds these up for one person and
   one day. For each brand-process they're primary on: would the others (or the backups) still
   cover? Then the same for brand-processes they back up. Then the preference.
-- `markDaysWithoutWork` ([61-81](../src/lib/scheduler/weeklyOffs.ts#L61-L81)): see phase 3 above.
+- `markDaysWithoutWork` ([69-94](../src/lib/scheduler/weeklyOffs.ts#L69-L94)): see phase 3 above.
   Floaters and pod leads have no brand of their own, so they're on duty unless it's a holiday.
-- `planWeeklyOffs` ([87-116](../src/lib/scheduler/weeklyOffs.ts#L87-L116)): week by week, person by
-  person. People with their own brands choose first; floaters and pod leads last (line 89), so
+- `planWeeklyOffs` ([100-135](../src/lib/scheduler/weeklyOffs.ts#L100-L135)): week by week, person by
+  person. People with their own brands choose first; floaters and pod leads last (line 105), so
   they stay free on days others need backups. For each off still owed it tries every undecided day
-  and keeps the cheapest; a tie keeps the earlier date (line 108).
+  and keeps the cheapest; a tie keeps the earlier date (line 126).
 
 Shared rule in [weeklyOffRule.ts](../src/lib/scheduler/weeklyOffRule.ts): a week at the edge of the
 month with fewer than 4 days doesn't earn an off (line 10), and `holidayMustStayOff`
-([22-32](../src/lib/scheduler/weeklyOffRule.ts#L22-L32)) stops anyone being called in on a holiday
+([22-35](../src/lib/scheduler/weeklyOffRule.ts#L22-L35)) stops anyone being called in on a holiday
 in a week where they haven't had their weekly off yet. It lives in one file so the generator, the
 validator and the suggestions can never disagree.
 
 ### 4.9 Assigning work: [assignWork.ts](../src/lib/scheduler/assignWork.ts)
 
-Day by day, two passes ([36-62](../src/lib/scheduler/assignWork.ts#L36-L62)):
+Day by day, two passes ([38-68](../src/lib/scheduler/assignWork.ts#L38-L68)):
 
-- **Pass 1, primaries** (lines 40-47): everyone on duty works their own brand-processes.
-- **Pass 2, backups** (lines 49-60): where a brand-process is still short, its _listed_ backups step
+- **Pass 1, primaries** (lines 44-51): everyone on duty works their own brand-processes.
+- **Pass 2, backups** (lines 53-66): where a brand-process is still short, its _listed_ backups step
   in, but only up to the shortfall.
 
-`canCover` ([14-29](../src/lib/scheduler/assignWork.ts#L14-L29)) is the hard-rule gate. Someone can
+`canCover` ([14-31](../src/lib/scheduler/assignWork.ts#L14-L31)) is the hard-rule gate. Someone can
 take a brand-process only if they're not off or locked, the holiday rule allows it, they have
 capacity left, and it's the **same shift** as their other work that day (D2).
 
@@ -415,23 +415,26 @@ gaps; the validator reports them and _suggests_ people, and the manager decides.
 
 ### 4.10 The checker: [validate.ts](../src/lib/scheduler/validate.ts)
 
-`validateRoster` ([153-176](../src/lib/scheduler/validate.ts#L153-L176)) works on **any** roster:
+`validateRoster` ([185-214](../src/lib/scheduler/validate.ts#L185-L214)) works on **any** roster:
 just generated, edited by hand, or generated before a new leave was approved. It never changes the
 roster; it only reports.
 
-1. **`reconcile`** ([27-34](../src/lib/scheduler/validate.ts#L27-L34)): if the saved roster shows
+1. **`reconcile`** ([27-43](../src/lib/scheduler/validate.ts#L27-L43)): if the saved roster shows
    someone working on a day they now have approved leave, treat them as away. This is how a late
-   leave shows up straight away (F3).
-2. **Coverage** (`computeCoverage` in [coverage.ts](../src/lib/scheduler/coverage.ts#L8-L32)): for
+   leave shows up straight away (F3). It also drops people no longer active, and brand-processes
+   paused or deleted since the roster was made (they need no cover, so they must not count toward
+   anyone's daily limit or shifts). `reconcileRoster`
+   ([49-52](../src/lib/scheduler/validate.ts#L49-L52)) exposes this for Publish (5.1).
+2. **Coverage** (`computeCoverage` in [coverage.ts](../src/lib/scheduler/coverage.ts#L8-L35)): for
    every required day and brand-process, count who covers it → `MET` / `SHORT` / `UNCOVERED` (C3).
-3. **Coverage conflicts** (`coverageConflicts`, [73-104](../src/lib/scheduler/validate.ts#L73-L104)):
+3. **Coverage conflicts** (`coverageConflicts`, [96-132](../src/lib/scheduler/validate.ts#L96-L132)):
    one error per short day, with a message in three parts: what's wrong ("needs 1 person on Mon
    18 Jan, but nobody is covering it"), why (`explainShortfall`: "Priya is on leave"), and what to do
    ("Could cover: Arjun…" or "Nobody available can cover it: needs a manager decision"). The type
-   depends on the cause ([64-68](../src/lib/scheduler/validate.ts#L64-L68)): someone away →
+   depends on the cause ([85-91](../src/lib/scheduler/validate.ts#L85-L91)): someone away →
    `OFF_OR_LEAVE_ON_REQUIRED_DAY` (D3); nobody at all → `NO_COVERAGE` (D1); some but not enough →
    `UNDER_MIN_STAFF` (D4).
-4. **Multi-brand gaps** (`multiBrandConflicts`, [107-149](../src/lib/scheduler/validate.ts#L107-L149)):
+4. **Multi-brand gaps** (`multiBrandConflicts`, [135-181](../src/lib/scheduler/validate.ts#L135-L181)):
    one person away who is primary on 2+ brands that need them that day (D5). Error if 2+ brands are
    left uncovered, warning if only one is.
 5. **Per-person checks** ([employeeChecks.ts](../src/lib/scheduler/employeeChecks.ts)):
@@ -440,18 +443,18 @@ roster; it only reports.
    - `WEEKLY_OFF_MISSING`: fewer weekly offs than owed (D6, hard);
    - `PREFERENCE_VIOLATED`: works their preferred day off. This is a **warning** that says why:
      "…needs 2 people that day (client coverage takes priority)" (`whyWorking`,
-     [66-81](../src/lib/scheduler/employeeChecks.ts#L66-L81)). That's D7.
-6. **Sort** ([163-174](../src/lib/scheduler/validate.ts#L163-L174)): by date, errors before
+     [72-87](../src/lib/scheduler/employeeChecks.ts#L72-L87)). That's D7.
+6. **Sort** ([199-212](../src/lib/scheduler/validate.ts#L199-L212)): by date, errors before
    warnings, then type and ids, so the list is always in the same order.
 
 ### 4.11 Suggesting cover: [suggestBackup.ts](../src/lib/scheduler/suggestBackup.ts)
 
-For each gap, `suggestCover` ([53-100](../src/lib/scheduler/suggestBackup.ts#L53-L100)) looks at
+For each gap, `suggestCover` ([59-110](../src/lib/scheduler/suggestBackup.ts#L59-L110)) looks at
 every employee and keeps only people who could take it **without breaking another hard rule**: on
 duty that day, not already on it, capacity left, same shift, and not in a week where the holiday
-must stay off (lines 63-77).
+must stay off (lines 71-85).
 
-Then `fit` ([23-51](../src/lib/scheduler/suggestBackup.ts#L23-L51)) ranks them by how natural a
+Then `fit` ([24-57](../src/lib/scheduler/suggestBackup.ts#L24-L57)) ranks them by how natural a
 choice they are:
 
 | Tier | Who                                                                 |
@@ -472,7 +475,7 @@ applied automatically.
 - [describe.ts](../src/lib/scheduler/describe.ts): shared wording ("Lumen Skincare · CS",
   "2 people", "A, B and C") so every message reads the same.
 - [summary.ts](../src/lib/scheduler/summary.ts): the headline numbers. Coverage % is rounded
-  **down** (line 24), so a month with even one gap never shows 100%. `diffConflicts` counts how many
+  **down** (line 26), so a month with even one gap never shows 100%. `diffConflicts` counts how many
   conflicts are new or resolved between two checks (used after every edit).
 - [compOffs.ts](../src/lib/scheduler/compOffs.ts): who worked a public holiday on real work → earns
   a comp-off.
@@ -481,7 +484,7 @@ applied automatically.
 
 Lumen Skincare's CS runs every day (`ALL_DAYS`), with Priya as the only primary and Arjun (the pod's
 floater) and Meera (the pod lead) as backups
-([demoData.ts:136-143](../src/server/seed/demoData.ts#L136-L143)). Priya has approved leave on
+([demoData.ts:143-150](../src/server/seed/demoData.ts#L143-L150)). Priya has approved leave on
 18–19 January.
 
 1. `calendar.ts`: Lumen · CS needs 1 person on 18 Jan.
@@ -504,58 +507,61 @@ Folder: [`src/server/services/`](../src/server/services). A service runs the ste
 
 ### 5.1 [rosterService.ts](../src/server/services/rosterService.ts): Generate, Validate, Publish
 
-- `generateMonth` ([40-51](../src/server/services/rosterService.ts#L40-L51)): explained in §1.
+- `generateMonth` ([40-54](../src/server/services/rosterService.ts#L40-L54)): explained in §1.
   `wasPublished` tells the UI to say "it's a draft again".
-- `checkStoredRoster` ([61-73](../src/server/services/rosterService.ts#L61-L73)): load the saved
+- `checkStoredRoster` ([64-78](../src/server/services/rosterService.ts#L64-L78)): load the saved
   roster and re-check it against **today's** data (leave may have been added since).
-- `validateMonth` ([76-84](../src/server/services/rosterService.ts#L76-L84)): re-check, save the
+- `validateMonth` ([81-90](../src/server/services/rosterService.ts#L81-L90)): re-check, save the
   conflicts, and report "3 new, 1 resolved since the last check".
-- `publishMonth` ([87-98](../src/server/services/rosterService.ts#L87-L98)): if there are errors and
-  the manager hasn't confirmed, return `needs_confirmation` instead of publishing (line 93). **The
+- `publishMonth` ([93-109](../src/server/services/rosterService.ts#L93-L109)): if there are errors and
+  the manager hasn't confirmed, return `needs_confirmation` instead of publishing (line 101). **The
   system never silently publishes an invalid roster.** Then credit holiday comp-offs and publish.
+  The comp-offs come from the reconciled roster (`reconcileRoster`), so someone whose leave for a
+  holiday was approved after generation doesn't earn one.
 - `RosterActionError` (line 37): an error whose message is safe to show the manager, e.g. "There
   is no roster for February 2027 yet. Generate it first."
 
 ### 5.2 [editService.ts](../src/server/services/editService.ts): manual changes (E7, R7, F1)
 
-Both edits go through `applyEdit` ([72-116](../src/server/services/editService.ts#L72-L116)):
+Both edits go through `applyEdit` ([74-131](../src/server/services/editService.ts#L74-L131)):
 
 1. load the month and the saved entries;
-2. validate **before** the change (line 93);
-3. make the change and mark it `isManualOverride: true` (lines 94-101);
-4. validate **after** (line 102);
-5. save the cell and the conflicts; a published roster goes back to draft (lines 103-105);
+2. validate **before** the change (line 97);
+3. make the change and mark it `isManualOverride: true`, keeping only active brand-processes (a
+   hand-made request can't save made-up ids) (lines 100-112);
+4. validate **after** (line 115);
+5. save the cell and the conflicts; a published roster goes back to draft (lines 116-118);
 6. return the difference: how many conflicts it fixed, how many it created, and the first 3 new
-   messages (lines 107-115), so the manager sees the impact of the edit.
+   messages (lines 122-130), so the manager sees the impact of the edit.
 
-- `editCell` ([40-45](../src/server/services/editService.ts#L40-L45)): set one person's day.
-- `assignCover` ([48-70](../src/server/services/editService.ts#L48-L70)): "Apply suggestion". It
+- `editCell` ([40-46](../src/server/services/editService.ts#L40-L46)): set one person's day.
+- `assignCover` ([49-72](../src/server/services/editService.ts#L49-L72)): "Apply suggestion". It
   re-checks that the gap is still open and the person is still a valid suggestion (the page could
   be out of date if someone added a leave in the meantime).
 
 ### 5.3 [overviewService.ts](../src/server/services/overviewService.ts): the Overview page
 
-`getMonthOverview` ([67-97](../src/server/services/overviewService.ts#L67-L97)) counts the team,
+`getMonthOverview` ([67-101](../src/server/services/overviewService.ts#L67-L101)) counts the team,
 loads the roster and **re-validates it live** on every page load. That's why a newly added leave
 appears on the Overview immediately, without pressing anything (R8, F3). `describeConflicts`
-([100-134](../src/server/services/overviewService.ts#L100-L134)) swaps ids for names, so the page
+([104-139](../src/server/services/overviewService.ts#L104-L139)) swaps ids for names, so the page
 needs no lookups of its own.
 
 ### 5.4 [rosterViewService.ts](../src/server/services/rosterViewService.ts): the roster views
 
-`loadRosterMonth` ([28-53](../src/server/services/rosterViewService.ts#L28-L53)): one batched load
+`loadRosterMonth` ([28-56](../src/server/services/rosterViewService.ts#L28-L56)): one batched load
 for all five views, also re-validated live. "Today" is worked out in India's time zone (line 17) so
 the right column is highlighted.
 
 ### 5.5 [adminService.ts](../src/server/services/adminService.ts): management pages and reset
 
-- `saveEntity` / `deleteEntity` ([33-48](../src/server/services/adminService.ts#L33-L48)): save or
+- `saveEntity` / `deleteEntity` ([33-51](../src/server/services/adminService.ts#L33-L51)): save or
   remove a row. The roster isn't regenerated; the views re-check it live, so the impact shows at
   once.
-- Comp-offs ([54-88](../src/server/services/adminService.ts#L54-L88)): setting a comp-off's "use on"
+- Comp-offs ([57-94](../src/server/services/adminService.ts#L57-L94)): setting a comp-off's "use on"
   date creates (or moves, or removes) a matching approved comp-off leave, so the engine treats it
   like any other absence.
-- `resetDemoData` ([91-95](../src/server/services/adminService.ts#L91-L95)): calls the SQL reset
+- `resetDemoData` ([97-101](../src/server/services/adminService.ts#L97-L101)): calls the SQL reset
   function with the seed, then generates January 2027.
 
 ---
@@ -568,21 +574,21 @@ The file starts with `"use server"`: these functions run on the server, but the 
 them. **Treat them like public API endpoints**: anyone could call them with anything.
 
 Each action follows the same three steps (e.g. `editCellAction`,
-[67-73](../src/features/roster/actions.ts#L67-L73)):
+[73-81](../src/features/roster/actions.ts#L73-L81)):
 
 1. **Check the input** with a Zod schema (`safeParse` never throws; it returns success or the
    error).
 2. **Call the service** inside `run()`.
 3. **Return a plain result**: `{ ok: true, data }` or `{ ok: false, error: "friendly text" }`.
 
-`run()` ([28-38](../src/features/roster/actions.ts#L28-L38)) is shared: on success it calls
+`run()` ([28-41](../src/features/roster/actions.ts#L28-L41)) is shared: on success it calls
 `revalidatePath("/", "layout")`, which tells Next.js to refresh every page (they all show the
 roster). On failure it logs the real error on the server and shows the manager a friendly one.
 
 ### 6.2 Roster input rules: [features/roster/schema.ts](../src/features/roster/schema.ts)
 
 - `monthSchema`: must look like `2027-01`.
-- `cellEditSchema` ([25-33](../src/features/roster/schema.ts#L25-L33)): a valid employee UUID, a real
+- `cellEditSchema` ([26-34](../src/features/roster/schema.ts#L26-L34)): a valid employee UUID, a real
   date, an allowed status, at most 20 brand-processes, and the date must be inside the month
   (`.refine`).
 - `assignCoverSchema`: the same idea for "Apply suggestion".
@@ -591,20 +597,20 @@ roster). On failure it logs the real error on the server and shows the manager a
 
 **One** set of actions serves every management page. Each page binds which entity it is, e.g.
 `saveEntityAction.bind(null, "holidays", null)`. `saveEntityAction`
-([32-52](../src/features/admin/actions.ts#L32-L52)):
+([36-58](../src/features/admin/actions.ts#L36-L58)):
 
 1. checks the entity name and row id are valid;
-2. reads the form ([fields.ts `readForm`](../src/features/admin/fields.ts#L188-L219)) and checks it
+2. reads the form ([fields.ts `readForm`](../src/features/admin/fields.ts#L194-L229)) and checks it
    with that entity's Zod schema;
 3. saves through the service and answers "Saved. The roster has been re-checked."
 
 ### 6.4 Form fields and rules: [fields.ts](../src/features/admin/fields.ts) and [schemas.ts](../src/features/admin/schemas.ts)
 
-- `ENTITY_FIELDS` ([fields.ts:24-181](../src/features/admin/fields.ts#L24-L181)) lists every form's
+- `ENTITY_FIELDS` ([fields.ts:28-187](../src/features/admin/fields.ts#L28-L187)) lists every form's
   fields: name, label, kind (text, number, select, weekdays…), limits. The same list draws the form
   in the browser **and** reads the submitted data on the server. Adding a column to a form = adding
   one line here (S4).
-- `ENTITY_SCHEMAS` ([schemas.ts:21-97](../src/features/admin/schemas.ts#L21-L97)) holds the Zod
+- `ENTITY_SCHEMAS` ([schemas.ts:22-100](../src/features/admin/schemas.ts#L22-L100)) holds the Zod
   rules, with messages written for the manager: "The leave ends before it starts.", "A custom
   calendar needs at least one operating day.", "A comp-off can only be used after the day it was
   earned."
@@ -639,28 +645,28 @@ file is opened in Excel (CSV injection).
 The selected month is stored as `?month=2027-01` in the URL, not in React state
 ([comment, lines 13-16](../src/components/layout/MonthPicker.tsx#L13-L16)). Why: server components
 can read the URL, every page agrees on the month, and a copied link opens the same month.
-`go()` ([23-27](../src/components/layout/MonthPicker.tsx#L23-L27)) changes only `month` in the URL.
+`go()` ([23-29](../src/components/layout/MonthPicker.tsx#L23-L29)) changes only `month` in the URL.
 [month.ts `parseMonth`](../src/lib/month.ts) makes a bad value fall back to the demo month.
 
 ### 7.3 Generate · Validate · Publish: [RosterActions.tsx](../src/components/layout/RosterActions.tsx)
 
 A client component (it needs clicks).
 
-- `useTransition` ([38](../src/components/layout/RosterActions.tsx#L38)) gives `isPending`, used to
+- `useTransition` ([40](../src/components/layout/RosterActions.tsx#L40)) gives `isPending`, used to
   disable all three buttons while one runs, so nobody double-clicks.
-- `start()` ([42-48](../src/components/layout/RosterActions.tsx#L42-L48)) remembers which button
+- `start()` ([44-51](../src/components/layout/RosterActions.tsx#L44-L51)) remembers which button
   is running, so only that one shows a spinner.
 - `publish(false)` first. If the server answers `needs_confirmation`, a dialog opens
-  ([86-89](../src/components/layout/RosterActions.tsx#L86-L89)): "Publish with 5 open errors?" with
+  ([93-96](../src/components/layout/RosterActions.tsx#L93-L96)): "Publish with 5 open errors?" with
   **Review first** or **Publish anyway**, which calls `publish(true)`
-  ([122-144](../src/components/layout/RosterActions.tsx#L122-L144)). The server checks this too,
+  ([130-153](../src/components/layout/RosterActions.tsx#L130-L153)). The server checks this too,
   so it can't be skipped.
 - Results show as toasts, worded by [rosterActionText.ts](../src/components/layout/rosterActionText.ts).
 
 ### 7.4 Overview page
 
 [page.tsx](../src/app/%28dashboard%29/page.tsx) → `<Suspense fallback={<OverviewSkeleton />}>` →
-[OverviewContent.tsx](../src/components/overview/OverviewContent.tsx#L19-L42), a server component
+[OverviewContent.tsx](../src/components/overview/OverviewContent.tsx#L19-L46), a server component
 that reads the month, calls `getMonthOverview`, then shows:
 
 - [StatCards](../src/components/overview/StatCards.tsx): employees, brands, coverage %, errors and
@@ -680,25 +686,25 @@ All five views share one path:
    URL is a variable".
 2. [RosterPage.tsx](../src/components/roster/RosterPage.tsx): the frame, with a skeleton while
    loading.
-3. [RosterViewContent.tsx](../src/components/roster/RosterViewContent.tsx#L26-L75): loads the month
+3. [RosterViewContent.tsx](../src/components/roster/RosterViewContent.tsx#L26-L81): loads the month
    (`loadRosterMonth`), shows an empty state if there's no roster, otherwise builds the view and
    draws the grid, legend and CSV button.
 4. **Building the view** (pure functions, unit-tested):
-   - [scope.ts `resolveScope`](../src/lib/roster/scope.ts#L23-L117) decides **who and what** the
+   - [scope.ts `resolveScope`](../src/lib/roster/scope.ts#L23-L120) decides **who and what** the
      view shows. Company: everyone, grouped by pod. Pod: its team and its brands. Brand: its
      primaries and backups (and labels it "Single-resource" or "Multi-employee"). Process: every
      brand running it. Employee: one person and what they're assigned to.
-   - [buildRosterView.ts](../src/lib/roster/buildRosterView.ts#L28-L127) turns that into rows and
+   - [buildRosterView.ts](../src/lib/roster/buildRosterView.ts#L29-L137) turns that into rows and
      cells: the label in each cell (`W`, `Off`, `L`, `CO`, `H`, `NA`, or on a brand view the process
      code), a tooltip ("Priya · Mon 18 Jan: on leave"), and a red or orange ring if that person has
      an error or warning that day. `coverageRows`
-     ([129-156](../src/lib/roster/buildRosterView.ts#L129-L156)) builds one ✓ / ⚠ / ✕ row per
+     ([139-166](../src/lib/roster/buildRosterView.ts#L139-L166)) builds one ✓ / ⚠ / ✕ row per
      brand-process.
 5. **Drawing it**: [RosterGrid.tsx](../src/components/roster/RosterGrid.tsx), a server component.
    It's an HTML `<table>`. The name column and date row are `sticky`, so they stay visible while you
    scroll. Every cell is a `<button>` carrying `data-date`, `data-status`, `data-bps`
-   ([141-158](../src/components/roster/RosterGrid.tsx#L141-L158)). Sundays, holidays and today are
-   shaded (`dayShade`, [198-203](../src/components/roster/RosterGrid.tsx#L198-L203)).
+   ([153-170](../src/components/roster/RosterGrid.tsx#L153-L170)). Sundays, holidays and today are
+   shaded (`dayShade`, [212-217](../src/components/roster/RosterGrid.tsx#L212-L217)).
 
 ### 7.6 Editing a cell (E7)
 
@@ -706,13 +712,13 @@ A neat trick that keeps the page fast:
 
 - [GridEditor.tsx](../src/components/roster/GridEditor.tsx) is a **client** component wrapped around
   the **server-rendered** grid. Instead of giving 1,000 cells a click handler each, it puts **one**
-  `onClick` on the wrapper ([40-51](../src/components/roster/GridEditor.tsx#L40-L51)). When you
+  `onClick` on the wrapper ([41-54](../src/components/roster/GridEditor.tsx#L41-L54)). When you
   click, it finds which button was clicked (`closest("button[data-date]")`), reads the cell's
   `data-*` values, and opens a side panel.
 - [CellEditForm.tsx](../src/components/roster/CellEditForm.tsx): pick a status, and for WORK tick
   which brand-processes to cover (assigned ones are listed; others under "Also cover…").
   **Save and re-check** calls `editCellAction`
-  ([49-59](../src/components/roster/CellEditForm.tsx#L49-L59)).
+  ([58-69](../src/components/roster/CellEditForm.tsx#L58-L69)).
 - [impactText.ts](../src/components/roster/impactText.ts) shows the result: what it fixed, what it
   broke, and the first new problems in words (R7).
 
@@ -721,15 +727,15 @@ A neat trick that keeps the page fast:
 [ConflictPanel.tsx](../src/components/roster/ConflictPanel.tsx):
 
 - Errors are always shown; warnings are folded inside a `<details>`
-  ([49-65](../src/components/roster/ConflictPanel.tsx#L49-L65)) with the note "preferences overridden
+  ([50-66](../src/components/roster/ConflictPanel.tsx#L50-L66)) with the note "preferences overridden
   to keep clients covered". That's the hard-vs-soft distinction (D7) made visible.
-- Conflicts are grouped by day ([78-80](../src/components/roster/ConflictPanel.tsx#L78-L80)).
+- Conflicts are grouped by day ([79-81](../src/components/roster/ConflictPanel.tsx#L79-L81)).
 - A gap with no candidates gets a red **Needs decision** badge
-  ([107-119](../src/components/roster/ConflictPanel.tsx#L107-L119)): "clearly flagged for the
+  ([108-122](../src/components/roster/ConflictPanel.tsx#L108-L122)): "clearly flagged for the
   manager" (D8).
 - A gap with candidates gets "Fix it: choose who covers", listing each person, the reason
   ("Floater in the same pod") and spare capacity
-  ([136-170](../src/components/roster/ConflictPanel.tsx#L136-L170)).
+  ([139-173](../src/components/roster/ConflictPanel.tsx#L139-L173)).
 - [AssignCoverButton.tsx](../src/components/roster/AssignCoverButton.tsx) calls `assignCoverAction`,
   then shows the impact. One click, but the manager chose who.
 - [SeverityBadge.tsx](../src/components/roster/SeverityBadge.tsx) always pairs the colour with an
@@ -746,14 +752,14 @@ code:
   [RuleSections](../src/components/admin/sections/RuleSections.tsx),
   [TimeOffSections](../src/components/admin/sections/TimeOffSections.tsx)) load the rows and say
   which **columns** to show and the **default values** for "Add" (e.g. a new employee gets 1
-  weekly off and capacity 4, [TeamSections.tsx:29-35](../src/components/admin/sections/TeamSections.tsx#L29-L35)).
-- [AdminSection.tsx](../src/components/admin/AdminSection.tsx#L35-L115) draws the table with
+  weekly off and capacity 4, [TeamSections.tsx:32-38](../src/components/admin/sections/TeamSections.tsx#L32-L38)).
+- [AdminSection.tsx](../src/components/admin/AdminSection.tsx#L35-L122) draws the table with
   **Add**, **Edit** and **Remove**. It binds the entity and row id into the server action
-  (`saveEntityAction.bind(null, entity, row.id)`, line 100).
+  (`saveEntityAction.bind(null, entity, row.id)`, line 107).
 - [EntitySheet.tsx](../src/components/admin/EntitySheet.tsx) opens the form in a side panel.
 - [EntityForm.tsx](../src/components/admin/EntityForm.tsx) draws any form from its field list.
   It submits with `onSubmit` rather than `<form action>`
-  ([44-50](../src/components/admin/EntityForm.tsx#L44-L50)), because React 19 clears a form after a
+  ([46-52](../src/components/admin/EntityForm.tsx#L46-L52)), because React 19 clears a form after a
   form action, which would wipe what the manager typed when the server rejects it. Errors from the
   server appear in a red box with `role="alert"` so screen readers announce them.
 - [DeleteButton.tsx](../src/components/admin/DeleteButton.tsx) asks "Are you sure?" first.
@@ -780,8 +786,8 @@ code:
   Sneha covering two brands for D5.
 - [buildSeed.ts](../src/server/seed/buildSeed.ts) turns that into database rows. Ids are fixed and
   readable, e.g. employee #3 = `00000000-0000-4000-8002-000000000003`
-  ([35-54](../src/server/seed/buildSeed.ts#L35-L54)), so a reset always gives the same ids and links
-  keep working. `lookup` ([57-67](../src/server/seed/buildSeed.ts#L57-L67)) fails loudly on a
+  ([35-56](../src/server/seed/buildSeed.ts#L35-L56)), so a reset always gives the same ids and links
+  keep working. `lookup` ([59-69](../src/server/seed/buildSeed.ts#L59-L69)) fails loudly on a
   typo such as an unknown employee key.
 - [scripts/seed.ts](../scripts/seed.ts) loads it from your machine (`npm run db:seed`); the
   **Reset demo data** button does the same from the app.
@@ -790,7 +796,7 @@ code:
 
 ## 9. Tests
 
-**Unit tests (Vitest)**, run with `npm test`. There are 104 of them, and they finish in about a
+**Unit tests (Vitest)**, run with `npm test`. There are 107 of them, and they finish in about a
 second, because the engine is pure.
 
 | File                                                                                                                                                                                                                                                                       | What it proves                                                                               |
