@@ -1,0 +1,37 @@
+import { CalendarDays } from "lucide-react";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { ConflictPanel } from "@/components/roster/ConflictPanel";
+import { formatMonth, parseMonth } from "@/lib/month";
+import { getMonthOverview } from "@/server/services/overviewService";
+import { RosterStatusBanner } from "./RosterStatusBanner";
+import { StatCards } from "./StatCards";
+
+type OverviewContentProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+/** Reads the month from the URL and the roster from the database, so it renders inside Suspense. */
+export async function OverviewContent({
+  searchParams,
+}: OverviewContentProps): Promise<React.ReactElement> {
+  const month = parseMonth((await searchParams).month);
+  const overview = await getMonthOverview(month);
+
+  return (
+    <>
+      <StatCards {...overview} />
+      {overview.roster ? (
+        <>
+          <RosterStatusBanner roster={overview.roster} />
+          <ConflictPanel conflicts={overview.conflicts} />
+        </>
+      ) : (
+        <EmptyState
+          icon={CalendarDays}
+          title={`No roster for ${formatMonth(month)} yet`}
+          description="Press Generate in the header to build a draft. The engine plans weekly offs, staffs every brand-process and lists anything that needs your attention."
+        />
+      )}
+    </>
+  );
+}

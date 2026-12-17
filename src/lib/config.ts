@@ -4,3 +4,6 @@
 export const DEFAULT_MONTH = "2027-01";
 
 export const APP_NAME = "Smart Roster";
+
+/** Timestamps (generated / published at) are shown in the operations team's time zone (ASSUMPTIONS T2). */
+export const APP_TIME_ZONE = "Asia/Kolkata";

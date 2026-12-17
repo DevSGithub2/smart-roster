@@ -1,0 +1,66 @@
+import { CircleCheck, FileClock, Info, AlertTriangle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { APP_TIME_ZONE } from "@/lib/config";
+import type { RosterStatusView } from "@/server/services/overviewService";
+
+const timestamp = new Intl.DateTimeFormat("en-IN", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: APP_TIME_ZONE,
+});
+
+/** Where the month's roster is in its life: draft -> reviewed -> published (CLAUDE.md §8 step 7). */
+export function RosterStatusBanner({ roster }: { roster: RosterStatusView }): React.ReactElement {
+  const { newConflicts, resolvedConflicts } = roster.sinceLastCheck;
+  const changed = newConflicts + resolvedConflicts > 0;
+
+  return (
+    <div className="bg-card flex flex-col gap-2 rounded-xl border px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <StatusBadge roster={roster} />
+        <span className="text-muted-foreground">
+          Generated {timestamp.format(new Date(roster.generatedAt))}
+          {roster.publishedAt &&
+            ` · last published ${timestamp.format(new Date(roster.publishedAt))}`}
+        </span>
+      </div>
+      <p className="text-muted-foreground">
+        {roster.status === "draft"
+          ? "Review the conflicts below, then Publish. Generate again any time: hand-edited cells are kept."
+          : "Leaves and rule changes made after publishing are re-checked live below."}
+      </p>
+      {changed && (
+        <p className="flex items-start gap-2 text-blue-700 dark:text-blue-300">
+          <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+          Data changed since the last saved check: {newConflicts} new, {resolvedConflicts} resolved.
+          Press Validate to save this check.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function StatusBadge({ roster }: { roster: RosterStatusView }): React.ReactElement {
+  if (roster.status === "draft") {
+    return (
+      <Badge variant="secondary">
+        <FileClock aria-hidden />
+        Draft
+      </Badge>
+    );
+  }
+  if (roster.publishedWithErrors) {
+    return (
+      <Badge className="bg-orange-500/10 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
+        <AlertTriangle aria-hidden />
+        Published with errors
+      </Badge>
+    );
+  }
+  return (
+    <Badge className="bg-green-500/10 text-green-700 dark:bg-green-500/20 dark:text-green-300">
+      <CircleCheck aria-hidden />
+      Published
+    </Badge>
+  );
+}

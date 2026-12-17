@@ -1,0 +1,63 @@
+import { AlertTriangle, Building2, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { MonthOverview } from "@/server/services/overviewService";
+
+type Stat = { label: string; icon: LucideIcon; value: React.ReactNode; detail: string };
+
+/** Headline numbers for the month (CLAUDE.md §12). Coverage and conflicts wait for a roster. */
+export function StatCards({ team, summary }: MonthOverview): React.ReactElement {
+  const stats: Stat[] = [
+    {
+      label: "Employees",
+      icon: Users,
+      value: team.employees,
+      detail: `active in ${team.pods} pod${team.pods === 1 ? "" : "s"}`,
+    },
+    {
+      label: "Brands",
+      icon: Building2,
+      value: team.brands,
+      detail: `${team.brandProcesses} brand-processes to staff`,
+    },
+    {
+      label: "Coverage",
+      icon: ShieldCheck,
+      value: summary ? `${summary.coveragePct}%` : "—",
+      detail: summary
+        ? `${summary.coveredDays} of ${summary.requiredDays} required days fully staffed`
+        : "Generate a roster to see coverage",
+    },
+    {
+      label: "Open conflicts",
+      icon: AlertTriangle,
+      value: summary ? (
+        <>
+          <span className={summary.errors > 0 ? "text-red-700 dark:text-red-300" : undefined}>
+            {summary.errors}
+          </span>
+          <span className="text-muted-foreground text-base font-normal"> errors</span>
+        </>
+      ) : (
+        "—"
+      ),
+      detail: summary ? `and ${summary.warnings} warnings (preferences)` : "Nothing checked yet",
+    },
+  ];
+
+  return (
+    <section aria-label="Summary" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {stats.map(({ label, icon: Icon, value, detail }) => (
+        <Card key={label}>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle className="text-muted-foreground text-sm font-medium">{label}</CardTitle>
+            <Icon className="text-muted-foreground size-4" aria-hidden />
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-semibold">{value}</p>
+            <p className="text-muted-foreground mt-1 text-xs">{detail}</p>
+          </CardContent>
+        </Card>
+      ))}
+    </section>
+  );
+}
