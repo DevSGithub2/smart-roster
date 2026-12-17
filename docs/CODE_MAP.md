@@ -9,7 +9,8 @@ Every source file starts with a header comment:
 ```
 
 Files that already had a detailed explanation (the scheduling engine, the SQL migrations) only got
-the `[LAYER]` tag on top of it. This page is the map that ties the layers together, and covers the
+the `[LAYER]` tag on top of it. For a beginner-friendly explanation of what the code does, block by block, read
+[CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md). This page is the map that ties the layers together, and covers the
 files that cannot hold comments (JSON).
 
 ## The layers

@@ -486,3 +486,11 @@ email, rehearsal).
   the production build all pass.
 - `docs/CODE_MAP.md`: key to the layer tags, the Generate click end to end, the engine in reading
   order, and the JSON/config files that cannot hold comments.
+
+## Code walkthrough doc (2026-12-17) ✅
+
+- `docs/CODE_WALKTHROUGH.md`: a beginner-friendly tour of the whole codebase (glossary, the
+  Generate click end to end, database, database code, engine with a worked F1 example, services,
+  server actions, frontend, demo data, tests, ten likely interview questions), with links to the
+  exact lines. Dev chose a separate doc over detailed inline comments, so the code stays clean for
+  reviewers. Every link checked to resolve.
