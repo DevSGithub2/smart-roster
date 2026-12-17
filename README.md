@@ -51,7 +51,7 @@ flowchart TD
 
 - **Engine is pure**: `generateRoster(input) → entries + coverage + conflicts` and
   `validateRoster(input, entries) → coverage + conflicts`. No database or UI code. That makes it
-  deterministic (same input, same roster) and unit-tested (97 tests, including mutation checks).
+  deterministic (same input, same roster) and unit-tested (101 tests, including mutation checks).
 - **One validator for everything**: generation, manual edits, "Apply suggestion", and the live
   re-check on every page load all call the same `validateRoster`.
 - **Server-only data access**: the browser never talks to Supabase. Writes go through Zod-checked
@@ -125,8 +125,8 @@ their pod, and storing conflicts per change instead of recomputing on every view
 (1) Roles and login: pod leads edit their pod, and the ops manager publishes. (2) A leave approval
 workflow with notifications. (3) Multiple shifts and half-day leave (today: one day shift,
 full-day leave). (4) "What-if" comparison of two plans before publishing. (5) AI-written conflict
-summaries (Claude API, explanation only, never deciding). (6) Playwright end-to-end tests for the
-UI flows that are verified by hand today.
+summaries (Claude API, explanation only, never deciding). (6) Run the browser tests on every push,
+against a separate test database instead of the shared demo.
 
 ## Run locally
 
@@ -156,13 +156,36 @@ npm run dev                  # http://localhost:3000, then press Generate
 | `npm run typecheck` | Generate route types and run `tsc`                                |
 | `npm run lint`      | ESLint                                                            |
 | `npm test`          | Vitest (engine, views, forms, data mapping)                       |
+| `npm run test:e2e`  | Playwright browser tests (see below)                              |
 | `npm run format`    | Prettier                                                          |
 | `npm run db:push`   | Apply new migrations to the linked Supabase project               |
 | `npm run db:seed`   | Reset the database to the demo dataset                            |
 | `npm run db:types`  | Regenerate `src/server/db/database.types.ts` from the live schema |
 
+### Browser tests
+
+`npm run test:e2e` builds the app, starts it on port 3100 and clicks through it in Chromium
+(`e2e/`, 27 tests). It covers:
+
+- **The manager's month:** generate, validate, fix a gap with a suggested backup, edit a cell,
+  add and remove a late leave, edit a table row, publish with open errors.
+- **Every roster view** (company, pod, brand, process, employee) and the CSV export.
+- **Every page at 360–1440 px**, failing if a page scrolls sideways.
+
+Any error in the browser console fails the test that caused it.
+
+```bash
+npx playwright install chromium                                     # once
+npm run test:e2e                                                    # local build, uses .env.local
+E2E_BASE_URL=https://smart-roster-five.vercel.app npm run test:e2e  # or test the live demo
+```
+
+The tests use a real database: the one in `.env.local`, or the live demo's. They change its data
+while they run, and press **Reset demo data** before the first test and after the last, so the
+demo ends as seeded even when a test fails. `npx playwright show-report` opens the last run's report.
+
 ## Tech stack
 
 Next.js 16 (App Router) + TypeScript (strict) · Tailwind CSS + shadcn/ui · Supabase (Postgres, RLS)
-· Zod · Vitest · Vercel (functions in Mumbai, next to the database). The scheduling engine is
-plain, deterministic TypeScript, with no solver library and no AI making decisions.
+· Zod · Vitest · Playwright · Vercel (functions in Mumbai, next to the database). The scheduling
+engine is plain, deterministic TypeScript, with no solver library and no AI making decisions.

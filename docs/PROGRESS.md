@@ -424,3 +424,27 @@ rehearse explaining the system (T1), send the email.
      and four helpers wrote enum values four ways: now one `humanize()` in `src/lib/labels.ts`.
 - No horizontal overflow on any of 10 pages at 360, 390, 768 and 1440 px.
 - typecheck ✓ · lint ✓ · format ✓ · build ✓ · tests 101/101.
+
+## Browser tests in the repo (2026-12-17) ✅
+
+- The browser QA is now part of the repo: `e2e/` (Playwright Test 1.66), run with
+  `npm run test:e2e`. Dev approved adding Playwright (CLAUDE.md §4 updated).
+- 27 tests, plus a setup and a teardown that press **Reset demo data**. Every run starts from the
+  seed and leaves the public demo clean, even when a test fails. A console error fails the test.
+  - `manager-flow.spec.ts` (in order): generate and validate, F1 assign a backup, E7 edit a cell,
+    F3 late leave (including the rejected-save check) and its removal, edit a table row, publish
+    with open errors.
+  - `views.spec.ts`: every view (E1 company grid with role labels, E2 pod, E3 brand via the
+    picker, E4 process, E5 employee), CSV, dark mode, not-found page.
+  - `layout.spec.ts`: 11 pages at 360, 390, 768 and 1440 px, plus the phone menu.
+- Runs against a local production build (default, port 3100) or any deployment via
+  `E2E_BASE_URL`. Both pass 29/29 (27 tests plus setup and teardown): 34 s locally, 46 s against
+  the live site.
+- Mutation check: putting back three fixed bugs (form reset, table overflow, lowercase role) made
+  exactly the matching tests fail (F3, E1 and three page-width tests) and no others.
+- Learned while writing them: with Cache Components, Next keeps the page you navigated away from in
+  the DOM, hidden with `display: none` (React `<Activity>`), so going back is instant. Checks made
+  after a click count only visible elements (`visible()` in `e2e/support.ts`).
+
+**Next step:** nothing left to build. Dev's items are listed under Step 13 (video, LinkedIn link,
+email, rehearsal).

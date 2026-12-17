@@ -196,7 +196,7 @@ demo video and interview.
 | Validation      | **Zod** for every API input and form                                               |
 | Scheduling      | **Plain TypeScript pure functions** — deterministic, no LLM, no scheduling library |
 | AI (optional)   | **Claude API** — only to _explain_ conflicts, never to decide the roster           |
-| Tests           | **Vitest** for the scheduler and validator                                         |
+| Tests           | **Vitest** for the scheduler and validator; **Playwright** browser tests in `e2e/` |
 | Hosting         | **Vercel** (app) + Supabase cloud (DB)                                             |
 | Package manager | pnpm (npm is acceptable if pnpm isn't installed — keep one lockfile)               |
 | Runtime         | Node.js 20+ ; latest stable Next.js App Router                                     |
@@ -249,6 +249,7 @@ Key design decisions (keep intact; they are README answers):
 docs/
   AI_Internship_Assessment.pdf  Job_Description.pdf
   ASSUMPTIONS.md  APPROACH.md
+e2e/                           # Playwright browser tests: manager flow, views, page widths
 src/
   app/
     (dashboard)/
