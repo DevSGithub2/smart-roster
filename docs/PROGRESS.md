@@ -282,6 +282,8 @@ exactly as the buttons call them)
   Validate → `newConflicts: 2`.
 - Bad input (month `2027-13`, wrong types) and "validate before generate" return friendly messages.
 - Demo data reset afterwards; live DB now holds a fresh January draft (992 entries, 25 conflicts).
+- **Deployed** (https://smart-roster-five.vercel.app): Overview renders the live roster; Validate and
+  Publish actions called on Vercel → 0 new / 0 resolved, Publish asks for confirmation, junk input rejected.
 - Tests 81/81 (13 new). Mutation checks: normal rounding instead of rounding down, or a broken
   new/resolved diff, or ignoring the employee in a conflict's identity → tests fail.
 - typecheck ✓ · lint ✓ · format ✓ · build ✓ (`/` is partially prerendered; data streams in).
