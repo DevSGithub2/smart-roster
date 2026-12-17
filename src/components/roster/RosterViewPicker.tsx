@@ -28,6 +28,20 @@ const KINDS: { kind: Kind; label: string }[] = [
   { kind: "employee", label: "Employee" },
 ];
 
+// How each list opens: below its box, left edges lined up, at least as wide as the box, with a
+// little padding round the items and a cap on height (the employee list has 30+ names, so it
+// scrolls). The default ("item-aligned") drew the list on top of the box, a few pixels off.
+const BELOW = {
+  position: "popper",
+  align: "start",
+  // The padding goes on the inner viewport (already exactly the box's width), so the list doesn't
+  // stick out past the box's right edge. It closes at once, without a fade-out: picking an option
+  // changes page, and Next.js keeps the old page (with its just-closed list) hidden for the Back
+  // button. With a fade-out, pressing Back would replay it and flash the old list for a moment.
+  className:
+    "max-h-[min(20rem,var(--radix-select-content-available-height))] [&_[data-radix-select-viewport]]:p-1 data-closed:animate-none",
+} as const;
+
 /** Switch between the five roster views (E1–E5) without losing the selected month. */
 export function RosterViewPicker({
   scope,
@@ -55,7 +69,7 @@ export function RosterViewPicker({
         <SelectTrigger className="w-36" aria-label="Roster view">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent {...BELOW}>
           {KINDS.map((k) => (
             <SelectItem key={k.kind} value={k.kind}>
               {k.label} view
@@ -70,7 +84,7 @@ export function RosterViewPicker({
           <SelectTrigger className="w-56" aria-label={`Choose ${scope.kind}`}>
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent {...BELOW}>
             {options[scope.kind].map((o) => (
               <SelectItem key={o.id} value={o.id}>
                 {o.name}

@@ -63,7 +63,8 @@ export async function RosterViewContent({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {picker}
-          <Button variant="outline" size="sm" asChild>
+          {/* Default size, so it is the same height and text size as the two dropdowns beside it. */}
+          <Button variant="outline" asChild>
             <a href={`/api/roster-csv?month=${month}`} download>
               <Download />
               Export CSV

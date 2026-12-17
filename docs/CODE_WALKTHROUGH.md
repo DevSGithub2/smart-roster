@@ -727,7 +727,7 @@ All five views share one path:
    URL is a variable".
 2. [RosterPage.tsx](../src/components/roster/RosterPage.tsx): the frame, with a skeleton while
    loading.
-3. [RosterViewContent.tsx](../src/components/roster/RosterViewContent.tsx#L26-L81): loads the month
+3. [RosterViewContent.tsx](../src/components/roster/RosterViewContent.tsx#L26-L82): loads the month
    (`loadRosterMonth`), shows an empty state if there's no roster, otherwise builds the view and
    draws the CSV button, the colour key (Legend, right above the grid) and the grid.
 4. **Building the view** (pure functions, unit-tested):

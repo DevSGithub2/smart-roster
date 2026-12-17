@@ -650,3 +650,20 @@ grid.
 - Checked on a local build: screenshots of Roster, Overview, Employees and a scrolled header at
   1640 px and the phone roster at 390 px; no sideways scroll at 360 / 390 / 768 / 1024 / 1440 /
   1920 px on 4 pages. 113/113 tests, typecheck, lint, format, build.
+
+## View picker dropdowns (2026-12-18) ✅
+
+Dev's screenshot: the pod list opened on top of its box, a few pixels to the right, and the
+Export CSV button was smaller than the dropdowns beside it.
+
+- The view and item lists (`RosterViewPicker`) now open **below** their box (Radix "popper"
+  mode), left edges lined up, exactly the box's width, 4 px gap, padding inside the list, and at
+  most 320 px tall (the 30+ employee list scrolls).
+- Export CSV uses the default button size, so all three controls are 32 px tall with the same
+  text size.
+- The lists close without a fade-out. Next.js keeps the previous page hidden for the Back button;
+  with a fade-out, pressing Back replayed it and would flash the old list. Checked: the hidden
+  copy is never visible and is gone the moment you go back.
+- Checked on a local build: measured box vs list (same left edge and width) for the pod and
+  employee lists at 1440 px and the brand list at 390 px (no sideways scroll); screenshots
+  reviewed.
