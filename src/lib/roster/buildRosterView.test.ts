@@ -89,6 +89,18 @@ describe("buildRosterView", () => {
     expect(summary.assignments.some((a) => a.label.startsWith("Lumen"))).toBe(true);
   });
 
+  it("names pod leads and floaters next to their name, in sentence case", () => {
+    const rows = buildRosterView(data, { kind: "company" })!.groups.flatMap((g) => g.rows);
+    const detailOf = (name: string): string => rows.find((r) => r.name.startsWith(name))!.detail;
+    expect(detailOf("Meera")).toBe("Pod lead");
+    expect(detailOf("Arjun")).toBe("Floater");
+    expect(detailOf("Priya")).toBe("");
+    const meera = data.input.employees.find((e) => e.name.startsWith("Meera"))!;
+    expect(buildRosterView(data, { kind: "employee", id: meera.id })!.description).toMatch(
+      /^Pod lead · Pod Alpha · up to \d+ brand-processes a day$/,
+    );
+  });
+
   it("flags cells of employees involved in a conflict", () => {
     const view = buildRosterView(data, { kind: "company" })!;
     const flagged = view.groups

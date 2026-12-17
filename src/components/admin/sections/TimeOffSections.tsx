@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { humanize } from "@/lib/labels";
 import type { Tables } from "@/server/db/database.types";
 import { listRows } from "@/server/db/admin";
 import { loadDirectory } from "@/server/services/adminData";
@@ -47,7 +48,7 @@ export async function TimeOffSections(): Promise<React.ReactElement> {
             cell: (l) =>
               l.start_date === l.end_date ? l.start_date : `${l.start_date} → ${l.end_date}`,
           },
-          { header: "Type", cell: (l) => l.type.replace("_", "-") },
+          { header: "Type", cell: (l) => humanize(l.type) },
           { header: "Status", cell: (l) => STATUS_BADGE[l.status] },
           { header: "Reason", cell: (l) => l.reason ?? <Muted>—</Muted> },
         ]}

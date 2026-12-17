@@ -1,6 +1,7 @@
 // Form fields of every manageable entity, declared once and used to draw the form (client) and to
 // read the submitted FormData (server). Adding a column = adding a line here (S4).
 
+import { humanize } from "@/lib/labels";
 import { WEEKDAYS } from "@/lib/scheduler/types";
 
 export type FieldOption = { value: string; label: string };
@@ -18,7 +19,6 @@ export type FormState = { ok: boolean; message: string } | null;
 
 const opts = (values: readonly string[], label = (v: string): string => v): FieldOption[] =>
   values.map((value) => ({ value, label: label(value) }));
-const words = (v: string): string => v.charAt(0) + v.slice(1).toLowerCase().replaceAll("_", " ");
 
 export const ENTITY_FIELDS = {
   employees: [
@@ -30,7 +30,7 @@ export const ENTITY_FIELDS = {
       label: "Role",
       kind: "select",
       required: true,
-      options: opts(["agent", "pod_lead", "floater"], words),
+      options: opts(["agent", "pod_lead", "floater"], humanize),
     },
     {
       name: "weekly_off_count",
@@ -125,7 +125,7 @@ export const ENTITY_FIELDS = {
       label: "Kind",
       kind: "select",
       required: true,
-      options: opts(["primary", "backup"], words),
+      options: opts(["primary", "backup"], humanize),
     },
   ],
   coverage_overrides: [
@@ -154,7 +154,7 @@ export const ENTITY_FIELDS = {
       label: "Type",
       kind: "select",
       required: true,
-      options: opts(["planned", "sick", "comp_off"], words),
+      options: opts(["planned", "sick", "comp_off"], humanize),
     },
     {
       name: "status",
@@ -162,7 +162,7 @@ export const ENTITY_FIELDS = {
       kind: "select",
       required: true,
       hint: "Only approved leave changes the roster.",
-      options: opts(["pending", "approved", "rejected"], words),
+      options: opts(["pending", "approved", "rejected"], humanize),
     },
     { name: "reason", label: "Reason", kind: "text" },
   ],

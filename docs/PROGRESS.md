@@ -407,3 +407,20 @@ typecheck ✓ lint ✓ build ✓.
 
 **Left for Dev:** record the demo video (P3), add the LinkedIn link (P5) and video link to the email,
 rehearse explaining the system (T1), send the email.
+
+## Browser QA on the deployed app (2026-12-17) ✅
+
+- Scripted click-through in a real browser (Playwright, kept outside the repo), 19 steps: Overview,
+  Reset, Generate, Validate, F1 Assign cover, company grid, view picker, E7 cell edit, form validation,
+  F3 add and remove a leave, admin edit, publish confirmation, CSV, dark mode, phone width, 404.
+  **19/19 pass, 0 console errors.** Ends with Reset, so the demo is back at 941/946 (draft).
+- Bugs it found, all fixed:
+  1. A rejected save wiped what the manager had typed: React 19 resets a `<form action>` after
+     submitting. Forms now submit through `onSubmit` + `startTransition`.
+  2. The header was 39 px too wide on phones: tighter mobile spacing and a short month label.
+  3. Visually hidden "Actions" table headers made `/rules` and `/leaves` scroll sideways on phones:
+     the table scroll boxes are now `relative`.
+  4. The grid labelled pod leads "pod Lead" (CSS `capitalize` read the name and role as one word),
+     and four helpers wrote enum values four ways: now one `humanize()` in `src/lib/labels.ts`.
+- No horizontal overflow on any of 10 pages at 360, 390, 768 and 1440 px.
+- typecheck ✓ · lint ✓ · format ✓ · build ✓ · tests 101/101.

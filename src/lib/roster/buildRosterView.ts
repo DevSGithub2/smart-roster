@@ -1,5 +1,6 @@
 // Month data + scope -> what the roster grid draws. Pure, so every view is unit-tested.
 
+import { humanize } from "@/lib/labels";
 import { formatDay, monthDays, weekdayOf } from "@/lib/scheduler/dates";
 import type { BrandProcess, EntryStatus, RosterEntry, Severity } from "@/lib/scheduler/types";
 import { rosterHref } from "./links";
@@ -105,7 +106,7 @@ export function buildRosterView(data: RosterMonthData, scope: RosterScope): Rost
     rows: g.employees.map((e) => ({
       id: e.id,
       name: e.name,
-      detail: e.role === "agent" ? "" : e.role.replace("_", " "),
+      detail: e.role === "agent" ? "" : humanize(e.role),
       href: rosterHref({ kind: "employee", id: e.id }, data.month),
       cells: days.map((d) => cellFor(e.id, e.name, d)),
     })),

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { humanize } from "@/lib/labels";
 import type { Tables } from "@/server/db/database.types";
 import { loadDirectory } from "@/server/services/adminData";
 import { AdminSection } from "../AdminSection";
@@ -7,7 +8,6 @@ import { Muted } from "../AdminPage";
 
 // Employees, brands, processes and pods: the "who" and "what" of the roster (R1, A1–A5).
 
-const words = (v: string): string => v.charAt(0).toUpperCase() + v.slice(1).replaceAll("_", " ");
 const ActiveBadge = ({ active }: { active: boolean }): React.ReactElement =>
   active ? <Badge variant="secondary">Active</Badge> : <Badge variant="outline">Inactive</Badge>;
 
@@ -39,7 +39,7 @@ export async function EmployeesSection(): Promise<React.ReactElement> {
           ),
         },
         { header: "Pod", cell: (e) => dir.podName(e.pod_id) },
-        { header: "Role", cell: (e) => words(e.role) },
+        { header: "Role", cell: (e) => humanize(e.role) },
         { header: "Offs / week", cell: (e) => e.weekly_off_count },
         {
           header: "Prefers off",

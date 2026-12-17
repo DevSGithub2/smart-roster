@@ -1,5 +1,6 @@
 // Decides who and what a roster view shows: its rows (employees, grouped) and its coverage rows.
 
+import { humanize } from "@/lib/labels";
 import type { BrandProcess, Employee } from "@/lib/scheduler/types";
 import { rosterHref } from "./links";
 import type { RosterMonthData, RosterScope } from "./types";
@@ -99,7 +100,7 @@ export function resolveScope(data: RosterMonthData, scope: RosterScope): Resolve
       const pod = pods.find((p) => p.id === person.podId);
       return {
         title: person.name,
-        description: `${person.role.replace("_", " ")} · ${pod?.name ?? "no pod"} · up to ${person.maxBrandProcessesPerDay} brand-processes a day`,
+        description: `${humanize(person.role)} · ${pod?.name ?? "no pod"} · up to ${person.maxBrandProcessesPerDay} brand-processes a day`,
         groups: [
           {
             id: person.id,

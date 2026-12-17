@@ -121,8 +121,13 @@ function GroupRows({
             <Link href={row.href} className="font-medium hover:underline">
               {row.name}
             </Link>
+            {/* A real space, not just a margin, so screen readers and copy-paste don't run the
+                name and the role together. */}
             {row.detail && (
-              <span className="text-muted-foreground ml-1.5 capitalize">{row.detail}</span>
+              <>
+                {" "}
+                <span className="text-muted-foreground ml-1">{row.detail}</span>
+              </>
             )}
           </th>
           {row.cells.map((cell, i) => (
