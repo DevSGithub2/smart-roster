@@ -25,6 +25,8 @@ import type {
  * treated as away, so they are neither counted as cover nor suggested as cover.
  */
 function reconcile(ctx: SchedulerContext, entries: RosterEntry[]): RosterEntry[] {
+  // Drop entries of people no longer active, then replace any "working" entry on a day of approved
+  // absence with that absence.
   return entries
     .filter((e) => ctx.employeeById.has(e.employeeId))
     .map((e) => {
@@ -43,12 +45,15 @@ function explainShortfall(
   cause: string;
   awayId: string | null;
 } {
+  // No primary at all: the brand-process simply has nobody assigned (D1).
   const primaries = ctx.primaries.get(cell.brandProcessId) ?? [];
   if (primaries.length === 0) {
     return { type: "NO_COVERAGE", cause: "Nobody is assigned to it as primary.", awayId: null };
   }
   const reasons: string[] = [];
   let awayId: string | null = null;
+  // Otherwise ask each primary why they aren't covering it: away (remember the first absent
+  // person), already at their daily limit, or just not rostered on it.
   for (const p of primaries) {
     const entry = entries.get(entryKey(p.id, cell.date));
     if (!entry || entry.brandProcessIds.includes(cell.brandProcessId)) continue;
@@ -61,6 +66,8 @@ function explainShortfall(
       reasons.push(`${p.name} is not rostered on it`);
     }
   }
+  // Choose the conflict type from the cause: someone away -> D3; nobody covering -> D1; some cover
+  // but not enough -> D4.
   const type: ConflictType = awayId
     ? "OFF_OR_LEAVE_ON_REQUIRED_DAY"
     : cell.assigned.length === 0
@@ -75,17 +82,22 @@ function coverageConflicts(
   entries: EntryIndex,
   coverage: CoverageCell[],
 ): Conflict[] {
+  // One conflict for every coverage cell that is SHORT or UNCOVERED.
   return coverage
     .filter((cell) => cell.status !== "MET")
     .map((cell) => {
       const label = bpLabel(ctx, cell.brandProcessId);
       const day = formatDay(cell.date);
       const covering = cell.assigned.map((id) => personName(ctx, id));
+      // The message has three parts: what is wrong (head), why (cause), and what can be done
+      // (next).
       const head =
         covering.length === 0
           ? `${label} needs ${people(cell.required)} on ${day}, but nobody is covering it.`
           : `${label} needs ${people(cell.required)} on ${day}, but only ${joinNames(covering)} ${covering.length === 1 ? "is" : "are"} covering.`;
       const { type, cause, awayId } = explainShortfall(ctx, entries, cell);
+      // Ask suggestBackup.ts who could fill this gap. The first 3 names go into the message; all of
+      // them go into `candidates` for the Assign buttons.
       const candidates = suggestCover(ctx, entries, cell.brandProcessId, cell.date);
       const next =
         candidates.length > 0
@@ -111,7 +123,9 @@ function multiBrandConflicts(
 ): Conflict[] {
   const found: Conflict[] = [];
   for (const entry of entries) {
+    // Only someone who is away that day can cause a multi-brand gap.
     if (!OFF_STATUSES.has(entry.status)) continue;
+    // Their brand-processes that needed cover that day, grouped by brand.
     const required = (ctx.primaryOf.get(entry.employeeId) ?? []).filter((id) =>
       coverage.has(`${entry.date}|${id}`),
     );
@@ -120,8 +134,10 @@ function multiBrandConflicts(
       const brand = ctx.brandProcessById.get(id)!.brandName;
       byBrand.set(brand, [...(byBrand.get(brand) ?? []), id]);
     }
+    // Only one brand affected: that is already reported as a normal gap. D5 is about 2+ brands.
     if (byBrand.size < 2) continue;
 
+    // For each affected brand: is it still uncovered, or who stepped in?
     const impacts = [...byBrand].map(([brand, ids]) => {
       const open = ids.filter((id) => coverage.get(`${entry.date}|${id}`)!.status !== "MET");
       const coveredBy = [
@@ -154,12 +170,17 @@ export function validateRoster(
   input: SchedulerInput,
   rosterEntries: RosterEntry[],
 ): ValidationResult {
+  // Step 1: build the lookups, and reconcile the entries with today's approved absences.
   const ctx = buildContext(input);
   const entries = reconcile(ctx, rosterEntries);
+  // Step 2: index entries by "employee|date", and compute coverage for every required day
+  // (coverage.ts).
   const index: EntryIndex = new Map(entries.map((e) => [entryKey(e.employeeId, e.date), e]));
   const coverage = computeCoverage(ctx.required, entries);
   const coverageByKey = new Map(coverage.map((c) => [`${c.date}|${c.brandProcessId}`, c]));
 
+  // Step 3: collect the three families of conflicts (coverage gaps, multi-brand gaps, per-person
+  // rules) and sort them into a stable order: by date, errors first, then type and ids.
   const conflicts = [
     ...coverageConflicts(ctx, index, coverage),
     ...multiBrandConflicts(ctx, entries, coverageByKey),

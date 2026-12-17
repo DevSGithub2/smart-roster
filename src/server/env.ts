@@ -6,6 +6,8 @@
 import "server-only";
 import { z } from "zod";
 
+// The shape we expect: a valid URL, a key of at least 20 characters, and an optional Anthropic key
+// (not used yet).
 // Server-only environment variables. Never prefix these with NEXT_PUBLIC_ (CLAUDE.md §10).
 const serverEnvSchema = z.object({
   SUPABASE_URL: z.url(),
@@ -15,6 +17,7 @@ const serverEnvSchema = z.object({
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
+// Checked once, then remembered for the rest of the server's life.
 let cached: ServerEnv | undefined;
 
 /**
@@ -23,6 +26,8 @@ let cached: ServerEnv | undefined;
  */
 export function serverEnv(): ServerEnv {
   if (cached) return cached;
+  // safeParse checks process.env against the schema without throwing. On failure we list the NAMES
+  // of the missing variables, never their values.
   const parsed = serverEnvSchema.safeParse(process.env);
   if (!parsed.success) {
     const missing = parsed.error.issues.map((issue) => issue.path.join(".")).join(", ");

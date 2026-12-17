@@ -20,6 +20,8 @@ export function MonthPicker(): React.ReactElement {
   const searchParams = useSearchParams();
   const month = parseMonth(searchParams.get("month"));
 
+  // Copy the current URL's query, change only `month`, and navigate. The page re-renders on the
+  // server for the new month.
   const go = (next: MonthKey): void => {
     const params = new URLSearchParams(searchParams);
     params.set("month", next);
@@ -36,6 +38,8 @@ export function MonthPicker(): React.ReactElement {
       >
         <ChevronLeft />
       </Button>
+      {/* The month name: short on phones, long on bigger screens. aria-live announces the change
+          to screen readers. */}
       <span className="min-w-24 text-center text-sm font-medium sm:min-w-32" aria-live="polite">
         <span className="sm:hidden">{formatMonth(month, "short")}</span>
         <span className="hidden sm:inline">{formatMonth(month)}</span>

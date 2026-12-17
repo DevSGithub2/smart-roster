@@ -26,6 +26,7 @@ export type RosterMonth =
  * are re-checked live, so the grid always reflects today's leaves and rules (W6).
  */
 export async function loadRosterMonth(month: MonthKey): Promise<RosterMonth> {
+  // Load everything at once: engine input, pod and process names, and the roster row.
   const [input, pods, processes, roster] = await Promise.all([
     loadSchedulerInput(month),
     getPods(),
@@ -34,6 +35,8 @@ export async function loadRosterMonth(month: MonthKey): Promise<RosterMonth> {
   ]);
   if (!roster) return { exists: false, data: { month, input, pods, processes } };
 
+  // Then the cells, re-checked live, plus today's date if it falls in this month (to highlight its
+  // column).
   const entries = await getRosterEntries(roster.id);
   const { coverage, conflicts } = validateRoster(input, entries);
   const today = todayIso();

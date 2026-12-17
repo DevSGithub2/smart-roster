@@ -10,6 +10,8 @@ type Stat = { label: string; icon: LucideIcon; value: React.ReactNode; detail: s
 
 /** Headline numbers for the month (CLAUDE.md §12). Coverage and conflicts wait for a roster. */
 export function StatCards({ team, summary }: MonthOverview): React.ReactElement {
+  // The four cards as data; the JSX below draws each one the same way. Coverage and conflicts show
+  // "—" until a roster exists.
   const stats: Stat[] = [
     {
       label: "Employees",
@@ -50,6 +52,7 @@ export function StatCards({ team, summary }: MonthOverview): React.ReactElement 
 
   return (
     <section aria-label="Summary" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {/* Two cards per row on phones, four on large screens. */}
       {stats.map(({ label, icon: Icon, value, detail }) => (
         <Card key={label}>
           <CardHeader className="flex flex-row items-center justify-between">

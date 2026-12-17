@@ -36,13 +36,16 @@ export async function saveEntity(
   values: FormValues,
 ): Promise<void> {
   const table = TABLE[entity];
+  // No id = a new row (insert); an id = change that row (update).
   const savedId = id
     ? (await updateRow(table, id, values), id)
     : await insertRow(table, values as never);
+  // A comp-off also needs its matching leave kept in step.
   if (entity === "comp_offs") await syncCompOffLeave(savedId);
 }
 
 export async function deleteEntity(entity: EntityKey, id: string): Promise<void> {
+  // Remove a comp-off's linked leave first, then the row itself.
   if (entity === "comp_offs") await unlinkCompOffLeave(id);
   await deleteRow(TABLE[entity], id);
 }
@@ -59,6 +62,7 @@ async function syncCompOffLeave(compOffId: string): Promise<void> {
     .single();
   if (error) throw new Error(`Could not read comp-off: ${error.message}`);
 
+  // Not used (or no longer used): remove any linked leave.
   if (!compOff.used_on) {
     await unlinkCompOffLeave(compOffId);
     return;
@@ -71,6 +75,8 @@ async function syncCompOffLeave(compOffId: string): Promise<void> {
     status: "approved" as const,
     reason: `Comp-off earned on ${compOff.earned_on}`,
   };
+  // Already linked: move the leave to the new date. Otherwise create the leave and link it to the
+  // comp-off.
   if (compOff.leave_id) {
     await updateRow("leaves", compOff.leave_id, leave);
   } else {

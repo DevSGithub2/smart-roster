@@ -9,6 +9,8 @@ import { buildSeed } from "@/server/seed/buildSeed";
 import { buildRosterView } from "./buildRosterView";
 import type { RosterMonthData } from "./types";
 
+// Generate the real demo month once, in the same shape the page loads, so every view is tested
+// against real data.
 // The real demo month: views are checked against the same data the deployed app shows.
 function demoMonth(): RosterMonthData {
   const seed = buildSeed();
@@ -35,6 +37,8 @@ const data = demoMonth();
 const brandId = (name: string): string =>
   data.input.brandProcesses.find((bp) => bp.brandName.startsWith(name))!.brandId;
 
+// How to read a test: describe() groups related tests, it() is one test named after the rule it
+// proves, and expect(actual).toEqual(expected) fails the test if the two differ.
 describe("buildRosterView", () => {
   it("E1: company view shows every employee, grouped by pod, and every brand-process", () => {
     const view = buildRosterView(data, { kind: "company" })!;

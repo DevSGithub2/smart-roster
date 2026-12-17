@@ -22,6 +22,7 @@ const plural = (n: number, word: string, many = `${word}s`): string =>
 /** Null when the id doesn't exist (the page shows "not found"). */
 export function resolveScope(data: RosterMonthData, scope: RosterScope): ResolvedScope | null {
   const { input, pods, month } = data;
+  // Active people sorted by name, and active brand-processes.
   const employees = input.employees.filter((e) => e.active).sort(byName);
   const bps = input.brandProcesses.filter((bp) => bp.active);
   const podHref = (id: string): string => rosterHref({ kind: "pod", id }, month);
@@ -42,6 +43,8 @@ export function resolveScope(data: RosterMonthData, scope: RosterScope): Resolve
     ].filter((g) => g.employees.length > 0);
   };
 
+  // Each view decides its title, its description, its groups of rows, and which brand-processes get
+  // coverage rows.
   switch (scope.kind) {
     case "company":
       return {

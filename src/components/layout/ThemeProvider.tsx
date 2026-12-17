@@ -6,6 +6,8 @@
 
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 
+// next-themes settings: store the theme as a `dark` class on <html> (Tailwind's dark: styles key
+// off it), follow the computer's setting by default, and skip colour animations while switching.
 export function ThemeProvider({ children }: { children: React.ReactNode }): React.ReactElement {
   return (
     <NextThemesProvider

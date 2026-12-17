@@ -12,6 +12,7 @@ import { NavLinks } from "./NavLinks";
  * Must sit inside <Suspense> (cacheComponents): the fallback is plain <NavLinks>.
  */
 export function ActiveNavLinks({ onNavigate }: { onNavigate?: () => void }): React.ReactElement {
+  // usePathname and useSearchParams are browser hooks that read the current URL.
   const pathname = usePathname();
   const month = useSearchParams().get("month");
   return <NavLinks pathname={pathname} month={month} onNavigate={onNavigate} />;

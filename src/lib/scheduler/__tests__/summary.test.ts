@@ -28,6 +28,8 @@ const conflict = (overrides: Partial<Conflict> = {}): Conflict => ({
   ...overrides,
 });
 
+// How to read a test: describe() groups related tests, it() is one test named after the rule it
+// proves, and expect(actual).toEqual(expected) fails the test if the two differ.
 describe("summarize", () => {
   it("rounds coverage down so a month with any gap never shows 100%", () => {
     // 3999 / 4000 = 99.975%: normal rounding would show 100% although one day is short.

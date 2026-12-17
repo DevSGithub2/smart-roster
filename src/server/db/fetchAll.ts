@@ -13,6 +13,8 @@ export async function fetchAll<T>(
   label: string,
   page: (from: number, to: number) => Page<T>,
 ): Promise<T[]> {
+  // Ask for rows 0–999, then 1000–1999, and so on. `page(from, to)` is the caller's query with
+  // .range(from, to) added. A page with fewer than 1000 rows was the last one.
   const rows: T[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await page(from, from + PAGE_SIZE - 1);

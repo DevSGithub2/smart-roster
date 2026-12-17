@@ -16,6 +16,8 @@ export type RosterRow = Tables<"rosters">;
 /** "2027-01" -> "2027-01-01": rosters are keyed by the first day of their month. */
 const monthStart = (month: MonthKey): string => `${month}-01`;
 
+// The month's roster row (status, timestamps), or null if it hasn't been generated yet.
+// maybeSingle() = zero or one row.
 export async function getRoster(month: MonthKey): Promise<RosterRow | null> {
   const { data, error } = await db()
     .from("rosters")
@@ -26,6 +28,7 @@ export async function getRoster(month: MonthKey): Promise<RosterRow | null> {
   return data;
 }
 
+// Every cell of a roster, read page by page and renamed to the engine's RosterEntry shape.
 export async function getRosterEntries(rosterId: string): Promise<RosterEntry[]> {
   const rows = await fetchAll("roster entries", (from, to) =>
     db()
@@ -67,6 +70,7 @@ export async function getStoredConflictKeys(rosterId: string): Promise<ConflictI
 // Writes: each goes through one SQL function, so it is a single transaction.
 // -------------------------------------------------------------------------------------------------
 
+// Convert engine objects back to database column names, as JSON for the SQL functions.
 const entriesJson = (entries: RosterEntry[]): Json =>
   entries.map((e) => ({
     employee_id: e.employeeId,
@@ -87,6 +91,8 @@ const conflictsJson = (conflicts: Conflict[]): Json =>
     suggestion: { candidates: c.candidates satisfies CoverCandidate[] },
   }));
 
+// Save a freshly generated roster through the SQL function save_roster_draft: it replaces the
+// month's entries and conflicts in one transaction and returns the roster id.
 export async function saveDraftRoster(
   month: MonthKey,
   entries: RosterEntry[],
@@ -101,6 +107,7 @@ export async function saveDraftRoster(
   return data;
 }
 
+// Store a new conflict list for a roster (after Validate or an edit).
 export async function replaceConflicts(rosterId: string, conflicts: Conflict[]): Promise<void> {
   const { error } = await db().rpc("replace_roster_conflicts", {
     p_roster_id: rosterId,
@@ -109,6 +116,8 @@ export async function replaceConflicts(rosterId: string, conflicts: Conflict[]):
   if (error) throw new Error(`Could not save conflicts: ${error.message}`);
 }
 
+// Publish in one transaction: the final conflicts, the "published with errors" flag, and the
+// comp-offs to credit.
 export async function publishRoster(
   rosterId: string,
   conflicts: Conflict[],
@@ -139,6 +148,8 @@ export async function saveManualEntry(rosterId: string, entry: RosterEntry): Pro
       brand_process_ids: entry.brandProcessIds,
       is_manual_override: true,
     },
+    // upsert = update the cell if it exists, insert it if not. The unique key (roster, employee,
+    // date) decides which.
     { onConflict: "roster_id,employee_id,date" },
   );
   if (error) throw new Error(`Could not save the roster cell: ${error.message}`);

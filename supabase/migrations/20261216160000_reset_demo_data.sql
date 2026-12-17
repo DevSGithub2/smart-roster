@@ -24,6 +24,8 @@ declare
   rows jsonb;
   cols text;
 begin
+  -- Empty every table in one statement. Inside this function it is part of the transaction, so a
+  -- later failure brings the data back.
   truncate table
     conflicts, roster_entries, rosters, availability, comp_offs, leaves, coverage_overrides,
     holidays, assignments, brand_processes, processes, brands, employees, pods;

@@ -11,6 +11,7 @@ export const OFF_STATUSES: ReadonlySet<EntryStatus> = new Set([
   "UNAVAILABLE",
 ]);
 
+// How each status reads in a sentence: "Priya Sharma is on leave".
 const AWAY_PHRASE: Record<EntryStatus, string> = {
   WEEKLY_OFF: "on weekly off",
   LEAVE: "on leave",
@@ -28,6 +29,7 @@ export function bpLabel(ctx: SchedulerContext, brandProcessId: string): string {
   return bp ? `${bp.brandName} · ${bp.processCode}` : "a removed brand-process";
 }
 
+// An employee's name, or a neutral phrase if the record was deleted.
 export function personName(ctx: SchedulerContext, employeeId: string): string {
   return ctx.employeeById.get(employeeId)?.name ?? "a removed employee";
 }

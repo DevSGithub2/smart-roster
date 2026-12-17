@@ -5,6 +5,7 @@
 import type { MonthKey } from "@/lib/month";
 import type { RosterScope } from "./types";
 
+// The URL folder for each kind of view.
 const SEGMENT = { pod: "pods", brand: "brands", process: "processes", employee: "employees" };
 
 /** URL of a roster view, keeping the selected month. */

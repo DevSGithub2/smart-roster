@@ -7,8 +7,12 @@
 import type { Metadata } from "next";
 import { RosterPage } from "@/components/roster/RosterPage";
 
+// The browser tab title for this page.
 export const metadata: Metadata = { title: "Process roster" };
 
+// Next.js passes the URL parts as Promises: `params` holds the [id] from the URL, `searchParams`
+// holds ?month=. They are passed on unawaited, so the page frame shows at once and
+// RosterViewContent waits for them inside Suspense.
 export default function Page({
   params,
   searchParams,

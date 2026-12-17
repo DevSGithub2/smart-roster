@@ -17,11 +17,14 @@ import { toSchedulerInput } from "./toSchedulerInput";
  * per employee: CLAUDE.md §11). Date-based tables are limited to the month.
  */
 export async function loadSchedulerInput(month: MonthKey): Promise<SchedulerInput> {
+  // The first and last date of the month, used to filter the date-based tables.
   const days = monthDays(month);
   const first = days[0];
   const last = days[days.length - 1];
   const client = db();
 
+  // Run all 9 queries at the same time (Promise.all) and wait for every one. Each table is read
+  // through fetchAll and sorted by a unique column, so nothing is cut off at 1,000 rows.
   const [
     employees,
     brands,
@@ -85,6 +88,7 @@ export async function loadSchedulerInput(month: MonthKey): Promise<SchedulerInpu
     ),
   ]);
 
+  // Hand the raw rows to the converter, which reshapes them for the engine.
   return toSchedulerInput(month, {
     employees,
     brands,

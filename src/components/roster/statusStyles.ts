@@ -15,6 +15,7 @@ export const CELL_CLASS: Record<GridCell["status"], string> = {
   NONE: "text-muted-foreground",
 };
 
+// Symbol and colour for each coverage state in the coverage rows.
 export const COVERAGE_STYLE: Record<
   CoverageCellView["state"],
   { symbol: string; className: string }

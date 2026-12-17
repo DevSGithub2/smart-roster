@@ -10,6 +10,7 @@ import { serverEnv } from "@/server/env";
 /** Typed client: table names, columns and enums are checked against the live schema. */
 export type Db = SupabaseClient<Database>;
 
+// Created on first use and then reused, so the whole server shares one client.
 let client: Db | undefined;
 
 /**
@@ -20,6 +21,7 @@ let client: Db | undefined;
 export function db(): Db {
   if (client) return client;
   const env = serverEnv();
+  // Connect with the project URL and the secret service-role key, both read and checked by env.ts.
   client = createClient<Database>(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
     // No user sessions: the server acts as the operations manager (ASSUMPTIONS P1).
     auth: { persistSession: false, autoRefreshToken: false },

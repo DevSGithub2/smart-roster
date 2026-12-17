@@ -19,6 +19,7 @@ export function AdminPage({
 }): React.ReactElement {
   return (
     <PageShell title={title} description={description}>
+      {/* The sections load their rows from the database; until then a grey skeleton shows. */}
       <Suspense
         fallback={
           <div aria-busy="true" aria-label="Loading" className="flex flex-col gap-4">

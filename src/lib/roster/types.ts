@@ -53,9 +53,11 @@ export type GridCell = {
   brandProcessIds: string[];
 };
 
+// A row = one employee (name, role, link, one cell per day); a group = a titled block of rows.
 export type GridRow = { id: string; name: string; detail: string; href: string; cells: GridCell[] };
 export type GridGroup = { id: string; title: string; href: string | null; rows: GridRow[] };
 
+// One coverage symbol, and one coverage row per brand-process.
 export type CoverageCellView = { state: CoverageStatus | "CLOSED"; title: string };
 export type CoverageRowView = {
   id: string;

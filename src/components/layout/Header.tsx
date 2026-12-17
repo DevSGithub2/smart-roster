@@ -10,10 +10,15 @@ import { MonthPicker, MonthPickerFallback } from "./MonthPicker";
 import { RosterActions, RosterActionsFallback } from "./RosterActions";
 import { ThemeToggle } from "./ThemeToggle";
 
+// Server component. `sticky top-0` keeps the bar on screen while scrolling, and backdrop-blur
+// softens the content passing under it.
 export function Header(): React.ReactElement {
   return (
     <header className="bg-background/80 sticky top-0 z-20 flex h-14 items-center gap-1 border-b px-2 backdrop-blur sm:gap-2 sm:px-4 lg:px-6">
+      {/* Menu button, shown only on phones and small tablets. */}
       <MobileNav />
+      {/* The month picker reads the URL, which is only known when a request arrives, so it waits
+          in Suspense behind a same-sized placeholder. */}
       <Suspense fallback={<MonthPickerFallback />}>
         <MonthPicker />
       </Suspense>

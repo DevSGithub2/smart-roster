@@ -14,6 +14,8 @@ import { NavLinks } from "./NavLinks";
 
 /** Slide-out menu for screens narrower than the `lg` breakpoint. */
 export function MobileNav(): React.ReactElement {
+  // Whether the slide-out panel is open. `close` is passed to the links, so tapping one closes the
+  // menu.
   const [open, setOpen] = useState(false);
   const close = (): void => setOpen(false);
 

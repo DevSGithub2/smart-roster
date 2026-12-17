@@ -28,6 +28,7 @@ export function RosterPage(props: Props): React.ReactElement {
   );
 }
 
+// Placeholder in the grid's shape while the data loads.
 function RosterSkeleton(): React.ReactElement {
   return (
     <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading roster">

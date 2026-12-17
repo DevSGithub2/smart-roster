@@ -25,6 +25,9 @@ import { assignCoverSchema, cellEditSchema, monthSchema, publishSchema } from ".
 
 export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
+// Shared wrapper for every action: do the work, refresh all pages on success, and turn any failure
+// into a friendly message. RosterActionError messages are safe to show; anything else is logged on
+// the server and replaced with a general sentence.
 async function run<T>(label: string, work: () => Promise<T>): Promise<ActionResult<T>> {
   try {
     const data = await work();
@@ -43,18 +46,21 @@ const invalidInput = {
   error: "That request is not valid. Reload the page and try again.",
 } as const;
 
+// Generate: check the month, then build and save a draft (rosterService.generateMonth).
 export async function generateRosterAction(month: string): Promise<ActionResult<GenerateSummary>> {
   const parsed = monthSchema.safeParse(month);
   if (!parsed.success) return invalidInput;
   return run("generate", () => generateMonth(parsed.data));
 }
 
+// Validate: re-check the saved roster against today's data and save the conflicts.
 export async function validateRosterAction(month: string): Promise<ActionResult<ValidateSummary>> {
   const parsed = monthSchema.safeParse(month);
   if (!parsed.success) return invalidInput;
   return run("validate", () => validateMonth(parsed.data));
 }
 
+// Publish: confirmErrors is true only after the manager accepted the warning dialog.
 export async function publishRosterAction(input: {
   month: string;
   confirmErrors: boolean;
@@ -64,6 +70,8 @@ export async function publishRosterAction(input: {
   return run("publish", () => publishMonth(parsed.data.month, parsed.data.confirmErrors));
 }
 
+// Edit one roster cell (E7). The input is `unknown` because anything could arrive from the browser;
+// Zod turns it into a typed object or rejects it.
 export async function editCellAction(input: unknown): Promise<ActionResult<EditImpact>> {
   const parsed = cellEditSchema.safeParse(input);
   if (!parsed.success)
@@ -72,6 +80,7 @@ export async function editCellAction(input: unknown): Promise<ActionResult<EditI
   return run("edit", () => editCell(month, edit));
 }
 
+// Apply a suggested cover person to a gap (F1).
 export async function assignCoverAction(input: unknown): Promise<ActionResult<EditImpact>> {
   const parsed = assignCoverSchema.safeParse(input);
   if (!parsed.success)

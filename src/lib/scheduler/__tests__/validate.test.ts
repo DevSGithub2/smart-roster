@@ -10,6 +10,8 @@ import { validateRoster } from "../validate";
 import { brandProcess, employee, schedulerInput } from "./fixtures";
 import { seedSchedulerInput } from "./seedInput";
 
+// Helpers to build assignments, leaves and roster entries by hand. These tests feed the validator
+// hand-written rosters, the way a manager's edits would look.
 const primary = (employeeId: string, brandProcessId: string): Assignment => ({
   employeeId,
   brandProcessId,
@@ -55,6 +57,9 @@ function lumen(withBackup: boolean, extra: Partial<SchedulerInput> = {}): Schedu
   });
 }
 
+// How to read a test: describe() groups related tests, it() is one test named after the rule it
+// proves, and expect(actual).toEqual(expected) fails the test if the two differ. Each test writes
+// (or changes) a roster and checks exactly which conflicts come out.
 describe("validateRoster", () => {
   it("finds no errors in a roster that meets every rule", () => {
     const roster = generateRoster(lumen(true));
@@ -333,6 +338,7 @@ describe("validateRoster", () => {
   });
 });
 
+// The real demo data: only the intended gaps should be errors.
 describe("validateRoster on the demo dataset (January 2027)", () => {
   const { conflicts } = generateRoster(seedSchedulerInput());
 

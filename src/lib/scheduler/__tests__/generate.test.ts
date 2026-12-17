@@ -11,6 +11,7 @@ import type { Assignment, GeneratedRoster, Leave, RosterEntry, SchedulerInput } 
 import { brandProcess, employee, JAN_2027, schedulerInput } from "./fixtures";
 import { seedSchedulerInput } from "./seedInput";
 
+// Small helpers to build assignments and leaves and to read results, so each test stays short.
 const primary = (employeeId: string, brandProcessId: string): Assignment => ({
   employeeId,
   brandProcessId,
@@ -58,6 +59,9 @@ function singleResourceBrand(
   });
 }
 
+// How to read a test: describe() groups related tests, it() is one test named after the rule it
+// proves, and expect(actual).toEqual(expected) fails the test if the two differ. These are small
+// hand-made scenarios: each builds just enough data to prove one rule.
 describe("generateRoster", () => {
   it("F1: covers a sole employee's leave and weekly offs with the listed backup", () => {
     const roster = generateRoster(
@@ -360,6 +364,7 @@ describe("generateRoster", () => {
   });
 });
 
+// The real demo data: checks the same month the deployed app shows.
 describe("generateRoster on the demo dataset (January 2027)", () => {
   const input = seedSchedulerInput();
   const roster = generateRoster(input);

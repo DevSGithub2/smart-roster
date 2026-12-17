@@ -24,6 +24,8 @@ type Props = {
 
 /** "Apply suggestion" (F1): the suggested person covers the gap; the roster is re-checked. */
 export function AssignCoverButton({ name, brandProcess, ...input }: Props): React.ReactElement {
+  // useTransition gives `pending` while the server works, to disable the button and show
+  // "Assigning…".
   const [pending, start] = useTransition();
   const assign = (): void =>
     start(async () => {

@@ -17,6 +17,7 @@ export type EntryIndex = Map<string, RosterEntry>;
 
 export const entryKey = (employeeId: string, date: ISODate): string => `${employeeId}|${date}`;
 
+// Internal: a candidate plus the two numbers used to rank it.
 type Ranked = CoverCandidate & { tier: number; load: number };
 
 /** Lower tier = better fit. Returns undefined if the person has no reason to be suggested. */
@@ -25,14 +26,18 @@ function fit(
   person: Employee,
   bp: BrandProcess,
 ): { tier: number; reason: string } | undefined {
+  // Best fit: a listed backup for this exact brand-process.
   if (ctx.backups.get(bp.id)?.some((b) => b.id === person.id)) {
     return { tier: 0, reason: `Listed backup for ${bpLabel(ctx, bp.id)}` };
   }
+  // Next: people in the brand's own pod whose job is to help out (the floater, then the pod lead).
   const samePod = person.podId === bp.podId;
   if (person.role === "floater" && samePod) return { tier: 1, reason: "Floater in the same pod" };
   if (person.role === "pod_lead" && samePod)
     return { tier: 2, reason: "Pod lead of this brand's pod" };
 
+  // Next: someone who already does the same process (e.g. CS) for another brand, so they know the
+  // work.
   const sameProcess = [
     ...(ctx.primaryOf.get(person.id) ?? []),
     ...(ctx.backupOf.get(person.id) ?? []),
@@ -46,6 +51,7 @@ function fit(
       reason: `Handles ${bp.processCode} for ${sameProcess.brandName}${where}`,
     };
   }
+  // Last resort: a floater from another pod. Anyone else is not suggested.
   if (person.role === "floater") return { tier: 5, reason: "Floater in another pod" };
   return undefined;
 }
@@ -60,6 +66,8 @@ export function suggestCover(
   if (!bp) return [];
 
   const ranked: Ranked[] = [];
+  // Check every employee against the hard rules. `continue` moves on to the next person as soon as
+  // one rule fails.
   for (const person of ctx.employees) {
     const entry = entries.get(entryKey(person.id, date));
     if (!entry || OFF_STATUSES.has(entry.status)) continue;
@@ -82,6 +90,8 @@ export function suggestCover(
     ranked.push({ employeeId: person.id, reason, capacityLeft, onHoliday, tier: match.tier, load });
   }
 
+  // Rank: best tier first, then people not working a holiday, then the least busy, then id (for a
+  // stable order). Keep the top 5 and drop the internal ranking fields.
   return ranked
     .sort(
       (a, b) =>

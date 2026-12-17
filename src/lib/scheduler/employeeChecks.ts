@@ -10,6 +10,7 @@ import { entryKey, type EntryIndex } from "./suggestBackup";
 import type { Conflict, CoverageCell, Employee, ISODate } from "./types";
 import { weeksWithWeeklyOff } from "./weeklyOffRule";
 
+// Full day names for messages ("prefers Sunday off").
 const WEEKDAY_NAME = {
   MON: "Monday",
   TUE: "Tuesday",
@@ -20,12 +21,16 @@ const WEEKDAY_NAME = {
   SUN: "Sunday",
 } as const;
 
+// Builder: fill in the fields a person-level conflict doesn't use (no brand-process, no
+// candidates).
 function conflict(
   partial: Pick<Conflict, "type" | "severity" | "date" | "message"> & Partial<Conflict>,
 ): Conflict {
   return { brandProcessId: null, employeeId: null, candidates: [], ...partial };
 }
 
+// Checks for each single day: too many brand-processes (OVER_CAPACITY) and two different shifts
+// (SHIFT_CLASH). Both are hard rules, so both are errors.
 function dailyChecks(
   ctx: SchedulerContext,
   person: Employee,
@@ -46,6 +51,7 @@ function dailyChecks(
         }),
       );
     }
+    // The distinct shifts of everything they cover that day; more than one is a clash.
     const shifts = [...new Set(bps.map((id) => ctx.brandProcessById.get(id)?.shift ?? "?"))];
     if (shifts.length > 1) {
       found.push(
@@ -80,6 +86,8 @@ function whyWorking(
   return `${joinNames(needed)} that day (client coverage takes priority)`;
 }
 
+// Checks for each week: is the weekly-off count met (hard rule), and was a preferred off day given
+// (soft preference)?
 function weeklyChecks(
   ctx: SchedulerContext,
   person: Employee,
@@ -91,6 +99,8 @@ function weeklyChecks(
     const status = (d: ISODate) => entries.get(entryKey(person.id, d))?.status;
 
     const offs = week.filter((d) => status(d) === "WEEKLY_OFF").length;
+    // Only flag a missing off if the person had a day that could have been one (a WORK day).
+    // Someone on leave all week isn't missing anything.
     const couldBeOff = week.filter(
       (d) => status(d) === "WORK" || status(d) === "WEEKLY_OFF",
     ).length;
@@ -106,6 +116,7 @@ function weeklyChecks(
       );
     }
 
+    // The person's preferred days that fall in this week.
     const preferred = week.filter((d) => person.preferredOffDays.includes(weekdayOf(d)));
     // Satisfied if any preferred day is already a day off of any kind.
     if (preferred.length === 0 || preferred.some((d) => status(d) !== "WORK")) continue;
@@ -125,6 +136,7 @@ function weeklyChecks(
   return found;
 }
 
+// Run both checks for every active employee and return one flat list.
 export function employeeConflicts(
   ctx: SchedulerContext,
   entries: EntryIndex,

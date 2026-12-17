@@ -6,6 +6,8 @@ import { buildAbsences, type AbsenceMap } from "./availability";
 import { buildCoverageRequirements, type CoverageRequirements } from "./calendar";
 import type { BrandProcess, Employee, ISODate, SchedulerInput } from "./types";
 
+// Everything below is computed once per run and then only read. Keeping it in one object means each
+// engine step takes one argument instead of ten.
 export type SchedulerContext = {
   input: SchedulerInput;
   employees: Employee[];
@@ -27,8 +29,10 @@ export type SchedulerContext = {
 // Floaters exist to cover gaps, so they are asked first. Pod leads oversee the pod, so last.
 const BACKUP_ORDER = { floater: 0, agent: 1, pod_lead: 2 } as const;
 
+// Sort helper: order things by id, so loops always visit them in the same order.
 const byId = <T extends { id: string }>(a: T, b: T): number => a.id.localeCompare(b.id);
 
+// Add a value to the list stored under a key, creating the list the first time.
 function push<K, V>(map: Map<K, V[]>, key: K, value: V): void {
   const list = map.get(key);
   if (list) list.push(value);
@@ -36,6 +40,8 @@ function push<K, V>(map: Map<K, V[]>, key: K, value: V): void {
 }
 
 export function buildContext(input: SchedulerInput): SchedulerContext {
+  // Step 1: active employees sorted by id, and quick id -> record lookups. Paused brand-processes
+  // are left out entirely.
   const employees = input.employees.filter((e) => e.active).sort(byId);
   const employeeById = new Map(employees.map((e) => [e.id, e]));
   const brandProcessById = new Map(
@@ -47,6 +53,8 @@ export function buildContext(input: SchedulerInput): SchedulerContext {
   const primaryOf = new Map<string, string[]>();
   const backupOf = new Map<string, string[]>();
 
+  // Step 2: walk every assignment (sorted, for determinism) and file it under four lookups:
+  // brand-process -> its primaries / backups, and person -> what they are primary / backup on.
   const assignments = [...input.assignments].sort(
     (a, b) =>
       a.brandProcessId.localeCompare(b.brandProcessId) || a.employeeId.localeCompare(b.employeeId),
@@ -62,6 +70,8 @@ export function buildContext(input: SchedulerInput): SchedulerContext {
       push(backupOf, employee.id, a.brandProcessId);
     }
   }
+  // Step 3: put each backup list in the order backups should be asked: floaters, then agents, then
+  // pod leads.
   for (const list of backups.values()) {
     list.sort((a, b) => BACKUP_ORDER[a.role] - BACKUP_ORDER[b.role] || byId(a, b));
   }
@@ -75,6 +85,7 @@ export function buildContext(input: SchedulerInput): SchedulerContext {
     backups,
     primaryOf,
     backupOf,
+    // Step 4: add the coverage needs (calendar.ts) and the absences (availability.ts).
     required: buildCoverageRequirements(input),
     absences: buildAbsences(input),
     holidays: new Set(input.holidays.map((h) => h.date)),

@@ -9,6 +9,7 @@ import { DEMO, expect, test, waitForContent } from "./support";
 // Every page must fit a phone: when a page scrolls sideways, the roster's actions slide off-screen.
 // Read-only.
 
+// Phone, large phone, tablet and desktop widths, and the pages checked at each.
 const WIDTHS = [360, 390, 768, 1440];
 const PAGES = [
   `/?month=${DEMO.month}`,
@@ -23,6 +24,7 @@ const PAGES = [
   "/holidays",
 ];
 
+// How many pixels wider than the window the page is (0 = it fits).
 const sidewaysScroll = (page: Page): Promise<number> =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 

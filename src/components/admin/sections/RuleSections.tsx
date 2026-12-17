@@ -14,6 +14,7 @@ import { Muted } from "../AdminPage";
 // When coverage is needed (operating calendar + minimum staff) and who provides it (assignments).
 // This is the brand/process side of B7; the employee side lives on Employees and Leaves.
 
+// Readable names for the calendar rules.
 const CALENDAR: Record<Tables<"brand_processes">["calendar_rule"], string> = {
   ALL_DAYS: "365 days",
   HOLIDAYS_OFF: "Daily, holidays off",
@@ -22,6 +23,7 @@ const CALENDAR: Record<Tables<"brand_processes">["calendar_rule"], string> = {
 };
 
 export async function RuleSections(): Promise<React.ReactElement> {
+  // Load the lookups, the assignments and the date overrides together.
   const [dir, assignments, overrides] = await Promise.all([
     loadDirectory(),
     listRows("assignments", "brand_process_id"),
@@ -34,6 +36,7 @@ export async function RuleSections(): Promise<React.ReactElement> {
   const bps = [...dir.brandProcesses].sort((a, b) =>
     dir.bpLabel(a.id).localeCompare(dir.bpLabel(b.id)),
   );
+  // Names of the primaries or backups of one brand-process, for the table.
   const people = (bpId: string, kind: "primary" | "backup"): string =>
     assignments
       .filter((a) => a.brand_process_id === bpId && a.kind === kind)
@@ -42,6 +45,8 @@ export async function RuleSections(): Promise<React.ReactElement> {
 
   return (
     <>
+      {/* Table 1: one row per brand-process: its calendar, minimum staff (with weekday rules) and
+          who covers it. */}
       <AdminSection<Tables<"brand_processes">>
         entity="brand_processes"
         noun="brand-process rule"
@@ -106,6 +111,7 @@ export async function RuleSections(): Promise<React.ReactElement> {
           },
         ]}
       />
+      {/* Table 2: assignments, i.e. who covers which brand-process, as primary or backup. */}
       <AdminSection<Tables<"assignments">>
         entity="assignments"
         noun="assignment"
@@ -136,6 +142,7 @@ export async function RuleSections(): Promise<React.ReactElement> {
           },
         ]}
       />
+      {/* Table 3: minimum staff on specific dates (B5). */}
       <AdminSection<Tables<"coverage_overrides">>
         entity="coverage_overrides"
         noun="date override"

@@ -39,6 +39,8 @@ export function EntityForm({
   submitLabel,
   onSaved,
 }: Props): React.ReactElement {
+  // useActionState runs the server action and keeps its last answer in `state` ({ ok, message });
+  // `pending` is true while it runs.
   const [state, dispatch, pending] = useActionState(action, null);
 
   // Submitted through onSubmit rather than <form action>: React resets a form's fields after a
@@ -49,6 +51,8 @@ export function EntityForm({
     startTransition(() => dispatch(form));
   };
 
+  // When the server says OK: show a success toast and close the panel. Errors stay inside the form
+  // (shown below the fields).
   useEffect(() => {
     if (!state) return;
     if (state.ok) {
@@ -59,6 +63,7 @@ export function EntityForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
+      {/* One input per field, drawn by FieldInput below. */}
       {fields.map((field) => (
         <FieldInput key={field.name} field={field} value={values[field.name] ?? null} />
       ))}
@@ -77,6 +82,8 @@ export function EntityForm({
   );
 }
 
+// Draws one field according to its kind. Inputs are uncontrolled (defaultValue): the browser keeps
+// what is typed, and the form is read once, on submit.
 function FieldInput({ field, value }: { field: Field; value: FieldValue }): React.ReactElement {
   const id = `field-${field.name}`;
   const hint = field.hint && <p className="text-muted-foreground text-xs">{field.hint}</p>;
@@ -101,6 +108,8 @@ function FieldInput({ field, value }: { field: Field; value: FieldValue }): Reac
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1.5 text-sm font-medium">{field.label}</legend>
         <div className="grid grid-cols-7 gap-1">
+          {/* weekdays: a tick box per day. dayRules: a number box per day, named e.g.
+              day_rules.SAT. */}
           {WEEKDAYS.map((day) =>
             field.kind === "weekdays" ? (
               <label key={day} className="flex flex-col items-center gap-1 text-xs">
@@ -134,6 +143,8 @@ function FieldInput({ field, value }: { field: Field; value: FieldValue }): Reac
     );
   }
 
+  // Every other kind (text, email, date, number, select): a label, with * when required, and the
+  // input.
   const text = value === null || typeof value === "object" ? "" : String(value);
   return (
     <div className="flex flex-col gap-1.5">

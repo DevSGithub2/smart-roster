@@ -494,3 +494,13 @@ email, rehearsal).
   server actions, frontend, demo data, tests, ten likely interview questions), with links to the
   exact lines. Dev chose a separate doc over detailed inline comments, so the code stays clean for
   reviewers. Every link checked to resolve.
+
+## Detailed comments in the code (2026-12-17) ✅
+
+- Dev asked for explanations inside every file as well as the walkthrough doc. 383 block-by-block
+  comments were added across 123 files (engine, database code, services, server actions, pages,
+  components, helpers, demo data, tests, config, SQL): what each block does and why.
+- Comments only: 578 lines added, 0 code lines changed. Format, typecheck, lint, 104/104 tests and
+  the production build pass.
+- CLAUDE.md §3 now records this as Dev's exception to "comment the why, not the what", so future
+  sessions keep the comments and update them with the code.

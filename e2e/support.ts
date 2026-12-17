@@ -8,6 +8,7 @@ import { test as base, expect, type Locator, type Page } from "@playwright/test"
 // Shared pieces of the browser tests: the demo facts they check against, a console-error guard,
 // and the few UI steps several tests repeat.
 
+// Facts about the seeded demo month that the tests check against.
 /** Facts about the seeded demo month, the data "Reset demo data" restores. Update with the seed. */
 export const DEMO = {
   month: "2027-01",

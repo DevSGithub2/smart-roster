@@ -25,6 +25,9 @@ export function holidayMustStayOff(
   date: ISODate,
   statusOn: (date: ISODate) => EntryStatus | undefined,
 ): boolean {
+  // Only public holidays are in question. Find the week this holiday is in; a week that earns no
+  // off has nothing to protect. Otherwise the holiday stays off while the person has fewer weekly
+  // offs than they are owed.
   if (statusOn(date) !== "HOLIDAY") return false;
   const week = weeksWithWeeklyOff(month).find((days) => days.includes(date));
   if (!week) return false;

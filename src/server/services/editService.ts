@@ -40,6 +40,7 @@ export type CellEdit = {
 export async function editCell(month: MonthKey, edit: CellEdit): Promise<EditImpact> {
   return applyEdit(month, edit.employeeId, edit.date, () => ({
     status: edit.status,
+    // Only a WORK day can cover brand-processes; duplicates are removed and the list is sorted.
     brandProcessIds: edit.status === "WORK" ? [...new Set(edit.brandProcessIds)].sort() : [],
   }));
 }
@@ -64,6 +65,7 @@ export async function assignCover(
         "That person is no longer free that day. Re-check the conflicts.",
       );
     }
+    // Add the brand-process to whatever the person already covers that day.
     const ids = current?.status === "WORK" ? current.brandProcessIds : [];
     return { status: "WORK", brandProcessIds: [...new Set([...ids, brandProcessId])].sort() };
   });
@@ -78,6 +80,7 @@ async function applyEdit(
     before: ValidationResult,
   ) => Pick<RosterEntry, "status" | "brandProcessIds">,
 ): Promise<EditImpact> {
+  // Guards: the date must be in the month, the roster must exist, and the person must be active.
   if (!isInMonth(date, month))
     throw new RosterActionError(`${date} is not in ${formatMonth(month)}.`);
   const roster = await getRoster(month);
@@ -90,7 +93,10 @@ async function applyEdit(
     throw new RosterActionError("That employee is not active.");
   }
 
+  // Check the roster BEFORE the change, so the two results can be compared.
   const before = validateRoster(input, entries);
+  // Build the changed cell (marked as a manual override) and swap it into a copy of the entries.
+  // `.with()` returns a new array and leaves the original untouched.
   const index = entries.findIndex((e) => e.employeeId === employeeId && e.date === date);
   const updated: RosterEntry = {
     employeeId,
@@ -99,11 +105,15 @@ async function applyEdit(
     isManualOverride: true,
   };
   const nextEntries = index >= 0 ? entries.with(index, updated) : [...entries, updated];
+  // Check AGAIN after the change, then save the cell and the new conflicts, and move a published
+  // roster back to draft.
   const after = validateRoster(input, nextEntries);
   await saveManualEntry(roster.id, updated);
   await replaceConflicts(roster.id, after.conflicts);
   await markRosterDraft(roster.id);
 
+  // Report the impact: the totals, how many conflicts were fixed or created, and the wording of up
+  // to 3 new ones.
   const known = new Set(before.conflicts.map(conflictKey));
   return {
     ...summarize(after.coverage, after.conflicts),

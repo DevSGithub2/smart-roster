@@ -8,6 +8,8 @@ import { absenceOn, buildAbsences } from "../availability";
 import type { Leave } from "../types";
 import { employee, schedulerInput } from "./fixtures";
 
+// Helper: an approved planned leave for emp-1 from 11 to 13 January; each test overrides only what
+// it checks.
 const leave = (overrides: Partial<Leave>): Leave => ({
   employeeId: "emp-1",
   startDate: "2027-01-11",
@@ -17,6 +19,8 @@ const leave = (overrides: Partial<Leave>): Leave => ({
   ...overrides,
 });
 
+// How to read a test: describe() groups related tests, it() is one test named after the rule it
+// proves, and expect(actual).toEqual(expected) fails the test if the two differ.
 describe("employee absences", () => {
   it("marks every day of an approved leave", () => {
     const absences = buildAbsences(

@@ -10,6 +10,8 @@ export const JAN_HOLIDAYS = [
   { date: "2027-01-26", name: "Republic Day" },
 ];
 
+// Builders with defaults: a test passes only the fields it cares about, and `...overrides` replaces
+// those defaults.
 export function brandProcess(overrides: Partial<BrandProcess> = {}): BrandProcess {
   return {
     id: "bp-1",

@@ -22,17 +22,21 @@ export function RosterGrid({
   view: RosterView;
   editOptions: EditOptions;
 }): React.ReactElement {
+  // Total columns = one per day + the name column (section rows span all of them).
   const columns = view.days.length + 1;
   return (
     <GridEditor options={editOptions}>
       <div className="bg-card relative max-h-[72vh] overflow-auto rounded-xl border">
         <table className="border-separate border-spacing-0 text-xs">
+          {/* A hidden caption that explains the cell codes to screen-reader users. */}
           <caption className="sr-only">
             {view.title} roster. Rows are employees, columns are days. Cell codes: a number is how
             many brand-processes the person covers, Off is a weekly off, L leave, CO comp-off, H
             public holiday, NA unavailable. Coverage rows: ✓ covered, ⚠ short, ✕ uncovered, · not an
             operating day.
           </caption>
+          {/* Header row, sticky to the top. Its first cell is also sticky to the left, so
+              "Employee" stays in the corner. */}
           <thead className="bg-card sticky top-0 z-20">
             <tr>
               <th
@@ -61,6 +65,7 @@ export function RosterGrid({
             </tr>
           </thead>
           <tbody>
+            {/* One block of rows per group (a pod, or primaries and backups on a brand view). */}
             {view.groups.map((group) => (
               <GroupRows key={group.id} group={group} days={view.days} columns={columns} />
             ))}
@@ -71,6 +76,7 @@ export function RosterGrid({
               >
                 Working
               </th>
+              {/* Totals row: how many people in this view work each day (E6). */}
               {view.workingPerDay.map((n, i) => (
                 <td
                   key={view.days[i].date}
@@ -83,6 +89,8 @@ export function RosterGrid({
             {view.coverage.length > 0 && (
               <SectionRow columns={columns} title="Coverage by brand-process" />
             )}
+            {/* One coverage row per brand-process: ✓ met, ⚠ short, ✕ uncovered, · closed.
+                Hovering shows who covers it. */}
             {view.coverage.map((row) => (
               <tr key={row.id}>
                 <th scope="row" className="bg-card sticky left-0 px-3 py-1 text-left font-normal">
@@ -109,6 +117,8 @@ export function RosterGrid({
   );
 }
 
+// Rows for one group: a heading row, then one row per employee. data-emp and data-name on each <tr>
+// tell GridEditor whose row was clicked.
 function GroupRows({
   group,
   days,
@@ -136,6 +146,8 @@ function GroupRows({
               </>
             )}
           </th>
+          {/* One button per day. data-date, data-status and data-bps carry the cell's data for
+              the editor; a red or orange ring marks a conflict, a dotted underline a manual edit. */}
           {row.cells.map((cell, i) => (
             <td key={days[i].date} className={cn("p-0.5", dayShade(days[i]))}>
               <button
@@ -164,6 +176,8 @@ function GroupRows({
   );
 }
 
+// A full-width grey heading row (a pod name, "Coverage by brand-process"). Its text is sticky, so
+// it stays visible when scrolling sideways.
 function SectionRow({
   columns,
   title,

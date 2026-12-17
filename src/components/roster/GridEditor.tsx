@@ -35,8 +35,11 @@ export function GridEditor({
   options: EditOptions;
   children: React.ReactNode;
 }): React.ReactElement {
+  // The cell being edited, or null while the panel is closed.
   const [target, setTarget] = useState<EditTarget | null>(null);
 
+  // Runs for any click inside the grid. closest() walks up from the clicked element to the cell
+  // button and its row; clicks elsewhere (names, links) are ignored.
   const open = (event: React.MouseEvent): void => {
     const cell = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-date]");
     const row = cell?.closest<HTMLTableRowElement>("tr[data-emp]");
@@ -53,6 +56,8 @@ export function GridEditor({
   return (
     <div onClick={open}>
       {children}
+      {/* The side panel. key= makes React build a fresh form for every cell, so earlier choices
+          never carry over. */}
       <Sheet open={target !== null} onOpenChange={(isOpen) => !isOpen && setTarget(null)}>
         <SheetContent className="overflow-y-auto">
           <SheetHeader>

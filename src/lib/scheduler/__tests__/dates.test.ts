@@ -5,6 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { addDays, eachDay, monthDays, weekdayOf } from "../dates";
 
+// How to read a test: describe() groups related tests, it() is one test named after the rule it
+// proves, and expect(actual).toEqual(expected) fails the test if the two differ.
 describe("dates", () => {
   it("knows the weekday of a date", () => {
     expect(weekdayOf("2027-01-01")).toBe("FRI");

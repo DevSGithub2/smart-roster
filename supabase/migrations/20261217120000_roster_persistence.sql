@@ -40,6 +40,7 @@ declare
 begin
   insert into rosters (month, status, generated_at)
   values (p_month, 'draft', now())
+  -- Create the month's roster, or if one exists, reuse it and set it back to draft.
   on conflict (month) do update set status = 'draft', generated_at = now()
   returning id into v_roster_id;
 

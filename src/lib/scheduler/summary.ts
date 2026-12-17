@@ -14,6 +14,8 @@ export type RunSummary = {
 };
 
 export function summarize(coverage: CoverageCell[], conflicts: Conflict[]): RunSummary {
+  // Count the fully staffed required days, and the errors and warnings. Coverage % keeps one
+  // decimal and is rounded DOWN.
   const coveredDays = coverage.filter((c) => c.status === "MET").length;
   const requiredDays = coverage.length;
   return {
@@ -36,6 +38,8 @@ export function diffConflicts(
   before: ConflictIdentity[],
   after: ConflictIdentity[],
 ): { newConflicts: number; resolvedConflicts: number } {
+  // Compare the two sets of keys: in "after" but not "before" = new; in "before" but not "after" =
+  // resolved.
   const beforeKeys = new Set(before.map(conflictKey));
   const afterKeys = new Set(after.map(conflictKey));
   return {

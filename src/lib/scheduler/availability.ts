@@ -14,9 +14,12 @@ export type AbsenceMap = Map<string, Map<ISODate, AbsenceReason>>;
 const PRIORITY: Record<AbsenceReason, number> = { LEAVE: 3, COMP_OFF: 2, UNAVAILABLE: 1 };
 
 export function buildAbsences(input: SchedulerInput): AbsenceMap {
+  // Only active employees matter: leave for someone who has left is ignored.
   const active = new Set(input.employees.filter((e) => e.active).map((e) => e.id));
   const absences: AbsenceMap = new Map();
 
+  // Helper: record one away-day for one person, keeping the stronger reason if that day is already
+  // marked.
   const mark = (employeeId: string, date: ISODate, reason: AbsenceReason): void => {
     if (!active.has(employeeId) || !isInMonth(date, input.month)) return;
     const days = absences.get(employeeId) ?? new Map<ISODate, AbsenceReason>();
@@ -33,11 +36,14 @@ export function buildAbsences(input: SchedulerInput): AbsenceMap {
     for (const date of eachDay(leave.startDate, leave.endDate))
       mark(leave.employeeId, date, reason);
   }
+  // One-off unavailable days (training, an outage) are marked the same way, with the weakest
+  // reason.
   for (const day of input.unavailableDays) mark(day.employeeId, day.date, "UNAVAILABLE");
 
   return absences;
 }
 
+// Lookup used by other steps: why is this person away on this date? undefined = not away.
 export function absenceOn(
   absences: AbsenceMap,
   employeeId: string,

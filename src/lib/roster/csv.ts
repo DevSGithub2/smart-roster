@@ -18,6 +18,8 @@ export function rosterToCsv(data: RosterMonthData): string {
   const bps = new Map(
     data.input.brandProcesses.map((bp) => [bp.id, `${bp.brandName} · ${bp.processCode}`]),
   );
+  // One CSV row per roster entry, sorted by date then name, with the pod, status and
+  // brand-processes covered.
   const rows = [...data.entries]
     .filter((e) => employees.has(e.employeeId))
     .sort(

@@ -11,6 +11,7 @@ import type { EntityKey } from "./fields";
 // Server-side validation of every management form (CLAUDE.md §10). Messages are written for the
 // manager. The database re-checks the same rules with constraints, as a second line of defence.
 
+// Reusable building blocks, so the same rule (and the same message) is used in every form.
 const name = z.string({ error: "Name is required." }).min(1, "Name is required.").max(80);
 const id = (what: string) => z.uuid({ error: `Choose ${what}.` });
 const date = (what: string) => z.iso.date({ error: `${what} must be a date.` });
@@ -19,6 +20,7 @@ const weekdays = z.array(z.enum(WEEKDAYS));
 const staff = z.number({ error: "Minimum staff must be a number." }).int().min(0).max(50);
 
 export const ENTITY_SCHEMAS = {
+  // One schema per entity, mirroring that table's columns and rules.
   employees: z.object({
     name,
     email: z.email({ error: "Email is not valid." }).nullable(),
@@ -53,6 +55,7 @@ export const ENTITY_SCHEMAS = {
         .pipe(z.string().regex(/^[A-Z][A-Z0-9_]{0,15}$/, "Shift: capitals, e.g. DAY.")),
       active: z.boolean(),
     })
+    // Rules that involve several fields go in .refine(): a CUSTOM calendar needs at least one day.
     .refine((v) => v.calendar_rule !== "CUSTOM" || v.custom_days.length > 0, {
       error: "A custom calendar needs at least one operating day.",
     })

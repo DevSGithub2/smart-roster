@@ -37,6 +37,8 @@ create type conflict_type as enum (
 -- 1. Organisation
 -- =============================================================================================
 
+-- Every table has `id uuid primary key default gen_random_uuid()`: a random unique id per row.
+-- `created_at` records when the row was added.
 create table pods (
   id uuid primary key default gen_random_uuid(),
   name text not null unique check (length(trim(name)) > 0),
@@ -182,6 +184,7 @@ create table availability (
 -- 3. Roster output
 -- =============================================================================================
 
+-- `unique` on month = at most one roster per month. The check makes sure month is the 1st.
 -- One roster per month (W1). month is always the 1st of the month.
 create table rosters (
   id uuid primary key default gen_random_uuid(),

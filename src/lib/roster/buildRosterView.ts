@@ -16,6 +16,7 @@ import type {
   RosterView,
 } from "./types";
 
+// A short code (inside a cell) and long text (tooltips, legend) for each status.
 export const STATUS_TEXT: Record<EntryStatus, { short: string; long: string }> = {
   WORK: { short: "W", long: "Working" },
   WEEKLY_OFF: { short: "Off", long: "Weekly off" },
@@ -26,9 +27,11 @@ export const STATUS_TEXT: Record<EntryStatus, { short: string; long: string }> =
 };
 
 export function buildRosterView(data: RosterMonthData, scope: RosterScope): RosterView | null {
+  // Step 1: who and what this view shows (scope.ts). null = unknown id.
   const resolved = resolveScope(data, scope);
   if (!resolved) return null;
 
+  // Step 2: the column headers, one per day, with weekday, holiday name and a "today" flag.
   const holidays = new Map(data.input.holidays.map((h) => [h.date, h.name]));
   const days: GridDay[] = monthDays(data.month).map((date) => ({
     date,
@@ -42,6 +45,7 @@ export function buildRosterView(data: RosterMonthData, scope: RosterScope): Rost
   const bpById = new Map(data.input.brandProcesses.map((bp) => [bp.id, bp]));
   const inScope = new Set(resolved.brandProcesses.map((bp) => bp.id));
   const entries = new Map(data.entries.map((e) => [`${e.employeeId}|${e.date}`, e]));
+  // Step 3: which person-days have a conflict. An error beats a warning on the same day.
   const flags = new Map<string, Severity>();
   for (const c of data.conflicts) {
     if (!c.employeeId) continue;
@@ -69,6 +73,8 @@ export function buildRosterView(data: RosterMonthData, scope: RosterScope): Rost
     return String(entry.brandProcessIds.length);
   };
 
+  // Step 4: build one cell: its short label, a full-sentence tooltip, the conflict ring and the
+  // manual-edit mark.
   const cellFor = (employeeId: string, name: string, day: GridDay): GridCell => {
     const key = `${employeeId}|${day.date}`;
     const entry = entries.get(key);
@@ -100,6 +106,8 @@ export function buildRosterView(data: RosterMonthData, scope: RosterScope): Rost
     };
   };
 
+  // Step 5: rows grouped the way the scope says; pod leads and floaters get their role next to
+  // their name.
   const groups = resolved.groups.map((g) => ({
     id: g.id,
     title: g.title,
@@ -113,6 +121,8 @@ export function buildRosterView(data: RosterMonthData, scope: RosterScope): Rost
     })),
   }));
 
+  // Step 6: put it together, with the coverage rows, the daily working count and (employee view
+  // only) the summary card.
   const rows = groups.flatMap((g) => g.rows);
   return {
     title: resolved.title,
@@ -155,6 +165,7 @@ function coverageRows(
     }));
 }
 
+// Employee view only: days per status, and their assignments (primary first).
 function employeeSummary(
   data: RosterMonthData,
   resolved: ResolvedScope,

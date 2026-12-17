@@ -18,6 +18,7 @@ export function EmployeeSummaryCard({ summary }: { summary: EmployeeSummary }): 
         <CardHeader>
           <CardTitle>This month</CardTitle>
         </CardHeader>
+        {/* One coloured tile per status: how many days this month. */}
         <CardContent className="grid grid-cols-3 gap-2">
           {summary.counts.map((c) => (
             <div key={c.status} className={cn("rounded-lg px-3 py-2", CELL_CLASS[c.status])}>
@@ -32,6 +33,7 @@ export function EmployeeSummaryCard({ summary }: { summary: EmployeeSummary }): 
           <CardTitle>Assignments</CardTitle>
         </CardHeader>
         <CardContent>
+          {/* Their assignments, primary first, each linking to that brand's roster. */}
           {summary.assignments.length === 0 ? (
             <p className="text-muted-foreground text-sm">No assignments: covers gaps only.</p>
           ) : (

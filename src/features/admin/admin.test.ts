@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { ENTITY_FIELDS, readForm } from "./fields";
 import { ENTITY_SCHEMAS } from "./schemas";
 
+// Helper: build a FormData object, the same thing a browser sends when a form is submitted.
 const form = (entries: [string, string][]): FormData => {
   const data = new FormData();
   for (const [k, v] of entries) data.append(k, v);
@@ -16,6 +17,8 @@ const POD = "00000000-0000-4000-8001-000000000001";
 const BRAND = "00000000-0000-4000-8003-000000000001";
 const PROCESS = "00000000-0000-4000-8004-000000000001";
 
+// How to read a test: describe() groups related tests, it() is one test named after the rule it
+// proves, and expect(actual).toEqual(expected) fails the test if the two differ.
 describe("management forms", () => {
   it("reads checkboxes, weekday lists, numbers and day rules from FormData", () => {
     const values = readForm(

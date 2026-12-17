@@ -17,6 +17,9 @@ function table(size: number) {
   return { page, requests };
 }
 
+// How to read a test: describe() groups related tests, it() is one test named after the rule it
+// proves, and expect(actual).toEqual(expected) fails the test if the two differ. No real database:
+// a fake table answers page requests.
 describe("fetchAll", () => {
   it("reads every row of a table bigger than one page (a 2x team's month is ~2000 entries)", async () => {
     const { page, requests } = table(2345);

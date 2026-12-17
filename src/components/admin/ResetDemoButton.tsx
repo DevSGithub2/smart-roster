@@ -25,6 +25,7 @@ import { resetDemoAction } from "@/features/admin/actions";
 /** Public demo helper (ASSUMPTIONS P1): put the sample data back after testers change it. */
 export function ResetDemoButton(): React.ReactElement {
   const [pending, start] = useTransition();
+  // Called after the manager confirms in the dialog.
   const reset = (): void =>
     start(async () => {
       const result = await resetDemoAction();

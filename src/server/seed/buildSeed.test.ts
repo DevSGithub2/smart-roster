@@ -25,6 +25,9 @@ const staffCount = (brandName: string): number => {
   return primaryEmployeesByBrand.get(brand.id!)!.size;
 };
 
+// How to read a test: describe() groups related tests, it() is one test named after the rule it
+// proves, and expect(actual).toEqual(expected) fails the test if the two differ. Each test names
+// the brief's requirement it protects.
 describe("demo dataset", () => {
   it("has at least 30 employees across 4 pods, each led by a pod lead from that pod (A1, A3, S1)", () => {
     expect(seed.employees.length).toBeGreaterThanOrEqual(30);

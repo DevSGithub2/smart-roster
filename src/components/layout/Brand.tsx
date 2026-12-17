@@ -6,6 +6,7 @@ import { CalendarCheck2 } from "lucide-react";
 import Link from "next/link";
 import { APP_NAME } from "@/lib/config";
 
+// Logo and app name, linking back to the Overview.
 export function Brand(): React.ReactElement {
   return (
     <Link href="/" className="flex items-center gap-2 px-3 font-semibold tracking-tight">

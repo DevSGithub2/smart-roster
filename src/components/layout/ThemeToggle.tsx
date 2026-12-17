@@ -9,6 +9,8 @@ import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 
 export function ThemeToggle(): React.ReactElement {
+  // resolvedTheme is the theme actually showing ("light" or "dark"), even when the setting is
+  // "follow the system".
   const { resolvedTheme, setTheme } = useTheme();
   return (
     <Button

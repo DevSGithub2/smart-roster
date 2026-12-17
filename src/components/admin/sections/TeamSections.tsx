@@ -12,9 +12,12 @@ import { Muted } from "../AdminPage";
 
 // Employees, brands, processes and pods: the "who" and "what" of the roster (R1, A1–A5).
 
+// Small badge used in several tables.
 const ActiveBadge = ({ active }: { active: boolean }): React.ReactElement =>
   active ? <Badge variant="secondary">Active</Badge> : <Badge variant="outline">Inactive</Badge>;
 
+// Server component: loads the lookups, then describes the employees table. newValues = defaults for
+// a new employee; columns = what each table column shows.
 export async function EmployeesSection(): Promise<React.ReactElement> {
   const dir = await loadDirectory();
   return (
@@ -56,6 +59,7 @@ export async function EmployeesSection(): Promise<React.ReactElement> {
   );
 }
 
+// Brands table, with the processes each brand runs.
 export async function BrandsSection(): Promise<React.ReactElement> {
   const dir = await loadDirectory();
   const processesOf = (brandId: string): string =>
@@ -91,6 +95,7 @@ export async function BrandsSection(): Promise<React.ReactElement> {
   );
 }
 
+// The process catalogue, with how many brands run each process.
 export async function ProcessesSection(): Promise<React.ReactElement> {
   const dir = await loadDirectory();
   const brandsRunning = (processId: string): number =>
@@ -119,6 +124,7 @@ export async function ProcessesSection(): Promise<React.ReactElement> {
   );
 }
 
+// Pods table: the lead, and how many employees and brands each pod has.
 export async function PodsSection(): Promise<React.ReactElement> {
   const dir = await loadDirectory();
   const count = (rows: { pod_id: string }[], podId: string): number =>

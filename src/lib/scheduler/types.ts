@@ -10,12 +10,18 @@ import type { MonthKey } from "@/lib/month";
 /** A calendar date, "YYYY-MM-DD". Plain strings avoid time-zone shifts (ASSUMPTIONS T2). */
 export type ISODate = string;
 
+// Weekday codes, Monday first. `as const` makes TypeScript treat the list as fixed, so the
+// `Weekday` type below is exactly these 7 strings and a typo such as "MOM" is a compile error.
 export const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
 
+// The four ways a brand-process can define its working days (B1–B3, plus CUSTOM for chosen
+// weekdays). The same values exist as an enum in the database.
 export type CalendarRule = "ALL_DAYS" | "HOLIDAYS_OFF" | "SUNDAYS_AND_HOLIDAYS_OFF" | "CUSTOM";
 export type EmployeeRole = "agent" | "pod_lead" | "floater";
 
+// INPUT TYPES: what the engine is given. They mirror the database tables, but use camelCase names
+// and only the fields the engine needs.
 export type Employee = {
   id: string;
   name: string;
@@ -92,6 +98,7 @@ export type AbsenceReason = "LEAVE" | "COMP_OFF" | "UNAVAILABLE";
 // Output
 // ---------------------------------------------------------------------------------------------
 
+// The six things a person can be doing on a day. Only WORK can carry brand-processes.
 export type EntryStatus = "WORK" | "WEEKLY_OFF" | "LEAVE" | "COMP_OFF" | "HOLIDAY" | "UNAVAILABLE";
 
 /** What one employee does on one day. WORK with no brand-processes = on duty, free to help. */
@@ -124,6 +131,8 @@ export type GenerateOptions = {
   lockedEntries?: RosterEntry[];
 };
 
+// Every kind of problem the validator can report. Each value is tagged with the requirement it
+// covers (D1–D7); the database has the same list as an enum.
 export type ConflictType =
   | "NO_COVERAGE" // D1: required, nobody covering, no absence to blame
   | "UNDER_MIN_STAFF" // D4: some cover, but fewer than needed
@@ -164,6 +173,8 @@ export type ValidationResult = {
   conflicts: Conflict[];
 };
 
+// What generateRoster returns: the same coverage and conflicts as validateRoster, plus the roster
+// entries themselves and the comp-offs earned by working public holidays.
 export type GeneratedRoster = ValidationResult & {
   entries: RosterEntry[];
   compOffsEarned: EarnedCompOff[];

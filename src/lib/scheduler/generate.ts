@@ -19,15 +19,22 @@ import { assignWork } from "./assignWork";
 import { markDaysWithoutWork, planWeeklyOffs } from "./weeklyOffs";
 import type { GenerateOptions, GeneratedRoster, RosterEntry, SchedulerInput } from "./types";
 
+// The engine's entry point. Input: everything about one month. Options: cells the manager edited by
+// hand, which must survive regeneration. Output: the roster entries, plus coverage, conflicts and
+// comp-offs earned.
 export function generateRoster(
   input: SchedulerInput,
   options: GenerateOptions = {},
 ): GeneratedRoster {
+  // Setup: build the lookups once (who covers what, which days need cover, who is away), an empty
+  // grid to fill in, the month's dates, and the set of active employees.
   const ctx = buildContext(input);
   const plan = new RosterPlan();
   const days = monthDays(input.month);
   const active = new Set(ctx.employees.map((e) => e.id));
 
+  // Phase 1, manager edits: copy each hand-edited cell into the grid and lock it, so later phases
+  // can't change it. Skipped for people no longer active and dates outside the month.
   for (const entry of options.lockedEntries ?? []) {
     if (!active.has(entry.employeeId) || !days.includes(entry.date)) continue;
     // Leave approved after the edit wins over it: absences are hard facts, as in validateRoster.
@@ -39,16 +46,22 @@ export function generateRoster(
     });
   }
 
+  // Phase 2, absences: every approved leave, comp-off or unavailable day becomes a fixed cell with
+  // that status. These are hard rules; no later phase can put work on them.
   for (const [employeeId, absences] of ctx.absences) {
     for (const [date, reason] of absences) {
       plan.set(employeeId, date, { status: reason, brandProcessIds: [], locked: false });
     }
   }
 
+  // Phases 3–5, each in its own file: days with nothing to cover and weekly offs (weeklyOffs.ts),
+  // then work, assigned day by day (assignWork.ts).
   markDaysWithoutWork(ctx, plan, days);
   planWeeklyOffs(ctx, plan);
   assignWork(ctx, plan);
 
+  // Turn the grid into the output list: one entry per active employee per day, in a fixed order
+  // (employees sorted by id, then dates).
   const entries: RosterEntry[] = [];
   for (const employee of ctx.employees) {
     for (const date of days) {
@@ -67,6 +80,8 @@ export function generateRoster(
   return {
     entries,
     compOffsEarned: earnedCompOffs(entries, input.holidays),
+    // The generator doesn't judge its own work: validateRoster, the same checker used after manual
+    // edits, produces the coverage and conflicts.
     ...validateRoster(input, entries),
   };
 }

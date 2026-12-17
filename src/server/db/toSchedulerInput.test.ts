@@ -9,6 +9,7 @@ import { toSchedulerInput, type MonthRows } from "./toSchedulerInput";
 
 const CREATED = "2026-12-01T00:00:00Z";
 
+// Helper: one small set of database rows (as Supabase returns them); tests override parts of it.
 function rows(overrides: Partial<MonthRows> = {}): MonthRows {
   return {
     employees: [
@@ -59,6 +60,8 @@ function rows(overrides: Partial<MonthRows> = {}): MonthRows {
   };
 }
 
+// How to read a test: describe() groups related tests, it() is one test named after the rule it
+// proves, and expect(actual).toEqual(expected) fails the test if the two differ.
 describe("toSchedulerInput", () => {
   it("maps database rows to engine input", () => {
     const input = toSchedulerInput("2027-01", rows());

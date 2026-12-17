@@ -10,6 +10,8 @@ import { DEMO, expect, test, toast } from "./support";
 // left, so they run in order and stop at the first failure (teardown restores the demo anyway).
 test.describe.configure({ mode: "serial" });
 
+// Each test clicks through the real app like a manager would and checks the toasts, grid and
+// conflict list that come back.
 const OVERVIEW = `/?month=${DEMO.month}`;
 
 test("C1/R6: Generate builds the draft and Validate re-checks it", async ({ page }) => {

@@ -8,6 +8,8 @@ import { DEMO, expect, test, visible } from "./support";
 // The roster views (E1–E6) and page-wide features. Read-only: nothing here changes data.
 // Views opened by clicking (not page.goto) leave the previous page hidden in the DOM: see visible().
 
+// Each test opens a page like a user would, then checks what is visible. page.goto opens a URL;
+// getByRole finds elements the way a screen reader would.
 const COMPANY = `/roster?month=${DEMO.month}`;
 
 test("E1: the company roster shows every employee on every day, with roles", async ({ page }) => {

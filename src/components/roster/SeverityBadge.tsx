@@ -21,6 +21,7 @@ const STYLE: Record<Severity, { label: string; icon: typeof CircleX; className: 
   },
 };
 
+// Draws the badge for "error" or "warning" from the STYLE table above.
 export function SeverityBadge({ severity }: { severity: Severity }): React.ReactElement {
   const { label, icon: Icon, className } = STYLE[severity];
   return (

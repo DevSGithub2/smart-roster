@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { APP_TIME_ZONE } from "@/lib/config";
 import type { RosterStatusView } from "@/server/services/overviewService";
 
+// Formats a timestamp like "17 Dec 2026, 3:45 pm" in India time.
 const timestamp = new Intl.DateTimeFormat("en-IN", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -17,6 +18,8 @@ const timestamp = new Intl.DateTimeFormat("en-IN", {
 
 /** Where the month's roster is in its life: draft -> reviewed -> published (CLAUDE.md §8 step 7). */
 export function RosterStatusBanner({ roster }: { roster: RosterStatusView }): React.ReactElement {
+  // Has the data changed since the last saved check (for example, a leave was added)? If so, show a
+  // blue note.
   const { newConflicts, resolvedConflicts } = roster.sinceLastCheck;
   const changed = newConflicts + resolvedConflicts > 0;
 
@@ -46,6 +49,7 @@ export function RosterStatusBanner({ roster }: { roster: RosterStatusView }): Re
   );
 }
 
+// Draft (grey), Published with errors (orange) or Published (green), each with an icon and a word.
 function StatusBadge({ roster }: { roster: RosterStatusView }): React.ReactElement {
   if (roster.status === "draft") {
     return (

@@ -181,6 +181,10 @@ demo video and interview.
 - After each step: list which checklist IDs (§2) are now done, and summarise in 3–5 bullets
   what was built and how it connects.
 - Prefer simple, readable code. Comment the _why_, not the _what_.
+- Exception Dev asked for (17 Dec 2026): every file has a `[LAYER]` / What / Why header and
+  block-by-block explanatory comments, so Dev can learn the code and explain it in the demo and
+  interview. Keep them, and update a comment whenever the code it describes changes. New files
+  get the same header and comments.
 - Never add features outside §2 without asking.
 
 ---

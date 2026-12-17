@@ -7,7 +7,10 @@ import { WEEKDAYS } from "@/lib/scheduler/types";
 
 export type FieldOption = { value: string; label: string };
 
+// Every field has a name (the database column), a label, and an optional hint shown under it.
 type Base = { name: string; label: string; hint?: string };
+// The field kinds. text / email / date: a text box. number: with min and max. select: a dropdown.
+// checkbox. weekdays: seven tick boxes. dayRules: seven number boxes, one per weekday.
 export type Field =
   | (Base & { kind: "text" | "email" | "date"; required?: boolean })
   | (Base & { kind: "number"; min: number; max: number; required?: boolean })
@@ -18,9 +21,12 @@ export type FieldValue = string | number | boolean | string[] | Record<string, n
 export type FormValues = Record<string, FieldValue>;
 export type FormState = { ok: boolean; message: string } | null;
 
+// Turn a list of values into dropdown options, with an optional label function.
 const opts = (values: readonly string[], label = (v: string): string => v): FieldOption[] =>
   values.map((value) => ({ value, label: label(value) }));
 
+// The forms themselves, one list per entity. Dropdowns that need data (pods, employees…) get their
+// options from the page at run time.
 export const ENTITY_FIELDS = {
   employees: [
     { name: "name", label: "Name", kind: "text", required: true },
@@ -188,17 +194,21 @@ export const isRequired = (field: Field): boolean => "required" in field && fiel
 export function readForm(fields: readonly Field[], form: FormData): FormValues {
   const values: FormValues = {};
   for (const field of fields) {
+    // For each field, read its value according to its kind. Empty text becomes null.
     const raw = form.get(field.name);
     const text = typeof raw === "string" ? raw.trim() : "";
     switch (field.kind) {
+      // A checkbox is only sent when it's ticked.
       case "checkbox":
         values[field.name] = form.has(field.name);
         break;
+      // Ticked weekdays arrive as several values under one name.
       case "weekdays":
         values[field.name] = form
           .getAll(field.name)
           .filter((v): v is string => typeof v === "string");
         break;
+      // Each weekday has its own box, named e.g. day_rules.SAT. Empty boxes are skipped.
       case "dayRules": {
         const rules: Record<string, number> = {};
         for (const day of WEEKDAYS) {

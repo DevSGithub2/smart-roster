@@ -38,10 +38,13 @@ export class RosterActionError extends Error {}
 
 /** Generate (or regenerate) the month's draft. Cells the manager edited are kept (ASSUMPTIONS W2). */
 export async function generateMonth(month: MonthKey): Promise<GenerateSummary> {
+  // Step 1: load the month's data and any existing roster, at the same time.
   const [input, existing] = await Promise.all([loadSchedulerInput(month), getRoster(month)]);
+  // Step 2: if a roster already exists, keep the cells the manager edited by hand.
   const lockedEntries = existing
     ? (await getRosterEntries(existing.id)).filter((e) => e.isManualOverride)
     : [];
+  // Step 3: run the pure engine. Step 4: save the result as this month's draft.
   const result = generateRoster(input, { lockedEntries });
   await saveDraftRoster(month, result.entries, result.conflicts);
   return {
@@ -59,6 +62,7 @@ type StoredRoster = {
 
 /** The saved roster, re-checked against today's data (leaves, rules, assignments may have changed). */
 async function checkStoredRoster(month: MonthKey): Promise<StoredRoster> {
+  // No roster yet: stop with a message the manager can act on.
   const roster = await getRoster(month);
   if (!roster) {
     throw new RosterActionError(
@@ -69,12 +73,14 @@ async function checkStoredRoster(month: MonthKey): Promise<StoredRoster> {
     loadSchedulerInput(month),
     getRosterEntries(roster.id),
   ]);
+  // Re-check the saved cells against today's data (new leave, changed rules).
   return { roster, input, entries, result: validateRoster(input, entries) };
 }
 
 /** Re-check the saved roster, save the conflicts and report what changed since the last check (R6, R7, F3). */
 export async function validateMonth(month: MonthKey): Promise<ValidateSummary> {
   const { roster, result } = await checkStoredRoster(month);
+  // Read the last saved conflicts, save the new ones, then report the difference.
   const before = await getStoredConflictKeys(roster.id);
   await replaceConflicts(roster.id, result.conflicts);
   return {
@@ -90,8 +96,12 @@ export async function publishMonth(
 ): Promise<PublishOutcome> {
   const { roster, input, entries, result } = await checkStoredRoster(month);
   const { errors } = summarize(result.coverage, result.conflicts);
+  // Safety gate: with open errors, ask the browser to confirm first (it opens a dialog) instead of
+  // publishing.
   if (errors > 0 && !confirmErrors) return { status: "needs_confirmation", errors };
 
+  // Credit a comp-off to everyone rostered on a public holiday, then publish, all in one
+  // transaction.
   const compOffs = earnedCompOffs(entries, input.holidays);
   await publishRoster(roster.id, result.conflicts, errors > 0, compOffs);
   return { status: "published", errors, compOffs: compOffs.length };

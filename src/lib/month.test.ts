@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_MONTH } from "@/lib/config";
 import { formatMonth, isMonthKey, parseMonth, shiftMonth } from "@/lib/month";
 
+// How to read a test: describe() groups related tests, it() is one test named after the rule it
+// proves, and expect(actual).toEqual(expected) fails the test if the two differ.
 describe("month helpers", () => {
   it("accepts only YYYY-MM with a real month", () => {
     expect(isMonthKey("2027-01")).toBe(true);

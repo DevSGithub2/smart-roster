@@ -41,6 +41,8 @@ export const NAV_SECTIONS: NavSection[] = [
   },
 ];
 
+// Is this link the current page? "/" must match exactly; other links also match their sub-pages (so
+// /roster/brands/... highlights Roster).
 export function isActive(href: string, pathname: string | null): boolean {
   if (!pathname) return false;
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);

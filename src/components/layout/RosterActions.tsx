@@ -33,12 +33,15 @@ type Action = "generate" | "validate" | "publish";
 
 /** Generate · Validate · Publish for the month in the URL. The pages refresh themselves afterwards. */
 export function RosterActions(): React.ReactElement {
+  // The month comes from the URL. `running` = which button shows a spinner; `isPending` disables
+  // all three while any one runs.
   const month = parseMonth(useSearchParams().get("month"));
   const [running, setRunning] = useState<Action | null>(null);
   const [isPending, startTransition] = useTransition();
   /** Open errors the manager must confirm before publishing; null = no dialog. */
   const [errorsToConfirm, setErrorsToConfirm] = useState<number | null>(null);
 
+  // Run a button's work inside a transition, remembering which button it was.
   const start = (action: Action, work: () => Promise<void>): void => {
     setRunning(action);
     startTransition(async () => {
@@ -47,6 +50,7 @@ export function RosterActions(): React.ReactElement {
     });
   };
 
+  // Generate: call the server action, then show a toast with the coverage and conflict counts.
   const generate = (): void =>
     start("generate", async () => {
       const result = await generateRosterAction(month);
@@ -60,6 +64,7 @@ export function RosterActions(): React.ReactElement {
       });
     });
 
+  // Validate: re-check the saved roster and say what changed since the last check.
   const validate = (): void =>
     start("validate", async () => {
       const result = await validateRosterAction(month);
@@ -75,6 +80,8 @@ export function RosterActions(): React.ReactElement {
       toast.info("Roster re-checked", { description: `${changes} · ${describeRun(result.data)}` });
     });
 
+  // Publish: first without confirmation. If the server answers "needs_confirmation", open the
+  // dialog; "Publish anyway" calls this again with confirmErrors = true.
   const publish = (confirmErrors: boolean): void =>
     start("publish", async () => {
       const result = await publishRosterAction({ month, confirmErrors });
@@ -97,6 +104,7 @@ export function RosterActions(): React.ReactElement {
       }
     });
 
+  // The three buttons as data, so the JSX below draws them all the same way.
   const buttons: { action: Action; label: string; icon: LucideIcon; onClick: () => void }[] = [
     { action: "generate", label: "Generate", icon: Sparkles, onClick: generate },
     { action: "validate", label: "Validate", icon: CheckCircle2, onClick: validate },
@@ -119,6 +127,7 @@ export function RosterActions(): React.ReactElement {
         </Button>
       ))}
 
+      {/* The confirmation dialog. It is open while errorsToConfirm holds a number. */}
       <AlertDialog
         open={errorsToConfirm !== null}
         onOpenChange={(open) => !open && setErrorsToConfirm(null)}

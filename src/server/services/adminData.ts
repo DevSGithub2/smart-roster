@@ -32,6 +32,7 @@ export async function loadDirectory(): Promise<Directory> {
     listRows("processes", "code"),
     listRows("brand_processes", "id"),
   ]);
+  // Builds an id -> name function for a table ("—" if not found).
   const name = <T extends { id: string; name: string }>(rows: T[]) => {
     const map = new Map(rows.map((r) => [r.id, r.name]));
     return (id: string | null): string => (id ? (map.get(id) ?? "—") : "—");
@@ -46,6 +47,7 @@ export async function loadDirectory(): Promise<Directory> {
     const bp = bpById.get(id);
     return bp ? `${brandName(bp.brand_id)} · ${processCode(bp.process_id)}` : "—";
   };
+  // Turn rows into dropdown options: { value: id, label: name }.
   const toOptions = (rows: { id: string; name: string }[]): FieldOption[] =>
     rows.map((r) => ({ value: r.id, label: r.name }));
 
@@ -60,6 +62,7 @@ export async function loadDirectory(): Promise<Directory> {
     brandName,
     processCode,
     bpLabel,
+    // Dropdown choices for the forms. Only active employees can be picked.
     options: {
       pod: toOptions(pods),
       employee: toOptions(employees.filter((e) => e.active)),

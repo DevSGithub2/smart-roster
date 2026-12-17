@@ -31,6 +31,7 @@ export function DeleteButton({
   action: () => Promise<FormState>;
 }): React.ReactElement {
   const [pending, start] = useTransition();
+  // Called by the dialog's Remove button: run the server action, then show its answer as a toast.
   const remove = (): void =>
     start(async () => {
       const result = await action();

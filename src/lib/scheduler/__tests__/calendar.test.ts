@@ -9,6 +9,8 @@ import { weekdayOf } from "../dates";
 import type { BrandProcess } from "../types";
 import { brandProcess, schedulerInput } from "./fixtures";
 
+// Helper: run the calendar for one brand-process in January 2027 and list the dates that need
+// cover.
 /** Dates in January 2027 on which this brand-process needs cover. */
 function requiredDays(
   bp: BrandProcess,
@@ -18,6 +20,10 @@ function requiredDays(
   return [...req].filter(([, needed]) => needed.has(bp.id)).map(([date]) => date);
 }
 
+// How to read a test: describe() groups related tests, it() is one test named after the rule it
+// proves, and expect(actual).toEqual(expected) fails the test if the two differ. January 2027 has
+// 31 days, 5 Sundays and 3 public holidays (see fixtures.ts), which is where the expected counts
+// come from.
 describe("operating calendar", () => {
   it("B1 ALL_DAYS: needs cover every day, including Sundays and public holidays", () => {
     const days = requiredDays(brandProcess({ calendarRule: "ALL_DAYS" }));

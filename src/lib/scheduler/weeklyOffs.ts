@@ -12,6 +12,8 @@ import { weeksWithWeeklyOff } from "./weeklyOffRule";
 //   a gap nobody can fill  >>  not the preferred day  >  needing a backup  >  crowding one day.
 const COST = { gap: 100_000, notPreferred: 500, backupNeeded: 100, crowding: 1 } as const;
 
+// How many of these people are on duty on this date, not counting `except` (the person whose off we
+// are planning).
 const onDuty = (
   plan: RosterPlan,
   people: Employee[] | undefined,
@@ -27,6 +29,8 @@ function offCost(
   date: ISODate,
   offsOnDay: number,
 ): number {
+  // Start with the crowding cost: 1 point for every person already off that day, so offs spread
+  // across the week.
   const needed = ctx.required.get(date);
   let cost = offsOnDay * COST.crowding;
 
@@ -36,6 +40,8 @@ function offCost(
     const short = need - onDuty(plan, ctx.primaries.get(bpId), date, employee.id);
     if (short <= 0) continue;
     const backups = onDuty(plan, ctx.backups.get(bpId), date, employee.id);
+    // Short of primaries: backups fill what they can (100 each); anything left over is a real gap
+    // (100,000 each).
     cost += Math.min(short, backups) * COST.backupNeeded + Math.max(0, short - backups) * COST.gap;
   }
 
@@ -48,6 +54,8 @@ function offCost(
     cost += otherBackups >= short ? COST.backupNeeded : COST.gap;
   }
 
+  // Last, the soft preference: +500 if this is not one of their preferred days. Small next to a
+  // gap, so client coverage always wins (D7).
   const prefers = employee.preferredOffDays;
   if (prefers.length > 0 && !prefers.includes(weekdayOf(date))) cost += COST.notPreferred;
   return cost;
@@ -64,11 +72,16 @@ export function markDaysWithoutWork(
   days: ISODate[],
 ): void {
   for (const employee of ctx.employees) {
+    // `own` = the brand-processes this person is primary on.
     const own = ctx.primaryOf.get(employee.id) ?? [];
     for (const date of days) {
       if (plan.get(employee.id, date)) continue; // leave, comp-off or a manager's edit
       const isHoliday = ctx.holidays.has(date);
+      // Does any of their own brand-processes need cover today?
       const hasWork = own.some((bpId) => ctx.required.get(date)?.has(bpId));
+      // No brands of their own (floaters, pod leads): only a public holiday is marked; otherwise
+      // they stay on duty for backup work. Own brands but none open today: the day becomes HOLIDAY
+      // or WEEKLY_OFF.
       if (own.length === 0) {
         if (isHoliday)
           plan.set(employee.id, date, { status: "HOLIDAY", brandProcessIds: [], locked: false });
@@ -85,7 +98,10 @@ export function markDaysWithoutWork(
  * first; floaters and pod leads last, so they stay free on the days others rely on them as backups.
  */
 export function planWeeklyOffs(ctx: SchedulerContext, plan: RosterPlan): void {
+  // How many people are already off on each date, for the crowding cost.
   const offsByDay = new Map<ISODate, number>();
+  // Planning order: people with their own brands first, then backup-only people (floaters, pod
+  // leads).
   const backupsLast = (e: Employee): number => (ctx.primaryOf.has(e.id) ? 0 : 1);
   const order = [...ctx.employees].sort(
     (a, b) => backupsLast(a) - backupsLast(b) || a.id.localeCompare(b.id),
@@ -93,6 +109,7 @@ export function planWeeklyOffs(ctx: SchedulerContext, plan: RosterPlan): void {
 
   for (const week of weeksWithWeeklyOff(ctx.input.month)) {
     for (const employee of order) {
+      // Days with nothing to cover may already count as weekly offs; only the rest are still owed.
       const alreadyOff = week.filter(
         (d) => plan.get(employee.id, d)?.status === "WEEKLY_OFF",
       ).length;
@@ -101,12 +118,14 @@ export function planWeeklyOffs(ctx: SchedulerContext, plan: RosterPlan): void {
         // Only undecided days can become an off: not leave, not a holiday, not a manager's edit.
         const candidates = week.filter((d) => !plan.get(employee.id, d));
         if (candidates.length === 0) break; // away all week; nothing left to give
+        // Try every undecided day of this week and keep the one with the lowest offCost.
         let best = candidates[0];
         let bestCost = Infinity;
         for (const date of candidates) {
           const cost = offCost(ctx, plan, employee, date, offsByDay.get(date) ?? 0);
           if (cost < bestCost) [best, bestCost] = [date, cost]; // ties keep the earlier date
         }
+        // Book the cheapest day as a weekly off, and remember that one more person is off that day.
         plan.set(employee.id, best, { status: "WEEKLY_OFF", brandProcessIds: [], locked: false });
         offsByDay.set(best, (offsByDay.get(best) ?? 0) + 1);
         stillOwed--;

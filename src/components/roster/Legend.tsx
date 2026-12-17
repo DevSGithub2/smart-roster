@@ -7,6 +7,7 @@ import type { EntryStatus } from "@/lib/scheduler/types";
 import { cn } from "@/lib/utils";
 import { CELL_CLASS, COVERAGE_STYLE } from "./statusStyles";
 
+// The six statuses, in the order STATUS_TEXT lists them.
 const STATUSES = Object.keys(STATUS_TEXT) as EntryStatus[];
 
 /** Key to the grid's labels and colours. */

@@ -15,6 +15,7 @@ type NavLinksProps = {
   onNavigate?: () => void;
 };
 
+// Draws each menu section (Plan, Manage) with its links.
 export function NavLinks({ pathname, month, onNavigate }: NavLinksProps): React.ReactElement {
   return (
     <nav aria-label="Main" className="flex flex-col gap-6">
@@ -23,6 +24,8 @@ export function NavLinks({ pathname, month, onNavigate }: NavLinksProps): React.
           <p className="text-muted-foreground px-3 text-xs font-medium tracking-wide uppercase">
             {section.title}
           </p>
+          {/* One link per page. The current page gets aria-current="page" (read out by screen
+              readers) and the accent colour. */}
           {section.items.map(({ href, label, icon: Icon }) => {
             const active = isActive(href, pathname);
             return (

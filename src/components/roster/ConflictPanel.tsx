@@ -22,6 +22,7 @@ export function ConflictPanel({
   conflicts: ConflictView[];
   month: MonthKey;
 }): React.ReactElement {
+  // Split the list: errors are always shown, warnings are folded inside a <details> element.
   const errors = conflicts.filter((c) => c.severity === "error");
   const warnings = conflicts.filter((c) => c.severity === "warning");
 
@@ -104,6 +105,8 @@ function ConflictItem({
   conflict: ConflictView;
   month: MonthKey;
 }): React.ReactElement {
+  // A gap someone could fill shows its cover options; a gap nobody can fill gets the "Needs
+  // decision" badge.
   const isGap = COVERAGE_GAP_TYPES.has(c.type) && c.severity === "error";
   // The engine's message already names the top candidates, or says nobody can cover (D8).
   const needsDecision = isGap && c.candidates.length === 0;

@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function OverviewSkeleton(): React.ReactElement {
   return (
     <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading overview">
+      {/* Four boxes where the stat cards will be, then the status banner and the conflict panel. */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-30 rounded-xl" />

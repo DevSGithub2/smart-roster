@@ -8,6 +8,8 @@ import { db } from "./client";
 import type { Database, TablesInsert } from "./database.types";
 import { fetchAll } from "./fetchAll";
 
+// Tables the management pages may change. The roster tables are excluded: only the roster services
+// write those.
 export type AdminTable = Exclude<
   keyof Database["public"]["Tables"],
   "rosters" | "roster_entries" | "conflicts"
@@ -16,6 +18,8 @@ export type AdminTable = Exclude<
 /** A database refusal turned into a sentence for the manager (the raw error goes to the log). */
 export class FriendlyDbError extends Error {}
 
+// Turn a database error into a message for the manager. 23505, 23503 and 23514 are Postgres codes
+// for "duplicate", "still referenced" and "value out of range".
 function friendly(error: { code?: string; message: string }, action: string): never {
   console.error(`[admin] ${action} failed:`, error);
   switch (error.code) {
@@ -39,6 +43,7 @@ function friendly(error: { code?: string; message: string }, action: string): ne
 // call sites; the entity's Zod schema has already checked them.
 const tableOf = (table: AdminTable) => db().from(table as "holidays");
 
+// Insert one row and return its new id.
 export async function insertRow<T extends AdminTable>(
   table: T,
   values: TablesInsert<T>,
@@ -51,6 +56,7 @@ export async function insertRow<T extends AdminTable>(
   return data.id;
 }
 
+// Update one row by id. `count` tells us whether a row was actually found.
 export async function updateRow<T extends AdminTable>(
   table: T,
   id: string,
@@ -63,6 +69,7 @@ export async function updateRow<T extends AdminTable>(
   if (count === 0) throw new FriendlyDbError("It no longer exists. Reload the page.");
 }
 
+// Delete one row by id. The database refuses if other rows still depend on it.
 export async function deleteRow(table: AdminTable, id: string): Promise<void> {
   const { error } = await tableOf(table).delete().eq("id", id);
   if (error) friendly(error, `delete from ${table}`);

@@ -13,6 +13,7 @@ import { Muted } from "../AdminPage";
 // The employee side of availability (R3): leaves, comp-offs, ad-hoc unavailability, holidays.
 // Adding any of them re-checks the saved roster at once; the Overview shows the new gaps (F1–F3).
 
+// How each leave status looks in the table.
 const STATUS_BADGE: Record<Tables<"leaves">["status"], React.ReactElement> = {
   approved: <Badge className="bg-green-500/15 text-green-800 dark:text-green-300">Approved</Badge>,
   pending: <Badge variant="outline">Pending</Badge>,
@@ -22,6 +23,7 @@ const STATUS_BADGE: Record<Tables<"leaves">["status"], React.ReactElement> = {
     </Badge>
   ),
 };
+// Sort newest first.
 const byDateDesc = <T extends { id: string }>(rows: T[], date: (r: T) => string): T[] =>
   [...rows].sort((a, b) => date(b).localeCompare(date(a)) || a.id.localeCompare(b.id));
 
@@ -36,6 +38,7 @@ export async function TimeOffSections(): Promise<React.ReactElement> {
 
   return (
     <>
+      {/* Leaves, newest first. A new leave defaults to approved. */}
       <AdminSection<Tables<"leaves">>
         entity="leaves"
         noun="leave"
@@ -57,6 +60,7 @@ export async function TimeOffSections(): Promise<React.ReactElement> {
           { header: "Reason", cell: (l) => l.reason ?? <Muted>—</Muted> },
         ]}
       />
+      {/* Comp-offs: earned on a holiday; setting "use on" books the day off. */}
       <AdminSection<Tables<"comp_offs">>
         entity="comp_offs"
         noun="comp-off"
@@ -72,6 +76,7 @@ export async function TimeOffSections(): Promise<React.ReactElement> {
           { header: "Reason", cell: (c) => c.reason ?? <Muted>—</Muted> },
         ]}
       />
+      {/* One-off unavailable days. */}
       <AdminSection<Tables<"availability">>
         entity="availability"
         noun="unavailable day"
@@ -90,6 +95,7 @@ export async function TimeOffSections(): Promise<React.ReactElement> {
   );
 }
 
+// The public holidays table (it has its own page).
 export async function HolidaysSection(): Promise<React.ReactElement> {
   const holidays = await listRows("holidays", "date");
   return (

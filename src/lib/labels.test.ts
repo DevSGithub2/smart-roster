@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 
 import { humanize } from "./labels";
 
+// How to read a test: describe() groups related tests, it() is one test named after the rule it
+// proves, and expect(actual).toEqual(expected) fails the test if the two differ.
 describe("humanize", () => {
   it("writes enum values in sentence case with spaces", () => {
     expect(humanize("pod_lead")).toBe("Pod lead");

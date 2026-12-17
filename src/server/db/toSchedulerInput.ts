@@ -12,6 +12,7 @@ import {
 } from "@/lib/scheduler/types";
 import type { Tables } from "./database.types";
 
+// The raw rows of each table, exactly as Supabase returns them.
 export type MonthRows = {
   employees: Tables<"employees">[];
   brands: Tables<"brands">[];
@@ -38,6 +39,7 @@ function parseDayRules(raw: unknown, brandProcessId: string): Partial<Record<Wee
 }
 
 export function toSchedulerInput(month: MonthKey, rows: MonthRows): SchedulerInput {
+  // Lookups so each brand-process can find its brand and its process.
   const brandById = new Map(rows.brands.map((b) => [b.id, b]));
   const processById = new Map(rows.processes.map((p) => [p.id, p]));
 
@@ -45,6 +47,8 @@ export function toSchedulerInput(month: MonthKey, rows: MonthRows): SchedulerInp
   for (const bp of rows.brandProcesses) {
     const brand = brandById.get(bp.brand_id);
     const process = processById.get(bp.process_id);
+    // Skip a row whose brand or process no longer exists (defensive; foreign keys normally prevent
+    // this).
     if (!brand || !process) continue;
     brandProcesses.push({
       id: bp.id,
@@ -65,6 +69,8 @@ export function toSchedulerInput(month: MonthKey, rows: MonthRows): SchedulerInp
 
   return {
     month,
+    // The rest is a straight rename from database columns (snake_case) to engine fields
+    // (camelCase).
     employees: rows.employees.map((e) => ({
       id: e.id,
       name: e.name,

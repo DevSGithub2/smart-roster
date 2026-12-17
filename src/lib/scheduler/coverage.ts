@@ -9,6 +9,7 @@ export function computeCoverage(
   required: CoverageRequirements,
   entries: RosterEntry[],
 ): CoverageCell[] {
+  // Pass 1: for every WORK entry, record the person under each brand-process they cover that day.
   const coveredBy = new Map<string, string[]>(); // "date|bpId" -> employee ids
   for (const entry of entries) {
     if (entry.status !== "WORK") continue;
@@ -18,6 +19,8 @@ export function computeCoverage(
     }
   }
 
+  // Pass 2: for every required (date, brand-process), compare how many cover it with how many are
+  // needed: enough -> MET, none -> UNCOVERED, some -> SHORT.
   const cells: CoverageCell[] = [];
   const dates: ISODate[] = [...required.keys()].sort();
   for (const date of dates) {

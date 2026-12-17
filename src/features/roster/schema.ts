@@ -19,6 +19,7 @@ export const publishSchema = z.object({
   confirmErrors: z.boolean(),
 });
 
+// The six statuses a cell may be set to (the same as the database enum).
 const STATUSES = ["WORK", "WEEKLY_OFF", "LEAVE", "COMP_OFF", "HOLIDAY", "UNAVAILABLE"] as const;
 
 /** A manager's edit of one roster cell (E7). Only WORK cells carry brand-processes. */

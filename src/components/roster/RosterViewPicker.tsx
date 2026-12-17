@@ -19,6 +19,7 @@ import type { MonthKey } from "@/lib/month";
 type Kind = RosterScope["kind"];
 export type PickerOptions = Record<Exclude<Kind, "company">, { id: string; name: string }[]>;
 
+// The five views offered in the first dropdown.
 const KINDS: { kind: Kind; label: string }[] = [
   { kind: "company", label: "Company" },
   { kind: "pod", label: "Pod" },
@@ -38,8 +39,10 @@ export function RosterViewPicker({
   month: MonthKey;
 }): React.ReactElement {
   const router = useRouter();
+  // Navigate to another view's URL, keeping the month.
   const go = (next: RosterScope): void => router.push(rosterHref(next, month));
 
+  // Switching the kind (e.g. to Brand) opens the first item of that kind.
   const changeKind = (kind: Kind): void => {
     if (kind === "company") return go({ kind });
     const first = options[kind][0];
@@ -60,6 +63,8 @@ export function RosterViewPicker({
           ))}
         </SelectContent>
       </Select>
+      {/* Second dropdown: which pod, brand, process or employee. The company view doesn't need
+          one. */}
       {scope.kind !== "company" && (
         <Select value={scope.id} onValueChange={(id) => go({ kind: scope.kind, id })}>
           <SelectTrigger className="w-56" aria-label={`Choose ${scope.kind}`}>

@@ -14,9 +14,13 @@ import { ENTITY_SCHEMAS } from "./schemas";
 // One set of actions for every management page. The page binds the entity (and row id), e.g.
 // saveEntityAction.bind(null, "holidays", null). Both are re-checked here: actions are public.
 
+// The entity name and row id come from the page, but a server action can be called by anyone, so
+// both are checked: the entity must be one we know, the id a UUID (or null for a new row).
 const entitySchema = z.enum(Object.keys(ENTITY_FIELDS) as [EntityKey, ...EntityKey[]]);
 const idSchema = z.uuid().nullable();
 
+// Shared wrapper: run the change, refresh all pages, and return a message for the form. Known
+// database refusals (FriendlyDbError) are shown as they are; anything else is logged.
 async function attempt(work: () => Promise<void>, done: string): Promise<FormState> {
   try {
     await work();
@@ -39,6 +43,8 @@ export async function saveEntityAction(
   const rowId = idSchema.safeParse(id);
   if (!key.success || !rowId.success) return { ok: false, message: "That request is not valid." };
 
+  // Read the submitted form into plain values, then validate them with this entity's Zod schema.
+  // The first problem found is shown to the manager.
   const parsed = ENTITY_SCHEMAS[key.data].safeParse(readForm(ENTITY_FIELDS[key.data], form));
   if (!parsed.success)
     return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the form." };
@@ -51,6 +57,7 @@ export async function saveEntityAction(
   );
 }
 
+// Delete one row of one entity, after the same checks.
 export async function deleteEntityAction(entity: EntityKey, id: string): Promise<FormState> {
   const key = entitySchema.safeParse(entity);
   const rowId = z.uuid().safeParse(id);
@@ -61,6 +68,7 @@ export async function deleteEntityAction(entity: EntityKey, id: string): Promise
   );
 }
 
+// Restore the demo data (see adminService.resetDemoData).
 export async function resetDemoAction(): Promise<FormState> {
   return attempt(() => admin.resetDemoData(), "Demo data restored and January 2027 regenerated.");
 }

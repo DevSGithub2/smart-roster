@@ -28,12 +28,15 @@ type Props = {
 
 /** "Add" or "Edit" button that opens the entity form in a side panel. */
 export function EntitySheet({ mode, noun, fields, values, action }: Props): React.ReactElement {
+  // Whether the side panel is open. `close` is memoised (useCallback) so EntityForm's effect
+  // doesn't re-run needlessly.
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const title = mode === "add" ? `Add ${noun}` : `Edit ${noun}`;
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
+      {/* The button that opens the panel: a labelled "Add" button, or a pencil icon for Edit. */}
       <SheetTrigger asChild>
         {mode === "add" ? (
           <Button size="sm">

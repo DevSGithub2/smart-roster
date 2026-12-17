@@ -48,6 +48,8 @@ const TABLE_PREFIX = {
   availability: 11,
 } as const;
 
+// Build a valid UUID from the table number and the row number, e.g. table 2, row 3 ->
+// 00000000-0000-4000-8002-000000000003.
 function seedId(table: keyof typeof TABLE_PREFIX, n: number): string {
   const prefix = TABLE_PREFIX[table].toString(16).padStart(3, "0");
   return `00000000-0000-4000-8${prefix}-${n.toString(16).padStart(12, "0")}`;
@@ -92,6 +94,8 @@ export function buildSeed(): SeedPayload {
   const assignments: SeedPayload["assignments"] = [];
   const bpIdByBrandCode = new Map<string, string>();
 
+  // Brand-processes and assignments are built together: each process line in demoData becomes one
+  // brand_processes row, and each person on it becomes an assignments row.
   for (const brand of BRANDS) {
     for (const bp of brand.processes) {
       const id = seedId("brand_processes", brandProcesses.length + 1);
@@ -120,6 +124,7 @@ export function buildSeed(): SeedPayload {
     }
   }
 
+  // Find a brand-process id by brand name and process code (used by the date overrides).
   const bpId = (brand: string, code: string): string => {
     const id = bpIdByBrandCode.get(`${brand}|${code}`);
     if (!id) throw new Error(`demoData: brand "${brand}" has no process ${code}`);
@@ -127,6 +132,7 @@ export function buildSeed(): SeedPayload {
   };
 
   return {
+    // The final payload: one array of rows per table, in the shape reset_demo_data() expects.
     pods: PODS.map((p) => ({ id: podId(p.key), name: p.name })),
     employees: EMPLOYEES.map((e) => ({
       id: employeeId(e.key),

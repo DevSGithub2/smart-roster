@@ -12,6 +12,9 @@ export function showImpact(result: ActionResult<EditImpact>, done: string): bool
     toast.error(result.error);
     return false;
   }
+  // Build the summary line. If the edit created new problems, show an orange warning that stays 12
+  // seconds with their wording; otherwise a green success toast. Returns true so the caller can
+  // close its panel.
   const { newConflicts, resolvedConflicts, newMessages, errors, warnings } = result.data;
   const summary = `${resolvedConflicts} conflict${resolvedConflicts === 1 ? "" : "s"} resolved, ${newConflicts} new · now ${errors} errors, ${warnings} warnings`;
   const description =

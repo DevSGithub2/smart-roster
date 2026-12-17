@@ -5,6 +5,8 @@
 import type { EarnedCompOff, Holiday, RosterEntry } from "./types";
 
 export function earnedCompOffs(entries: RosterEntry[], holidays: Holiday[]): EarnedCompOff[] {
+  // Every WORK entry that covers at least one brand-process on a public holiday earns one comp-off.
+  // Sorted by date, then employee.
   const holidayDates = new Set(holidays.map((h) => h.date));
   return entries
     .filter((e) => e.status === "WORK" && e.brandProcessIds.length > 0 && holidayDates.has(e.date))

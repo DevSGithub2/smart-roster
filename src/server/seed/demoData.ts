@@ -35,6 +35,7 @@ export type DemoBrandProcess = {
 
 export type DemoBrand = { name: string; pod: string; processes: DemoBrandProcess[] };
 
+// The process catalogue.
 export const PROCESSES = [
   { code: "CS", name: "Customer Support" },
   { code: "ACC", name: "Abandoned Cart Conversions" },
@@ -44,6 +45,7 @@ export const PROCESSES = [
   { code: "COD", name: "Cash-on-Delivery Verification" },
 ] as const;
 
+// Four pods, each with a lead (an employee key from the list below).
 export const PODS: DemoPod[] = [
   { key: "alpha", name: "Pod Alpha", lead: "meera" },
   { key: "beta", name: "Pod Beta", lead: "farhan" },
@@ -51,6 +53,8 @@ export const PODS: DemoPod[] = [
   { key: "delta", name: "Pod Delta", lead: "gaurav" },
 ];
 
+// Small builders, so each employee is one readable line. Pod leads have capacity 2 (they also
+// oversee the pod); floaters prefer Wednesday off.
 const lead = (key: string, name: string, pod: string): DemoEmployee => ({
   key,
   name,
@@ -115,10 +119,13 @@ export const EMPLOYEES: DemoEmployee[] = [
   agent("nisha", "Nisha Thakur", "delta", ["SAT"]),
 ];
 
+// Short names for the three calendar rules, to keep the brand list compact.
 const ALL: Rule = "ALL_DAYS";
 const NO_HOL: Rule = "HOLIDAYS_OFF";
 const MON_SAT: Rule = "SUNDAYS_AND_HOLIDAYS_OFF";
 
+// 20 brands grouped by pod. Each lists its processes: calendar rule, primary people, optional
+// backups, minimum staff and weekday rules.
 export const BRANDS: DemoBrand[] = [
   // ---- Pod Alpha ----------------------------------------------------------------------------
   // Brand A: 3 people on separate processes. Ananya (ACC) is the backup for CS (F2 demo);
@@ -288,6 +295,7 @@ export const BRANDS: DemoBrand[] = [
   },
 ];
 
+// Public holidays in and around the demo month.
 export const HOLIDAYS = [
   { date: "2026-12-25", name: "Christmas" },
   { date: "2027-01-01", name: "New Year's Day" },
@@ -299,6 +307,7 @@ export const HOLIDAYS = [
   { date: "2027-12-25", name: "Christmas" },
 ];
 
+// Date-specific staffing (B5).
 export const COVERAGE_OVERRIDES = [
   { brand: "Zest Juices", code: "CS", date: "2027-01-25", minStaff: 2, note: "Republic Day sale" },
 ];
@@ -313,6 +322,8 @@ type DemoLeave = {
   reason: string;
 };
 
+// Leaves chosen to trigger the demo scenarios (F1, F2, D5), plus pending and rejected ones the
+// engine must ignore.
 export const LEAVES: DemoLeave[] = [
   // F1: the only person on a 365-day brand is away.
   {
@@ -401,6 +412,7 @@ export const LEAVES: DemoLeave[] = [
   },
 ];
 
+// One comp-off already used (linked to a comp_off leave) and one still unused.
 export const COMP_OFFS = [
   {
     employee: "siddharth",
@@ -412,6 +424,7 @@ export const COMP_OFFS = [
   { employee: "tanvi", earnedOn: "2026-12-25", reason: "Worked Christmas (Inkwell Books CS)" },
 ];
 
+// One-off unavailable days (L3).
 export const UNAVAILABLE_DAYS = [
   { employee: "rohan", date: "2027-01-20", note: "Product training" },
   { employee: "ritu", date: "2027-01-09", note: "Internet outage at home" },

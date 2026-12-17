@@ -35,10 +35,14 @@ export function CellEditForm({
   options: EditOptions;
   onDone: () => void;
 }): React.ReactElement {
+  // Form state: the chosen status and the ticked brand-processes, starting from the cell's current
+  // values.
   const [status, setStatus] = useState<EntryStatus>(target.status);
   const [picked, setPicked] = useState<string[]>(target.brandProcessIds);
   const [pending, start] = useTransition();
 
+  // Which brand-processes get a tick box: the person's own assignments plus anything already
+  // ticked. Everything else is in the "Also cover…" dropdown.
   const label = new Map(options.brandProcesses.map((bp) => [bp.id, bp.label]));
   const mine = options.assigned[target.employeeId] ?? [];
   const shown = [...new Set([...mine, ...picked])];
@@ -46,6 +50,7 @@ export function CellEditForm({
   const toggle = (id: string): void =>
     setPicked((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]));
 
+  // Send the edit to the server. On success showImpact shows the toast and the panel closes.
   const save = (): void =>
     start(async () => {
       const result = await editCellAction({
@@ -82,6 +87,7 @@ export function CellEditForm({
         </div>
       </fieldset>
 
+      {/* The "Covers" section only makes sense on a working day. */}
       {status === "WORK" && (
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-sm font-medium">Covers</legend>
@@ -102,6 +108,8 @@ export function CellEditForm({
               )}
             </label>
           ))}
+          {/* Picking from this dropdown ticks that brand-process, even one the person isn't
+              assigned to. */}
           <select
             aria-label="Also cover another brand-process"
             value=""

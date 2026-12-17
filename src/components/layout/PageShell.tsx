@@ -10,6 +10,7 @@ type PageShellProps = {
   children: React.ReactNode;
 };
 
+// A centred column (at most 7xl wide) with the title row on top and the page content below.
 /** Consistent title + spacing for every dashboard page. */
 export function PageShell({
   title,

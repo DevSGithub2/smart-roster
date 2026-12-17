@@ -43,9 +43,12 @@ export function AdminSection<R extends { id: string }>({
   options = {},
   newValues = {},
 }: Props<R>): React.ReactElement {
+  // This entity's form fields, with dropdown options plugged in from the page (e.g. the list of
+  // pods).
   const fields: Field[] = ENTITY_FIELDS[entity].map((f) =>
     f.kind === "select" && options[f.name] ? { ...f, options: options[f.name] } : f,
   );
+  // Starting values of the Edit form: the row's own value for each field.
   const valuesOf = (row: R): FormValues =>
     Object.fromEntries(fields.map((f) => [f.name, (row as unknown as FormValues)[f.name] ?? null]));
 
@@ -56,6 +59,8 @@ export function AdminSection<R extends { id: string }>({
           <h2>{title}</h2>
         </CardTitle>
         <CardDescription>{description}</CardDescription>
+        {/* The "Add" button. bind() fixes the server action's first two arguments: which entity,
+            and null = a new row. */}
         <CardAction>
           <EntitySheet
             mode="add"
@@ -84,6 +89,8 @@ export function AdminSection<R extends { id: string }>({
               </tr>
             </thead>
             <tbody>
+              {/* One table row per record: its columns, then Edit and Remove, each with the row
+                  id bound into the action. */}
               {rows.map((row) => (
                 <tr key={row.id} className="hover:bg-muted/40 border-b last:border-0">
                   {columns.map((c) => (

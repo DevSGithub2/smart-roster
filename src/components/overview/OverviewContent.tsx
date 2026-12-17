@@ -19,11 +19,15 @@ type OverviewContentProps = {
 export async function OverviewContent({
   searchParams,
 }: OverviewContentProps): Promise<React.ReactElement> {
+  // A server component can `await`: read the month from the URL, then load the overview on the
+  // server.
   const month = parseMonth((await searchParams).month);
   const overview = await getMonthOverview(month);
 
   return (
     <>
+      {/* The stat cards always show; the status banner and the conflict list only once a roster
+          exists. */}
       <StatCards {...overview} />
       {overview.roster ? (
         <>

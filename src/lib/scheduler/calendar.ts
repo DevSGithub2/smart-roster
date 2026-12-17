@@ -11,6 +11,8 @@ export function isOperatingDay(
   date: ISODate,
   holidays: ReadonlySet<ISODate>,
 ): boolean {
+  // Work out the two facts every rule needs: is this date a public holiday, and which weekday is
+  // it?
   const isHoliday = holidays.has(date);
   const weekday = weekdayOf(date);
   switch (bp.calendarRule) {
@@ -20,6 +22,7 @@ export function isOperatingDay(
       return !isHoliday; // B2: every day except public holidays
     case "SUNDAYS_AND_HOLIDAYS_OFF":
       return !isHoliday && weekday !== "SUN"; // B3
+    // CUSTOM: open only on the chosen weekdays, and closed on public holidays if the rule says so.
     case "CUSTOM":
       return bp.customDays.includes(weekday) && !(bp.customHolidaysOff && isHoliday);
   }
@@ -36,6 +39,8 @@ export function requiredStaff(
   holidays: ReadonlySet<ISODate>,
   override: CoverageOverride | undefined,
 ): number {
+  // Each line below is one rule, checked in priority order; the first one that applies decides the
+  // answer.
   if (!bp.active) return 0;
   if (override) return override.minStaff;
   if (!isOperatingDay(bp, date, holidays)) return 0;
@@ -50,6 +55,8 @@ export type CoverageRequirements = Map<ISODate, Map<string, number>>;
  * by id, so the result (and everything built on it) is deterministic (CLAUDE.md §5).
  */
 export function buildCoverageRequirements(input: SchedulerInput): CoverageRequirements {
+  // Turn the input lists into fast lookups: a Set of holiday dates, and a Map of date overrides
+  // keyed "brandProcessId|date".
   const holidays = new Set(input.holidays.map((h) => h.date));
   const overrides = new Map(
     input.coverageOverrides.map((o) => [`${o.brandProcessId}|${o.date}`, o]),
@@ -57,6 +64,8 @@ export function buildCoverageRequirements(input: SchedulerInput): CoverageRequir
   const brandProcesses = [...input.brandProcesses].sort((a, b) => a.id.localeCompare(b.id));
 
   const requirements: CoverageRequirements = new Map();
+  // For every day of the month, ask every brand-process how many people it needs. Only non-zero
+  // needs are stored, so a closed day simply has no entry for that brand-process.
   for (const date of monthDays(input.month)) {
     const needed = new Map<string, number>();
     for (const bp of brandProcesses) {

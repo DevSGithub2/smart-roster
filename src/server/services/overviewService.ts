@@ -65,7 +65,9 @@ export type MonthOverview = {
 };
 
 export async function getMonthOverview(month: MonthKey): Promise<MonthOverview> {
+  // Load the month's data and its roster (if any) together.
   const [input, roster] = await Promise.all([loadSchedulerInput(month), getRoster(month)]);
+  // Team counts for the stat cards. These work even before a roster exists.
   const activeBps = input.brandProcesses.filter((bp) => bp.active);
   const activeEmployees = input.employees.filter((e) => e.active);
   const team = {
@@ -74,12 +76,14 @@ export async function getMonthOverview(month: MonthKey): Promise<MonthOverview> 
     brands: new Set(activeBps.map((bp) => bp.brandId)).size,
     brandProcesses: activeBps.length,
   };
+  // No roster yet: the page shows the counts and an empty state.
   if (!roster) return { month, team, roster: null, summary: null, conflicts: [] };
 
   const [entries, saved] = await Promise.all([
     getRosterEntries(roster.id),
     getStoredConflictKeys(roster.id),
   ]);
+  // Re-check live, so the page reflects today's leave and rules even if nobody pressed Validate.
   const { coverage, conflicts } = validateRoster(input, entries);
   return {
     month,
@@ -98,6 +102,7 @@ export async function getMonthOverview(month: MonthKey): Promise<MonthOverview> 
 
 /** Replace ids with names so the page needs no lookups of its own. */
 function describeConflicts(input: SchedulerInput, conflicts: Conflict[]): ConflictView[] {
+  // Lookups from id to name, to "Brand · CS" label, and to the brand's roster page.
   const names = new Map(input.employees.map((e) => [e.id, e.name]));
   const labels = new Map(
     input.brandProcesses.map((bp) => [bp.id, `${bp.brandName} · ${bp.processCode}`]),

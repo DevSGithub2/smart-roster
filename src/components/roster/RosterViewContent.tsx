@@ -27,9 +27,11 @@ export async function RosterViewContent({
   scope: scopePromise,
   searchParams,
 }: Props): Promise<React.ReactElement> {
+  // Wait for the URL parts, pick the month, and load that month's roster data in one batched load.
   const [scope, params] = await Promise.all([scopePromise, searchParams]);
   const month = parseMonth(params.month);
   const loaded = await loadRosterMonth(month);
+  // The view picker shows whether or not a roster exists.
   const picker = (
     <RosterViewPicker scope={scope} options={pickerOptions(loaded.data)} month={month} />
   );
@@ -47,6 +49,8 @@ export async function RosterViewContent({
     );
   }
 
+  // Build this view's rows and cells. null = the id in the URL doesn't exist, so Next.js shows the
+  // 404 page.
   const view = buildRosterView(loaded.data, scope);
   if (!view) notFound();
 
@@ -67,6 +71,8 @@ export async function RosterViewContent({
           </Button>
         </div>
       </div>
+      {/* Only the employee view has a summary card. Then the grid (clickable through GridEditor)
+          and the legend. */}
       {view.employeeSummary && <EmployeeSummaryCard summary={view.employeeSummary} />}
       <RosterGrid view={view} editOptions={editOptions(loaded.data)} />
       <Legend />
@@ -74,6 +80,8 @@ export async function RosterViewContent({
   );
 }
 
+// Choices for the view picker: pods, brands (active only, sorted by name), processes (by code) and
+// active employees.
 function pickerOptions(data: Pick<RosterMonthData, "input" | "pods" | "processes">): PickerOptions {
   const brands = new Map<string, string>();
   for (const bp of data.input.brandProcesses) if (bp.active) brands.set(bp.brandId, bp.brandName);
@@ -89,6 +97,8 @@ function pickerOptions(data: Pick<RosterMonthData, "input" | "pods" | "processes
   };
 }
 
+// What the cell editor needs: every active brand-process with its label, and which ones each
+// employee is assigned to.
 function editOptions(data: RosterMonthData): EditOptions {
   const assigned: Record<string, string[]> = {};
   for (const a of data.input.assignments) (assigned[a.employeeId] ??= []).push(a.brandProcessId);

@@ -8,6 +8,8 @@ import { CircleX } from "lucide-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 
+// Next.js shows this component in place of a page that throws an error; `retry` tries to render the
+// page again. It must be a client component because it handles a click.
 // Shown when a dashboard page fails to load (e.g. the database is unreachable). The sidebar and
 // header stay usable; technical details are in the server log, not on screen (CLAUDE.md §9).
 export default function DashboardError({
@@ -17,6 +19,7 @@ export default function DashboardError({
   error: unknown;
   retry: () => void;
 }): React.ReactElement {
+  // Log the error in the browser console for debugging. The screen shows a plain message only.
   useEffect(() => {
     console.error(error);
   }, [error]);
