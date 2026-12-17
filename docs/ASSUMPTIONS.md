@@ -114,11 +114,11 @@ Publishing with open errors needs explicit confirmation.
 
 ## 8. Demo, access and scale
 
-| ID  | Assumption                                                                                                                                                                |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| P1  | The public demo needs **no login** (one operations-manager persona). A **"Reset demo data"** action restores the seed, so testers can't break it for each other for long. |
-| P2  | Target scale: 30–100 employees and 20–60 brands, with generation finishing in under a second. Doubling the team must not need a design change.                            |
-| P3  | The assessment PDF's CC address is cut off (`talent@datastraw`). We assume it is `talent@datastraw.in`.                                                                   |
+| ID  | Assumption                                                                                                                                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| P1  | The public demo needs **no login** (one operations-manager persona). A **"Reset demo data"** button (Overview) restores the seed and regenerates January, so testers can't break it for each other for long. |
+| P2  | Target scale: 30–100 employees and 20–60 brands, with generation finishing in under a second. Doubling the team must not need a design change.                                                               |
+| P3  | The assessment PDF's CC address is cut off (`talent@datastraw`). We assume it is `talent@datastraw.in`.                                                                                                      |
 
 ---
 

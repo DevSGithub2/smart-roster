@@ -1,0 +1,53 @@
+# Approach note
+
+## The problem as I framed it
+
+A roster is valid only if two independent things line up every day: **when each client needs
+people** (a brand-process's operating calendar and minimum staff) and **when each person can work**
+(weekly offs, leave, comp-offs, capacity). Most of the difficulty is in the cases where they
+_don't_ line up: a one-person brand open on Sunday, a leave approved after the roster was made, two
+people who both want Sunday off. So I built a scheduler that **always says what it could not do and
+why**, instead of a calendar that hides gaps.
+
+## Solution
+
+1. **Model the two calendars separately (B7).** `brand_processes` holds operating rules (calendar
+   rule, min staff, weekday and date overrides, shift). Employees hold their weekly-off count,
+   preferred days and daily capacity; leaves, comp-offs and unavailable days are separate tables.
+   `assignments` (primary / backup) connect the two.
+2. **A pure, deterministic engine** (`src/lib/scheduler`):
+   required staff per day → absences → weekly offs chosen by cost (gap ≫ preference ≫ backup
+   needed ≫ crowding) → assign primaries, then listed backups, within capacity and shift →
+   comp-offs earned for holiday work.
+3. **One validator** (`validateRoster`) used for generation, manual edits, "Apply suggestion" and the
+   live re-check on every page. It emits typed conflicts (no coverage, understaffed, absence gap,
+   over capacity, shift clash, multi-brand gap, weekly off missing, preference not met) with
+   severity, a plain-English message and ranked cover candidates.
+4. **Human in control.** The engine generates, validates and suggests. The manager edits, assigns
+   suggested cover, regenerates (hand edits are kept) and publishes, with confirmation if errors
+   remain.
+
+## Architecture
+
+Next.js App Router (Server Components for data-heavy views, small client components for
+interaction) → Zod-validated server actions → services → pure engine + data layer → Supabase
+Postgres. RLS is enabled with no public policies, so only the server (secret key) can read or
+write. Multi-row writes are SQL functions, so a roster is saved or published in one transaction.
+Vercel functions run in Mumbai next to the database.
+
+## Key decisions and trade-offs
+
+| Decision                                      | Why                                                                                     | Trade-off                                                       |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Greedy, cost-based engine instead of a solver | Explainable, deterministic, ~20 ms; each choice can be traced to a rule                 | Not a proven global optimum; conflicts are reported, not hidden |
+| Only listed backups are auto-assigned         | Pulling someone off another pod changes their workload: a manager's call                | More "suggestion" conflicts the manager must click through      |
+| Re-validate live, don't auto-regenerate       | A change shows its impact at once without silently rewriting a roster people may follow | The manager presses Generate to re-plan                         |
+| Comp-offs credited at publish                 | Experimenting with drafts must not create comp-offs                                     | Draft views show holiday work before it is credited             |
+| No login on the demo                          | Testable without setup (brief §7); "Reset demo data" undoes testers' changes            | Not production auth: roles are the first thing I'd add          |
+| No AI in decisions                            | Scheduling must be reproducible; the engine's messages already explain every conflict   | AI summaries left as a future add-on                            |
+
+## Quality
+
+97 unit tests (engine scenarios F1, F2, B1–B5, D1–D8, determinism, the real demo month, views,
+forms, data mapping), mutation checks to prove the tests catch real bugs, strict TypeScript with no
+`any`, and every flow checked against the live database and the deployed app.

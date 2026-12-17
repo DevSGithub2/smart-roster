@@ -47,84 +47,84 @@ Tick each item only when it works in the deployed app.
 
 ### §2 What you'll build
 
-- [ ] R1 Central database of employees, brands, processes, pods, pod leads, resource allocations
-- [ ] R2 Working-day rules + minimum coverage per brand **and** per process
-- [ ] R3 Configure employee availability, weekly offs, planned leaves, comp-offs, public holidays
-- [ ] R4 Generate a monthly roster for the whole team
-- [ ] R5 Views: company, pod, brand, process, employee
-- [ ] R6 Identify conflicts and coverage gaps **before publishing**
-- [ ] R7 Manual changes with validation of their impact
-- [ ] R8 Handle availability / requirement changes without rebuilding the roster by hand
-- [ ] R9 Supports ≥30 employees and can grow (more employees, brands, rules)
+- [x] R1 Central database of employees, brands, processes, pods, pod leads, resource allocations
+- [x] R2 Working-day rules + minimum coverage per brand **and** per process
+- [x] R3 Configure employee availability, weekly offs, planned leaves, comp-offs, public holidays
+- [x] R4 Generate a monthly roster for the whole team
+- [x] R5 Views: company, pod, brand, process, employee
+- [x] R6 Identify conflicts and coverage gaps **before publishing**
+- [x] R7 Manual changes with validation of their impact
+- [x] R8 Handle availability / requirement changes without rebuilding the roster by hand
+- [x] R9 Supports ≥30 employees and can grow (more employees, brands, rules)
 
 ### §3A Team, brand and process management
 
-- [ ] A1 ≥30 employees, multiple brands, pods and processes
-- [ ] A2 Different processes assigned to different employees; one or more employees per brand
-- [ ] A3 Pod leads oversee their teams
-- [ ] A4 Employees can be assigned to multiple brands or processes
-- [ ] A5 Add / edit / remove assignments from the UI — no code changes
+- [x] A1 ≥30 employees, multiple brands, pods and processes
+- [x] A2 Different processes assigned to different employees; one or more employees per brand
+- [x] A3 Pod leads oversee their teams
+- [x] A4 Employees can be assigned to multiple brands or processes
+- [x] A5 Add / edit / remove assignments from the UI — no code changes
 
 ### §3B Client-specific working rules (configurable)
 
-- [ ] B1 365-day operations (Sundays + public holidays included)
-- [ ] B2 Daily with public holidays off
-- [ ] B3 Sundays and public holidays off
-- [ ] B4 Different coverage requirements for different processes within the same brand
-- [ ] B5 Minimum staffing requirements on specific days (day-of-week / date overrides)
-- [ ] B6 Different weekly-off patterns for employees on the same brand
-- [ ] B7 Brand/process **operating calendar** is modelled separately from the **employee's
+- [x] B1 365-day operations (Sundays + public holidays included)
+- [x] B2 Daily with public holidays off
+- [x] B3 Sundays and public holidays off
+- [x] B4 Different coverage requirements for different processes within the same brand
+- [x] B5 Minimum staffing requirements on specific days (day-of-week / date overrides)
+- [x] B6 Different weekly-off patterns for employees on the same brand
+- [x] B7 Brand/process **operating calendar** is modelled separately from the **employee's
       working schedule**
 
 ### §3C Monthly roster generation
 
-- [ ] C1 Manager selects a month and generates/prepares the roster
-- [ ] C2 Logic considers: operating calendars, assignments, availability, weekly offs, public
+- [x] C1 Manager selects a month and generates/prepares the roster
+- [x] C2 Logic considers: operating calendars, assignments, availability, weekly offs, public
       holidays, planned leaves, approved comp-offs, minimum staffing, multi-brand/multi-process
       employees, employee preferences
-- [ ] C3 Roster shows who works, who is off, and whether each brand-process is adequately
+- [x] C3 Roster shows who works, who is off, and whether each brand-process is adequately
       covered on each required working day
-- [ ] C4 No assumption that all employees share a schedule or all brands share operating days
-- [ ] C5 If requirements can't all be met → identify the conflict and **explain what needs
+- [x] C4 No assumption that all employees share a schedule or all brands share operating days
+- [x] C5 If requirements can't all be met → identify the conflict and **explain what needs
       attention**
 
 ### §3D Conflict detection and validation
 
-- [ ] D1 Coverage required but no assigned employee available
-- [ ] D2 Employee assigned to overlapping responsibilities / incompatible shifts (over capacity)
-- [ ] D3 Weekly off or leave conflicting with required coverage
-- [ ] D4 Insufficient staffing for a process on a day
-- [ ] D5 A change to one employee's schedule creating gaps across multiple brands
-- [ ] D6 Configured rules or employee preferences being violated
-- [ ] D7 Mandatory constraints vs preferences distinguished (severity error vs warning);
+- [x] D1 Coverage required but no assigned employee available
+- [x] D2 Employee assigned to overlapping responsibilities / incompatible shifts (over capacity)
+- [x] D3 Weekly off or leave conflicting with required coverage
+- [x] D4 Insufficient staffing for a process on a day
+- [x] D5 A change to one employee's schedule creating gaps across multiple brands
+- [x] D6 Configured rules or employee preferences being violated
+- [x] D7 Mandatory constraints vs preferences distinguished (severity error vs warning);
       required client coverage beats a preferred weekly off
-- [ ] D8 Unresolvable conflicts are clearly flagged for the manager
+- [x] D8 Unresolvable conflicts are clearly flagged for the manager
 
 ### §3E Views and editing
 
-- [ ] E1 Company-wide monthly roster across all pods
-- [ ] E2 Pod-wise: employees and schedules under each pod lead
-- [ ] E3 Brand-wise: assigned employees, processes, daily coverage
-- [ ] E4 Process-wise: staffing and schedules per process
-- [ ] E5 Employee-wise: working days, weekly offs, holidays, approved leaves
-- [ ] E6 Easy to see who works on a given day and whether each brand's needs are met
-- [ ] E7 Manager can edit assignments and schedules; system validates the edit
+- [x] E1 Company-wide monthly roster across all pods
+- [x] E2 Pod-wise: employees and schedules under each pod lead
+- [x] E3 Brand-wise: assigned employees, processes, daily coverage
+- [x] E4 Process-wise: staffing and schedules per process
+- [x] E5 Employee-wise: working days, weekly offs, holidays, approved leaves
+- [x] E6 Easy to see who works on a given day and whether each brand's needs are met
+- [x] E7 Manager can edit assignments and schedules; system validates the edit
 
 ### §3F Handling changes (demo at least one)
 
-- [ ] F1 Single-resource brand: employee unavailable on a required day → gap flagged +
+- [x] F1 Single-resource brand: employee unavailable on a required day → gap flagged +
       possible resolution suggested
-- [ ] F2 One of three employees on a brand unavailable → system evaluates whether the remaining
+- [x] F2 One of three employees on a brand unavailable → system evaluates whether the remaining
       two still meet coverage
-- [ ] F3 Changes re-validate the existing roster (no full manual rebuild)
+- [x] F3 Changes re-validate the existing roster (no full manual rebuild)
 
 ### §4 Sample data and assumptions
 
-- [ ] S1 ≥30 employees across brands, processes, pods (fictional names)
-- [ ] S2 Single-resource brands and multi-employee brands, including separate-process and
+- [x] S1 ≥30 employees across brands, processes, pods (fictional names)
+- [x] S2 Single-resource brands and multi-employee brands, including separate-process and
       shared-process cases
-- [ ] S3 Assumptions documented in `docs/ASSUMPTIONS.md` and configurable in the app
-- [ ] S4 New brands, processes, employees and rules addable without major code changes
+- [x] S3 Assumptions documented in `docs/ASSUMPTIONS.md` and configurable in the app
+- [x] S4 New brands, processes, employees and rules addable without major code changes
 
 ### §5 Technology
 
@@ -142,12 +142,12 @@ Tick each item only when it works in the deployed app.
 
 ### §7 Deployment and submission
 
-- [ ] P1 Publicly accessible deployed app with realistic sample data (no login needed to test,
+- [x] P1 Publicly accessible deployed app with realistic sample data (no login needed to test,
       or provide demo credentials in README)
-- [ ] P2 GitHub repo: source, README, setup instructions, `.env.example`
+- [x] P2 GitHub repo: source, README, setup instructions, `.env.example`
 - [ ] P3 3–5 min demo video: roster generation, different brand schedules, conflict detection,
       handling a change
-- [ ] P4 Approach note (`docs/APPROACH.md`): solution, architecture, key decisions
+- [x] P4 Approach note (`docs/APPROACH.md`): solution, architecture, key decisions
 - [ ] P5 LinkedIn profile link works
 
 ### §8 README "Tell us how you think" — answer all 8

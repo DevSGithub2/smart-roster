@@ -387,3 +387,23 @@ typecheck ✓ lint ✓ build ✓.
 - Not built: AI explanations (§6 #4) need an Anthropic API key; the engine's plain-English messages
   already explain every conflict. Automatic regeneration (§6 #6) deliberately left to the manager (W7).
 - Tests 97/97.
+
+## Step 12: Polish & QA (2026-12-17) ✅
+
+- Every route checked on the deployed app (Overview, 5 roster views, 7 management pages, CSV, 404).
+- **Performance:** Vercel functions moved from `iad1` (US) to `bom1` (Mumbai, next to Supabase) via
+  `vercel.json`: page loads ~2.5 s → ~1 s, CSV 0.5 s.
+- Loading skeletons, empty states, error page, 404 in place; status colours always paired with text;
+  sticky grid headers; dark-mode variants; keyboard-focusable cells and buttons with labels.
+- typecheck ✓ · lint ✓ (0 warnings) · 97/97 tests · format ✓ · build ✓ · no `any`.
+
+## Step 13: Docs & submission (2026-12-17) ✅
+
+- `README.md`: live URL, 3-minute test path, features mapped to checklist IDs, architecture diagram,
+  **answers to all 8 questions**, setup, env vars, scripts.
+- `docs/APPROACH.md` (approach note), `docs/DEMO_SCRIPT.md` (4-minute video script),
+  `docs/SUBMISSION_EMAIL.md` (draft for Dev to send).
+- CLAUDE.md §2 checklist ticked for everything working in the deployed app.
+
+**Left for Dev:** record the demo video (P3), add the LinkedIn link (P5) and video link to the email,
+rehearse explaining the system (T1), send the email.

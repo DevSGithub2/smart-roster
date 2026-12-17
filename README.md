@@ -1,32 +1,153 @@
 # Smart Roster Management System
 
-A web app that helps an operations manager **plan, generate, validate and manage monthly
-rosters** for a support team working across many D2C brands, processes (CS, ACC, RET, NDR)
+A web app that helps an operations manager **generate, validate and manage the monthly roster** of
+a support team working across many D2C brands, processes (CS, ACC, RET, NDR + brand-specific ones)
 and pods. Built for the Datastraw Tech Internship assessment.
 
-**Live app:** https://smart-roster-five.vercel.app (no login needed)
+**Live app:** https://smart-roster-five.vercel.app (no login; demo month **January 2027**)
 
-> 🚧 Work in progress. See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the current build step and
-> [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md) for every scheduling assumption.
+> The focus is the scheduling problem, not a calendar: the engine never silently produces an invalid
+> roster. Every broken rule is reported, explained in plain English, and comes with who could fix it.
 
-## Tech stack
+## Try it in 3 minutes
 
-Next.js (App Router) + TypeScript (strict) · Tailwind CSS + shadcn/ui · Supabase (Postgres) ·
-Zod · Vitest · deployed on Vercel. The scheduling engine is plain, deterministic TypeScript.
+1. **Overview**: January 2027 is already generated: 99.4% of required days covered, 5 errors and
+   20 warnings, each explained. Press **Generate** to rebuild it (about 20 ms of engine time).
+2. **Roster**: switch between Company, Pod, Brand, Process and Employee views. Coverage rows show
+   ✓ / ⚠ / ✕ per brand-process per day. Try _Brand → Saffron Kitchen_ (CS every day, ACC closed on
+   Sundays and holidays) and _Brand → Kora Activewear_ (3 people, separate processes).
+3. **Fix a gap (F1)**: on the Overview, open _Inkwell Books · CS, Sun 10 Jan_ → _Fix it_ →
+   **Assign** Sameer. The toast reports "1 resolved, 0 new".
+4. **Handle a change (F3)**: _Leaves & comp-offs_ → add an approved leave for Priya Sharma on
+   20 Jan. Back on the Overview, Lumen Skincare's gaps appear straight away, with suggested backups.
+   No regeneration is needed.
+5. **Edit a cell (E7)**: click any cell in a roster grid, change it, and see what the edit fixed or broke.
+6. **Publish**: with open errors you must confirm "Publish anyway".
+7. **Reset demo data** (Overview) restores everything.
+
+## Features
+
+| Area                    | What you get                                                                                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data (R1, A1–A5, S4)    | Employees, brands, processes, pods + leads, assignments (primary/backup), all editable in the UI with server-side validation                              |
+| Rules (R2, B1–B7)       | Per brand-process operating calendar (365 days / holidays off / Sundays + holidays off / custom weekdays), min staff, weekday and date overrides          |
+| Availability (R3)       | Weekly-off count + preferred days per employee, leaves (only approved count), comp-offs (using one books the day off), one-off unavailable days, holidays |
+| Generation (R4, C1–C5)  | Deterministic engine: weekly offs planned around coverage, primaries then listed backups, capacity and shift respected, comp-offs for holiday work        |
+| Conflicts (R6, D1–D8)   | 8 conflict types, error vs warning, plain-English cause + ranked cover suggestions; "Needs decision" when nobody can cover                                |
+| Views (R5, E1–E6)       | Company, pod, brand, process, employee grids with sticky headers, conflict markers and daily coverage rows                                                |
+| Changes (R7, R8, F1–F3) | Cell edits and "Assign" suggestions are validated with an impact report; any data change is re-checked live; hand edits survive regeneration              |
+| Lifecycle               | Draft → Validate → Publish (confirmation if errors remain); CSV export; reset demo data                                                                   |
+
+## How it works
+
+```mermaid
+flowchart TD
+  UI["Next.js pages<br/>(Server Components + small client parts)"] --> SA["Server actions / route handler<br/>Zod-validated input"]
+  SA --> SV["Services<br/>src/server/services"]
+  SV --> EN["Scheduling engine (pure TS)<br/>src/lib/scheduler<br/>calendar · weekly offs · assignment · validate · suggest"]
+  SV --> DB["Data layer<br/>src/server/db"]
+  DB --> PG[("Supabase Postgres<br/>RLS on, server-only access")]
+```
+
+- **Engine is pure**: `generateRoster(input) → entries + coverage + conflicts` and
+  `validateRoster(input, entries) → coverage + conflicts`. No database or UI code. That makes it
+  deterministic (same input, same roster) and unit-tested (97 tests, including mutation checks).
+- **One validator for everything**: generation, manual edits, "Apply suggestion", and the live
+  re-check on every page load all call the same `validateRoster`.
+- **Server-only data access**: the browser never talks to Supabase. Writes go through Zod-checked
+  server actions, and multi-row writes are single SQL transactions (`save_roster_draft`, `publish_roster`).
+
+More detail: [`docs/APPROACH.md`](docs/APPROACH.md) · every assumption: [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md)
+· build log: [`docs/PROGRESS.md`](docs/PROGRESS.md).
+
+## Tell us how you think
+
+**1. How are employees, brands, processes, pods and their relationships modelled?**
+Pods have one lead, who is also an employee. Employees and brands each belong to one pod. Processes
+are a global catalogue. The key table is **`brand_processes`**: one row per process a brand runs,
+holding _its own_ operating calendar, minimum staff, weekday rules and shift. **`assignments`** link
+an employee to a brand-process as `primary` or `backup`, and one person can have many. Employee
+availability (weekly-off count, preferred days, daily capacity, leaves, comp-offs, unavailable days)
+is stored separately. So the **brand's operating calendar and the employee's schedule are two
+independent models** (B7), and the engine matches them.
+
+**2. How is the roster generated and checked against constraints?**
+For each day the engine works out which brand-processes need people and how many: calendar rule +
+holidays + weekday rule + date override. It marks absences (approved leave, comp-off, unavailable).
+It plans weekly offs week by week by choosing the day with the lowest cost: leaving a client
+uncovered ≫ ignoring a preference ≫ needing a backup ≫ two co-workers off together. It then assigns
+primaries, then listed backups, within each person's daily capacity and shift. Finally
+`validateRoster` checks the result for every hard rule and preference. Hard rules
+(coverage, leave, weekly-off entitlement, capacity, shift) are **errors**. Preferences are
+**warnings**, and a warning says why the preference lost (e.g. "client coverage takes priority").
+
+**3. How are single-resource and multi-employee brands handled?**
+The same way. A "single-resource brand" is not a special type, just a brand where one person is
+the primary on every process. The difference shows in the data: a single resource covers all the
+brand's processes that day (each counts toward their capacity), so their weekly off needs a backup.
+Multi-employee brands can share a process (Orbit: two people on CS, both needed on Saturdays) or
+split processes (Kora: CS / ACC / NDR, with ACC backing up CS). The brand view labels each brand
+"Single-resource" or "Multi-employee (n)".
+
+**4. What happens when the only employee of a brand is unavailable on a required day?**
+The engine fills the day with the brand-process's **listed backup** if that person is free and
+has capacity (Priya's leave on Lumen → Arjun). If nobody listed is free, it reports an error
+naming the cause ("Tanvi Kulkarni is on weekly off") and a **ranked list of people who could
+cover**: listed backup → same-pod floater → pod lead → same-process agents → other floaters, each
+with remaining capacity. The manager clicks **Assign**. If the list is empty, the conflict is
+flagged **"Needs decision"**.
+
+**5. How are conflicting requirements or insufficient staffing handled?**
+Hard always beats soft: a preferred off day gives way to required coverage, and a warning records
+it. When even the hard rules can't all be met (more coverage needed than people available), the
+engine does not hide it. It keeps every hard employee rule (no one is put to work on leave or
+beyond capacity) and reports the unmet coverage as a typed error: no coverage, understaffed, or
+an absence leaving a gap. Multi-brand impact gets its own conflict (D5). Publishing with open errors
+needs explicit confirmation and is marked "published with errors".
+
+**6. What is automated and what is left to humans?**
+_Automated:_ operating days, weekly-off planning, assignment of primaries and **pre-approved**
+backups, validation, suggestions, comp-off credit for holiday work, and re-checking after every
+change. _Human:_ pulling in people who aren't listed backups (cross-pod moves change someone's
+workload, so it's a manager call), approving leave, accepting or fixing a gap, choosing when to
+regenerate, and publishing. A data change is re-checked and shown, but it never silently rewrites
+a roster the team may already be following.
+
+**7. What would change if the number of teams and brands doubled?**
+Little in the design. The engine is O(days × brand-processes × assignees) and runs in about 20 ms
+for 32 people, so 2× is still well under a second. Reads are batched per month (about 10 queries,
+never one per day or cell) and paged past Supabase's 1000-row limit (tested with 2,345 rows). New
+brands, processes, rules and people are data, not code. What I would add: grid virtualisation or
+per-pod paging (the company grid has about 2,000 cells today), pod-lead logins that only see
+their pod, and storing conflicts per change instead of recomputing on every view.
+
+**8. What would you improve first with one more week?**
+(1) Roles and login: pod leads edit their pod, and the ops manager publishes. (2) A leave approval
+workflow with notifications. (3) Multiple shifts and half-day leave (today: one day shift,
+full-day leave). (4) "What-if" comparison of two plans before publishing. (5) AI-written conflict
+summaries (Claude API, explanation only, never deciding). (6) Playwright end-to-end tests for the
+UI flows that are verified by hand today.
 
 ## Run locally
 
-Requires Node.js 20+.
+Requires Node.js 20+ and a Supabase project.
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in your Supabase URL + secret key
+cp .env.example .env.local   # SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (sb_secret_…)
 npx supabase login           # once, opens the browser
 npx supabase link --project-ref <your-project-ref>
-npm run db:push              # create the tables (supabase/migrations)
+npm run db:push              # create tables + SQL functions (supabase/migrations)
 npm run db:seed              # load the demo dataset (replaces all data)
-npm run dev                  # http://localhost:3000
+npm run dev                  # http://localhost:3000, then press Generate
 ```
+
+| Variable                    | Where           | Purpose                                     |
+| --------------------------- | --------------- | ------------------------------------------- |
+| `SUPABASE_URL`              | server          | Project URL                                 |
+| `SUPABASE_SERVICE_ROLE_KEY` | server (secret) | Secret key; never sent to the browser       |
+| `SUPABASE_DB_PASSWORD`      | local CLI only  | Lets `supabase db push` apply migrations    |
+| `ANTHROPIC_API_KEY`         | optional        | Reserved for AI explanations (not used yet) |
 
 | Script              | What it does                                                      |
 | ------------------- | ----------------------------------------------------------------- |
@@ -34,8 +155,14 @@ npm run dev                  # http://localhost:3000
 | `npm run build`     | Production build                                                  |
 | `npm run typecheck` | Generate route types and run `tsc`                                |
 | `npm run lint`      | ESLint                                                            |
-| `npm test`          | Vitest (scheduler and helper unit tests)                          |
+| `npm test`          | Vitest (engine, views, forms, data mapping)                       |
 | `npm run format`    | Prettier                                                          |
 | `npm run db:push`   | Apply new migrations to the linked Supabase project               |
 | `npm run db:seed`   | Reset the database to the demo dataset                            |
 | `npm run db:types`  | Regenerate `src/server/db/database.types.ts` from the live schema |
+
+## Tech stack
+
+Next.js 16 (App Router) + TypeScript (strict) · Tailwind CSS + shadcn/ui · Supabase (Postgres, RLS)
+· Zod · Vitest · Vercel (functions in Mumbai, next to the database). The scheduling engine is
+plain, deterministic TypeScript, with no solver library and no AI making decisions.

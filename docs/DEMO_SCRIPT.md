@@ -1,0 +1,16 @@
+# Demo video script (about 4 minutes)
+
+Before recording: open the live app, press **Reset demo data** on the Overview, keep the month on
+January 2027. Have a second tab on _Leaves & comp-offs_.
+
+| Time      | Show                                                                             | Say (short)                                                                                                                                                                        |
+| --------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0:00–0:25 | Overview                                                                         | "32 people, 20 brands, 4 pods. The goal is a valid monthly roster, and when that's impossible, a clear list of what needs attention."                                              |
+| 0:25–0:50 | Press **Generate** → toast                                                       | "The engine plans weekly offs around coverage, assigns primaries then pre-approved backups. 99.4% covered, 5 errors, 20 warnings."                                                 |
+| 0:50–1:30 | Roster → Company view; then Brand → Saffron Kitchen; Brand → Kora; Brand → Orbit | "Each brand-process has its own calendar: Saffron's CS runs daily but ACC is closed on Sundays and holidays. Orbit needs two people on Saturdays. Coverage rows show ✓ ⚠ ✕."       |
+| 1:30–2:10 | Overview → errors list; open Inkwell Books · CS (Sun 10 Jan)                     | "Errors are hard rules, warnings are preferences. Inkwell is a one-person, 365-day brand with no backup, so her weekly off leaves a gap. The system says why and who could cover." |
+| 2:10–2:30 | _Fix it_ → **Assign** Sameer → toast "1 resolved, 0 new"                         | "Applying a suggestion re-validates instantly and reports the impact." (F1)                                                                                                        |
+| 2:30–3:10 | Leaves → add approved leave for Priya Sharma on 20 Jan → Overview                | "A leave after the roster was made: no rebuild. The roster is re-checked and Lumen's gaps appear with backups ranked." (F3)                                                        |
+| 3:10–3:30 | Brand → Kora Activewear, 11 Jan                                                  | "One of three is on leave; the system checks the other two still cover CS, ACC and NDR — Ananya picks up CS." (F2)                                                                 |
+| 3:30–3:50 | Click a grid cell → set Weekly off → toast with new conflicts                    | "Manual edits are validated the same way, and survive regeneration."                                                                                                               |
+| 3:50–4:10 | **Publish** → "Publish with N open errors?"                                      | "It never publishes an invalid roster silently. Everything is configurable on the Manage pages."                                                                                   |
