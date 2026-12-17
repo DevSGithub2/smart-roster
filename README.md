@@ -12,7 +12,7 @@ and pods. Built for the Datastraw Tech Internship assessment.
 ## Try it in 3 minutes
 
 1. **Overview**: January 2027 is already generated: 99.4% of required days covered, 5 errors and
-   20 warnings, each explained. Press **Generate** to rebuild it (about 20 ms of engine time).
+   20 notes, each explained. Press **Generate** to rebuild it (about 20 ms of engine time).
 2. **Roster**: switch between Company, Pod, Brand, Process and Employee views. Coverage rows show
    ✓ / ⚠ / ✕ per brand-process per day. Try _Brand → Saffron Kitchen_ (CS every day, ACC closed on
    Sundays and holidays) and _Brand → Kora Activewear_ (3 people, separate processes).
@@ -33,7 +33,7 @@ and pods. Built for the Datastraw Tech Internship assessment.
 | Rules (R2, B1–B7)       | Per brand-process operating calendar (365 days / holidays off / Sundays + holidays off / custom weekdays), min staff, weekday and date overrides          |
 | Availability (R3)       | Weekly-off count + preferred days per employee, leaves (only approved count), comp-offs (using one books the day off), one-off unavailable days, holidays |
 | Generation (R4, C1–C5)  | Deterministic engine: weekly offs planned around coverage, primaries then listed backups, capacity and shift respected, comp-offs for holiday work        |
-| Conflicts (R6, D1–D8)   | 8 conflict types, error vs warning, plain-English cause + ranked cover suggestions; "Needs decision" when nobody can cover                                |
+| Conflicts (R6, D1–D8)   | 8 conflict types, red errors vs grey notes (soft warnings), plain-English cause + ranked cover suggestions; "Needs decision" when nobody can cover        |
 | Views (R5, E1–E6)       | Company, pod, brand, process, employee grids with sticky headers, conflict markers and daily coverage rows                                                |
 | Changes (R7, R8, F1–F3) | Cell edits and "Assign" suggestions are validated with an impact report; any data change is re-checked live; hand edits survive regeneration              |
 | Lifecycle               | Draft → Validate → Publish (confirmation if errors remain); CSV export; reset demo data                                                                   |
@@ -80,7 +80,8 @@ uncovered ≫ ignoring a preference ≫ needing a backup ≫ two co-workers off 
 primaries, then listed backups, within each person's daily capacity and shift. Finally
 `validateRoster` checks the result for every hard rule and preference. Hard rules
 (coverage, leave, weekly-off entitlement, capacity, shift) are **errors**. Preferences are
-**warnings**, and a warning says why the preference lost (e.g. "client coverage takes priority").
+**warnings**, shown on screen as grey **Notes** (only red is an alarm), and each says why the
+preference lost (e.g. "client coverage takes priority").
 
 **3. How are single-resource and multi-employee brands handled?**
 The same way. A "single-resource brand" is not a special type, just a brand where one person is

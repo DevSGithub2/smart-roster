@@ -81,7 +81,7 @@ export function describeActivity(event: ActivityEvent): ActivityText {
         kind: "generate",
         tone: errors > 0 ? "warning" : "success",
         title: `Draft roster generated · ${formatMonth(event.month)}`,
-        detail: `${coveragePct}% covered · ${count(errors, "error")} · ${count(warnings, "warning")}${event.summary.wasPublished ? " · back to draft" : ""}`,
+        detail: `${coveragePct}% covered · ${count(errors, "error")} · ${count(warnings, "note")}${event.summary.wasPublished ? " · back to draft" : ""}`,
         month: event.month,
       };
     }

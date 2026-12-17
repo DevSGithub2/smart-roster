@@ -29,7 +29,7 @@ what you see differs, someone has changed the demo data, so press **Reset demo d
 
 **Click:** **Generate** (top right).
 **You'll see:** "Draft roster for January 2027 generated · 99.4% of required days covered ·
-5 errors · 20 warnings".
+5 errors · 20 notes".
 
 > Generate runs the scheduling engine: plain TypeScript, deterministic, no AI deciding. It plans
 > everyone's weekly offs around the days their brands need them, assigns the primary people, then
@@ -72,10 +72,10 @@ coverage becomes 942 of 946.
 
 ### 6. Rules beat preferences · 2:25–2:40
 
-**Click:** **20 warnings** (below the errors) to open them. **Point at:** _Nisha Thakur · Preference
+**Click:** **20 notes** (below the errors) to open them. **Point at:** _Nisha Thakur · Preference
 not met_.
 
-> Warnings are preferences. Nisha prefers Saturdays off, but Orbit needs two people on Saturdays,
+> Notes (grey) are soft rules, mostly preferences: the roster is still valid. Nisha prefers Saturdays off, but Orbit needs two people on Saturdays,
 > so the client requirement wins, and the broken preference is recorded, not hidden.
 
 ### 7. Handle a change · 2:40–3:15

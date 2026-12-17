@@ -1,8 +1,10 @@
 // [FRONTEND · server component]
-// What: The red 'Error' or orange 'Warning' badge, always with an icon and a word.
-// Why:  D7: mandatory rules and preferences must look different. Colour alone is not accessible.
+// What: The red 'Error' badge or the grey 'Note' badge, always with an icon and a word.
+// Why:  D7: mandatory rules and preferences must look different. A soft rule ("warning" inside
+//       the engine) is shown as a calm grey Note, because the roster is still valid: only red is
+//       an alarm. Colour alone is not accessible, so each badge also has an icon and a word.
 
-import { CircleX, AlertTriangle } from "lucide-react";
+import { CircleX, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Severity } from "@/lib/scheduler/types";
 import { cn } from "@/lib/utils";
@@ -14,14 +16,15 @@ const STYLE: Record<Severity, { label: string; icon: typeof CircleX; className: 
     icon: CircleX,
     className: "bg-red-500/10 text-red-700 dark:bg-red-500/20 dark:text-red-300",
   },
+  // Severity "warning" in the engine = a Note on screen (Dev's choice, 18 Dec 2026).
   warning: {
-    label: "Warning",
-    icon: AlertTriangle,
-    className: "bg-orange-500/10 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300",
+    label: "Note",
+    icon: Info,
+    className: "bg-muted text-muted-foreground",
   },
 };
 
-// Draws the badge for "error" or "warning" from the STYLE table above.
+// Draws the badge for "error" (Error) or "warning" (Note) from the STYLE table above.
 export function SeverityBadge({ severity }: { severity: Severity }): React.ReactElement {
   const { label, icon: Icon, className } = STYLE[severity];
   return (

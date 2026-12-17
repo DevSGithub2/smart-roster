@@ -607,3 +607,17 @@ database over browser-only, and approved the production migration).
   the live database: Validate added an unread entry, Mark all read cleared it, no server errors.
   Browser test `manager-flow` now checks the badge (not run: it resets the live demo).
 - Docs: ASSUMPTIONS W8, CLAUDE.md §7 data model, README features, walkthrough 2.5 / 5.6 / 7.3b.
+
+## Notes instead of orange warnings; new Generate icon (2026-12-18) ✅
+
+Dev's feedback: orange "warnings" looked like an alarm although the roster is still valid, and the
+Generate icon (sparkles) was unclear for the most-used button. Dev chose the options below.
+
+- Soft rules (severity `warning` in the engine, unchanged) are shown as grey **Notes** with an ⓘ
+  icon: badge, conflict panel text ("Notes: for information only… no action needed"), card
+  ("19 notes (no action needed)"), grid ring (grey), legend ("Has an error" / "Has a note"),
+  toasts and notifications. Only red is an alarm. Orange stays for real problems: "Published with
+  errors", short-staffed coverage, an edit that caused new conflicts.
+- Generate uses the **calendar-cog** icon (header, How it works, notifications).
+- Docs: CLAUDE.md §12 colours, README, DEMO_SCRIPT ("20 notes"), walkthrough. 113/113 tests,
+  typecheck, lint, format, build; screenshots of Overview, grid, legend and phone header.

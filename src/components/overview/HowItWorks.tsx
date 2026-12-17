@@ -4,7 +4,7 @@
 // Why:  So a first-time user (or a reviewer) knows what to do and what each button does, without
 //       anyone explaining it. It is plain text: no data, no clicks.
 
-import { ClipboardList, Send, Sparkles, Wrench, type LucideIcon } from "lucide-react";
+import { CalendarCog, ClipboardList, Send, Wrench, type LucideIcon } from "lucide-react";
 
 // The four steps, in order. `title` is the action, `detail` says what it does and changes.
 const STEPS: { icon: LucideIcon; title: string; detail: string }[] = [
@@ -15,7 +15,7 @@ const STEPS: { icon: LucideIcon; title: string; detail: string }[] = [
       "Add employees, brands and leaves under Manage. Coverage rules say when each brand needs people and who covers it.",
   },
   {
-    icon: Sparkles,
+    icon: CalendarCog,
     title: "Generate",
     detail: "Builds the whole month automatically and saves it as a draft. Nothing is final yet.",
   },

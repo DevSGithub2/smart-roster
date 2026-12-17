@@ -8,13 +8,13 @@
 
 import {
   Bell,
+  CalendarCog,
   CheckCircle2,
   Database,
   Loader2,
   PencilLine,
   RotateCcw,
   Send,
-  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -37,7 +37,7 @@ import type { Notification } from "@/server/services/activityService";
 
 // One icon per kind of action, so the list can be scanned at a glance.
 const ICON: Record<ActivityKind, LucideIcon> = {
-  generate: Sparkles,
+  generate: CalendarCog,
   validate: CheckCircle2,
   publish: Send,
   edit: PencilLine,

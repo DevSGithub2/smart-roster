@@ -736,8 +736,8 @@ All five views share one path:
      brand running it. Employee: one person and what they're assigned to.
    - [buildRosterView.ts](../src/lib/roster/buildRosterView.ts#L29-L137) turns that into rows and
      cells: the label in each cell (`W`, `Off`, `L`, `CO`, `H`, `NA`, or on a brand view the process
-     code), a tooltip ("Priya · Mon 18 Jan: on leave"), and a red or orange ring if that person has
-     an error or warning that day. `coverageRows`
+     code), a tooltip ("Priya · Mon 18 Jan: on leave"), and a red (error) or grey (note) ring if that person has
+     an error or note that day. `coverageRows`
      ([139-166](../src/lib/roster/buildRosterView.ts#L139-L166)) builds one ✓ / ⚠ / ✕ row per
      brand-process.
 5. **Drawing it**: [RosterGrid.tsx](../src/components/roster/RosterGrid.tsx), a server component.
@@ -767,7 +767,8 @@ A neat trick that keeps the page fast:
 [ConflictPanel.tsx](../src/components/roster/ConflictPanel.tsx):
 
 - The card's description explains the colours: red errors = a client isn't covered or a hard rule
-  is broken; orange warnings = an employee's wish wasn't met, the roster is still valid.
+  is broken; grey notes (severity "warning" in the engine) = an employee's wish wasn't met, the
+  roster is still valid. Only red is an alarm.
 - Errors are always shown; warnings are folded inside a `<details>`
   ([61-77](../src/components/roster/ConflictPanel.tsx#L61-L77)) with the note "preferences overridden
   to keep clients covered". That's the hard-vs-soft distinction (D7) made visible.

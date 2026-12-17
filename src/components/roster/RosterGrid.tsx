@@ -147,7 +147,7 @@ function GroupRows({
             )}
           </th>
           {/* One button per day. data-date, data-status and data-bps carry the cell's data for
-              the editor; a red or orange ring marks a conflict, a dotted underline a manual edit. */}
+              the editor; a red ring marks an error, a grey ring a note, a dotted underline a manual edit. */}
           {row.cells.map((cell, i) => (
             <td key={days[i].date} className={cn("p-0.5", dayShade(days[i]))}>
               <button
@@ -162,7 +162,7 @@ function GroupRows({
                   "roster-cell w-full",
                   CELL_CLASS[cell.status],
                   cell.flag === "error" && "ring-2 ring-red-500 ring-inset",
-                  cell.flag === "warning" && "ring-1 ring-orange-400 ring-inset",
+                  cell.flag === "warning" && "ring-1 ring-slate-400 ring-inset dark:ring-slate-500",
                   cell.manual && "underline decoration-dotted underline-offset-2",
                 )}
               >

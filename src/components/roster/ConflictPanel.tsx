@@ -1,5 +1,6 @@
 // [FRONTEND · server component]
-// What: List of conflicts grouped by date: errors always shown, warnings folded away, each with a
+// What: List of conflicts grouped by date: errors always shown, notes (soft warnings) folded away,
+//       each with a
 //       message and suggested cover people.
 // Why:  D1–D8 and C5: explain what needs attention, and separate hard errors from soft warnings
 //       (D7).
@@ -32,7 +33,7 @@ export function ConflictPanel({
         <CardTitle>
           <h2>Conflicts and coverage gaps</h2>
         </CardTitle>
-        {/* Red vs orange in plain words, coloured like the badges in the list below. */}
+        {/* Red errors vs grey notes in plain words, coloured like the badges in the list below. */}
         <CardDescription className="flex flex-col gap-1">
           <span>
             <strong className="font-medium text-red-700 dark:text-red-400">Red errors</strong>: a
@@ -40,11 +41,9 @@ export function ConflictPanel({
             broken. Fix these before publishing; each one lists who is free to cover.
           </span>
           <span>
-            <strong className="font-medium text-orange-700 dark:text-orange-400">
-              Orange warnings
-            </strong>
-            : an employee&apos;s wish, such as a preferred day off, could not be met because a
-            client needed them. The roster is still valid.
+            <strong className="text-foreground font-medium">Notes</strong>: for information only.
+            Mostly an employee&apos;s wish, such as a preferred day off, that could not be met
+            because a client needed them. The roster is still valid; no action needed.
           </span>
         </CardDescription>
       </CardHeader>
@@ -65,9 +64,9 @@ export function ConflictPanel({
                 className="size-4 transition-transform group-open:rotate-90"
                 aria-hidden
               />
-              {warnings.length} warning{warnings.length === 1 ? "" : "s"}
+              {warnings.length} note{warnings.length === 1 ? "" : "s"}
               <span className="text-muted-foreground font-normal">
-                — preferences overridden to keep clients covered
+                — for information; the roster is still valid
               </span>
             </summary>
             <div className="border-t px-3 pb-2">

@@ -16,7 +16,7 @@ export function showImpact(result: ActionResult<EditImpact>, done: string): bool
   // seconds with their wording; otherwise a green success toast. Returns true so the caller can
   // close its panel.
   const { newConflicts, resolvedConflicts, newMessages, errors, warnings } = result.data;
-  const summary = `${resolvedConflicts} conflict${resolvedConflicts === 1 ? "" : "s"} resolved, ${newConflicts} new · now ${errors} errors, ${warnings} warnings`;
+  const summary = `${resolvedConflicts} conflict${resolvedConflicts === 1 ? "" : "s"} resolved, ${newConflicts} new · now ${errors} errors, ${warnings} notes`;
   const description =
     newMessages.length > 0 ? `${summary}. New: ${newMessages.join(" ")}` : summary;
   if (newConflicts > 0)

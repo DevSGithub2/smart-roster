@@ -383,7 +383,8 @@ by hard rule (D7); over-capacity detection (D2); determinism.
 - Neutral base (zinc/slate) + one accent colour; consistent Tailwind spacing; rounded-xl cards,
   subtle borders, light shadows; dark mode via shadcn theme. Font: Inter or Geist.
 - Status colours (always with a label/icon too): WORK green · WEEKLY_OFF gray · LEAVE amber ·
-  COMP_OFF purple · HOLIDAY blue · error red · warning orange.
+  COMP_OFF purple · HOLIDAY blue · error red · warning shown as a grey "Note" (Dev's choice,
+  18 Dec 2026: the roster is still valid, so it must not look like an alarm).
 - Roster grid: sticky employee column + date header, compact cells, today highlighted,
   Sundays/holidays shaded, a **coverage row per brand-process** showing ✓ / ⚠ / ✕ per day,
   tooltips with details, click a cell to edit (then auto re-validate).

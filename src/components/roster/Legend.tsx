@@ -26,7 +26,13 @@ export function Legend(): React.ReactElement {
       ))}
       <span className="flex items-center gap-1.5">
         <span className="rounded px-1.5 py-0.5 ring-2 ring-red-500 ring-inset">&nbsp;</span>
-        Has a conflict
+        Has an error
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span className="rounded px-1.5 py-0.5 ring-1 ring-slate-400 ring-inset dark:ring-slate-500">
+          &nbsp;
+        </span>
+        Has a note
       </span>
       <span className="flex items-center gap-1.5">
         {(["MET", "SHORT", "UNCOVERED"] as const).map((s) => (

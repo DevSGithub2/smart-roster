@@ -25,7 +25,7 @@ describe("describeActivity", () => {
       kind: "generate",
       tone: "warning",
       title: "Draft roster generated · January 2027",
-      detail: "99.5% covered · 5 errors · 19 warnings",
+      detail: "99.5% covered · 5 errors · 19 notes",
       month: "2027-01",
     });
     const clean = describeActivity({

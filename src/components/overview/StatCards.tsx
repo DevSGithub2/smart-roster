@@ -1,5 +1,5 @@
 // [FRONTEND · server component]
-// What: The four headline cards: employees, brands, coverage %, open errors and warnings.
+// What: The four headline cards: employees, brands, coverage %, open errors and notes.
 // Why:  The manager sees the month's health in one glance (CLAUDE.md §12, E6).
 
 import { AlertTriangle, Building2, ShieldCheck, Users, type LucideIcon } from "lucide-react";
@@ -46,7 +46,7 @@ export function StatCards({ team, summary }: MonthOverview): React.ReactElement 
       ) : (
         "—"
       ),
-      detail: summary ? `and ${summary.warnings} warnings (preferences)` : "Nothing checked yet",
+      detail: summary ? `and ${summary.warnings} notes (no action needed)` : "Nothing checked yet",
     },
   ];
 

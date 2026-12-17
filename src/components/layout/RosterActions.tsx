@@ -7,7 +7,7 @@
 
 "use client";
 
-import { CheckCircle2, Loader2, Send, Sparkles, type LucideIcon } from "lucide-react";
+import { CalendarCog, CheckCircle2, Loader2, Send, type LucideIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -133,7 +133,7 @@ export function RosterActions(): React.ReactElement {
     {
       action: "generate",
       label: "Generate",
-      icon: Sparkles,
+      icon: CalendarCog,
       tip: "Build the whole month's roster automatically and save it as a draft. Cells you edited by hand are kept.",
       onClick: generate,
     },
