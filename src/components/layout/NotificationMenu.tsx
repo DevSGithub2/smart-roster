@@ -76,8 +76,8 @@ export function NotificationMenu({ items, unread }: NotificationMenuProps): Reac
 
   return (
     <DropdownMenu>
-      {/* The bell. The red badge shows the unread count (9+ when more), and the label says it for
-          screen readers. */}
+      {/* The bell. The badge shows the unread count (9+ when more), and the label says it for
+          screen readers. It is purple (the app's main colour), not red: red only means an error. */}
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
@@ -87,7 +87,7 @@ export function NotificationMenu({ items, unread }: NotificationMenuProps): Reac
         >
           <Bell />
           {unread > 0 && (
-            <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] leading-none font-semibold text-white">
+            <span className="bg-primary text-primary-foreground absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-semibold">
               {unread > 9 ? "9+" : unread}
             </span>
           )}

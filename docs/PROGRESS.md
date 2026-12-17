@@ -621,3 +621,5 @@ Generate icon (sparkles) was unclear for the most-used button. Dev chose the opt
 - Generate uses the **calendar-cog** icon (header, How it works, notifications).
 - Docs: CLAUDE.md §12 colours, README, DEMO_SCRIPT ("20 notes"), walkthrough. 113/113 tests,
   typecheck, lint, format, build; screenshots of Overview, grid, legend and phone header.
+- Follow-up: the bell's unread badge was red, and Dev read it as "1 error remaining". It is now
+  purple (the app's main colour); red only ever means an error.
