@@ -1,5 +1,8 @@
 # Approach note
 
+A picture version of this note, with diagrams: [APPROACH_VISUAL.html](APPROACH_VISUAL.html) (open it in a
+browser).
+
 ## The problem as I framed it
 
 A roster is valid only if two independent things line up every day: **when each client needs

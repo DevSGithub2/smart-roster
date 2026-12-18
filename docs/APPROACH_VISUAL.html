@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Smart Roster: the approach at a glance</title>
+    <!-- [DOCS] What: the approach note (APPROACH.md) drawn as diagrams: the problem, the layers, the
+         engine's steps, hard vs soft rules, the fix flow and where AI sits.
+         Why: so Dev can explain the whole project from one picture in the demo and the interview.
+         One self-contained file: no scripts, no external fonts or images. -->
+    <style>
+      :root {
+        --ink: #18181b;
+        --muted: #52525b;
+        --line: #e4e4e7;
+        --bg: #fafafa;
+        --card: #ffffff;
+        --accent: #4f46e5;
+        --accent-soft: #eef2ff;
+        --green: #15803d;
+        --green-soft: #f0fdf4;
+        --red: #b91c1c;
+        --red-soft: #fef2f2;
+        --amber: #a16207;
+        --amber-soft: #fffbeb;
+        --purple: #7e22ce;
+        --purple-soft: #faf5ff;
+        --grey-soft: #f4f4f5;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.5 system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+      }
+      main {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 32px 20px 64px;
+      }
+      header h1 {
+        margin: 0 0 6px;
+        font-size: 30px;
+        letter-spacing: -0.02em;
+      }
+      header p {
+        margin: 0;
+        color: var(--muted);
+        max-width: 70ch;
+      }
+      section {
+        margin-top: 40px;
+      }
+      h2 {
+        margin: 0 0 4px;
+        font-size: 20px;
+      }
+      h2 .n {
+        display: inline-grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        margin-right: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #fff;
+        font-size: 14px;
+        vertical-align: 2px;
+      }
+      .sub {
+        margin: 0 0 16px;
+        color: var(--muted);
+      }
+      .box {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 16px;
+      }
+      .box h3 {
+        margin: 0 0 4px;
+        font-size: 15px;
+      }
+      .box p,
+      .box li {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .box ul {
+        margin: 6px 0 0;
+        padding-left: 18px;
+      }
+      .tag {
+        display: inline-block;
+        margin-bottom: 6px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .arrow {
+        align-self: center;
+        justify-self: center;
+        color: var(--muted);
+        font-size: 22px;
+      }
+      .flow {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr auto 1fr;
+        gap: 12px;
+      }
+      .indigo {
+        background: var(--accent-soft);
+        border-color: #c7d2fe;
+      }
+      .indigo .tag {
+        background: #e0e7ff;
+        color: var(--accent);
+      }
+      .green {
+        background: var(--green-soft);
+        border-color: #bbf7d0;
+      }
+      .green .tag {
+        background: #dcfce7;
+        color: var(--green);
+      }
+      .red {
+        background: var(--red-soft);
+        border-color: #fecaca;
+      }
+      .red .tag {
+        background: #fee2e2;
+        color: var(--red);
+      }
+      .amber {
+        background: var(--amber-soft);
+        border-color: #fde68a;
+      }
+      .amber .tag {
+        background: #fef3c7;
+        color: var(--amber);
+      }
+      .purple {
+        background: var(--purple-soft);
+        border-color: #e9d5ff;
+      }
+      .purple .tag {
+        background: #f3e8ff;
+        color: var(--purple);
+      }
+      .grey {
+        background: var(--grey-soft);
+      }
+      .layers {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .layer {
+        display: grid;
+        grid-template-columns: 170px 1fr;
+        gap: 14px;
+        align-items: center;
+      }
+      .layer .name {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .down {
+        text-align: center;
+        color: var(--muted);
+        line-height: 1;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 10px;
+      }
+      .step {
+        position: relative;
+      }
+      .step b {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--accent);
+        font-size: 13px;
+      }
+      .rules {
+        display: grid;
+        grid-template-columns: 1fr 70px 1fr;
+        gap: 12px;
+        align-items: stretch;
+      }
+      .vs {
+        display: grid;
+        place-items: center;
+        text-align: center;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .fixflow {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+      }
+      .stat {
+        text-align: center;
+      }
+      .stat b {
+        display: block;
+        font-size: 26px;
+        letter-spacing: -0.02em;
+      }
+      .stat span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .say {
+        margin-top: 12px;
+        padding: 10px 14px;
+        border-left: 4px solid var(--accent);
+        background: var(--accent-soft);
+        border-radius: 0 8px 8px 0;
+        font-size: 14px;
+      }
+      .say b {
+        color: var(--accent);
+      }
+      @media (max-width: 760px) {
+        .flow,
+        .steps,
+        .rules,
+        .fixflow,
+        .split,
+        .layer {
+          grid-template-columns: 1fr;
+        }
+        .arrow {
+          transform: rotate(90deg);
+        }
+      }
+      @media print {
+        body {
+          background: #fff;
+        }
+        section {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Smart Roster: the approach at a glance</h1>
+        <p>
+          A monthly roster for 32 people across 20 brands. The scheduler decides with fixed,
+          testable rules; AI only explains. Every conflict is shown with how to fix it.
+        </p>
+      </header>
+
+      <!-- 1 · THE PROBLEM -->
+      <section>
+        <h2><span class="n">1</span>The problem: two calendars must line up</h2>
+        <p class="sub">
+          A roster is valid only when what each client needs matches when each person can work,
+          every day.
+        </p>
+        <div class="flow">
+          <div class="box indigo">
+            <span class="tag">When clients need people</span>
+            <h3>Brand-process rules</h3>
+            <ul>
+              <li>Calendar: 365 days, holidays off, or Sundays and holidays off</li>
+              <li>Minimum staff, per process and per day</li>
+              <li>Shift</li>
+            </ul>
+          </div>
+          <div class="arrow">+</div>
+          <div class="box green">
+            <span class="tag">When people can work</span>
+            <h3>Employee availability</h3>
+            <ul>
+              <li>Weekly offs and preferred days</li>
+              <li>Leave, comp-offs, holidays</li>
+              <li>Daily capacity, days in a row</li>
+            </ul>
+          </div>
+          <div class="arrow">=</div>
+          <div class="box grey">
+            <span class="tag" style="background: #e4e4e7">The engine matches them</span>
+            <h3>A roster, plus an honest list of gaps</h3>
+            <p>
+              Where they don't line up, it says what could not be done, why, and how to fix it. It
+              never hides a gap.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 · ARCHITECTURE -->
+      <section>
+        <h2><span class="n">2</span>How the app is built: five layers</h2>
+        <p class="sub">
+          Each layer has one job, and the scheduling brain has no database or screen code.
+        </p>
+        <div class="layers">
+          <div class="layer">
+            <div class="name">Browser</div>
+            <div class="box">
+              <p>
+                <b>Next.js pages.</b> Server Components draw the data-heavy views; small Client
+                Components handle clicks, forms and dropdowns.
+              </p>
+            </div>
+          </div>
+          <div class="down">▼ click</div>
+          <div class="layer">
+            <div class="name">Server actions</div>
+            <div class="box">
+              <p><b>Zod checks every input</b> on the server, even if the form already did.</p>
+            </div>
+          </div>
+          <div class="down">▼</div>
+          <div class="layer">
+            <div class="name">Services</div>
+            <div class="box">
+              <p>Load the month's data, call the engine, save the result.</p>
+            </div>
+          </div>
+          <div class="down">▼</div>
+          <div class="layer">
+            <div class="name">Engine &amp; data layer</div>
+            <div class="split">
+              <div class="box green">
+                <span class="tag">Pure functions</span>
+                <h3>Scheduling engine</h3>
+                <p>
+                  generate · validate · suggest backup · suggest day off · fix all. No I/O, so it is
+                  deterministic and easy to test.
+                </p>
+              </div>
+              <div class="box indigo">
+                <span class="tag">Only place with queries</span>
+                <h3>Data layer</h3>
+                <p>Every Supabase query lives here, read in batches per month.</p>
+              </div>
+            </div>
+          </div>
+          <div class="down">▼</div>
+          <div class="layer">
+            <div class="name">Database</div>
+            <div class="box">
+              <p>
+                <b>Supabase Postgres.</b> Row-level security on with no public policies, so only the
+                server can read or write. Multi-row saves are single transactions.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 · ENGINE STEPS -->
+      <section>
+        <h2><span class="n">3</span>How the roster is generated</h2>
+        <p class="sub">
+          Same input, same roster: everything is sorted by id and ties are broken by fixed rules, so
+          there is no randomness.
+        </p>
+        <div class="steps">
+          <div class="box step">
+            <b>1 · Required days</b>
+            <p>Per brand-process: which dates need cover, and how many people.</p>
+          </div>
+          <div class="box step">
+            <b>2 · Absences</b>
+            <p>Leave, comp-offs and unavailable days are marked per person.</p>
+          </div>
+          <div class="box step">
+            <b>3 · Weekly offs</b>
+            <p>Placed where they cost coverage least; co-workers get different days.</p>
+          </div>
+          <div class="box step">
+            <b>4 · Assign work</b>
+            <p>Primaries first, then listed backups, within capacity and shift.</p>
+          </div>
+          <div class="box step">
+            <b>5 · Validate</b>
+            <p>The same checker used for every later edit lists any conflict.</p>
+          </div>
+        </div>
+        <div class="say">
+          <b>One validator for everything:</b> generation, hand edits, Assign, Give day off, Fix all
+          and the re-check on every page all call the same <code>validateRoster</code>.
+        </div>
+      </section>
+
+      <!-- 4 · HARD VS SOFT -->
+      <section>
+        <h2><span class="n">4</span>The deterministic rules: hard beats soft</h2>
+        <p class="sub">
+          A broken hard rule is a red error. A broken soft rule is a grey note: the roster is still
+          valid.
+        </p>
+        <div class="rules">
+          <div class="box red">
+            <span class="tag">Hard rules · red error</span>
+            <ul>
+              <li>Every required day has at least the minimum staff</li>
+              <li>Approved leave, comp-offs and holidays are never worked</li>
+              <li>Each person gets their weekly-off entitlement</li>
+              <li>No more days in a row than the limit (6 by default, editable)</li>
+              <li>Nobody is given more work in a day than their capacity</li>
+            </ul>
+          </div>
+          <div class="vs">hard<br />always<br />wins</div>
+          <div class="box grey">
+            <span class="tag" style="background: #e4e4e7">Soft rules · grey note</span>
+            <ul>
+              <li>Preferred weekly-off day</li>
+              <li>Fair spread of weekly offs</li>
+              <li>Preferred backup</li>
+            </ul>
+            <p style="margin-top: 8px">
+              Example: a preferred Wednesday off is overridden when that person is the only cover
+              for a client that day, and the override is recorded as a note.
+            </p>
+          </div>
+        </div>
+        <div class="say">
+          <b>Even work:</b> backup call-ins go to whoever has been called least. The Overview's
+          "Fair share of work" card shows the result.
+        </div>
+      </section>
+
+      <!-- 5 · FIX FLOW -->
+      <section>
+        <h2><span class="n">5</span>From a conflict to a fix</h2>
+        <p class="sub">
+          No error is a dead end. The manager stays in control, and nothing is final until Publish.
+        </p>
+        <div class="fixflow">
+          <div class="box red">
+            <span class="tag">1 · Detect</span>
+            <h3>Red error</h3>
+            <p>Says what is wrong, why, and who could help.</p>
+          </div>
+          <div class="box amber">
+            <span class="tag">2 · Fix</span>
+            <h3>One click</h3>
+            <ul>
+              <li><b>Assign</b> a cover</li>
+              <li><b>Give day off</b> (with cover)</li>
+              <li><b>Fix all</b>: plan shown first</li>
+            </ul>
+          </div>
+          <div class="box indigo">
+            <span class="tag">3 · Re-check</span>
+            <h3>Same validator</h3>
+            <p>
+              A fix is kept only if it clears the error and creates none. Saved as a hand edit,
+              still a draft.
+            </p>
+          </div>
+          <div class="box green">
+            <span class="tag">4 · Publish</span>
+            <h3>Official roster</h3>
+            <p>With errors left, the manager must confirm first.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 · WHERE AI SITS -->
+      <section>
+        <h2><span class="n">6</span>Who decides, and where AI sits</h2>
+        <p class="sub">Scheduling must be reproducible, so AI never makes a decision.</p>
+        <div class="split">
+          <div class="box green">
+            <span class="tag">Decides · deterministic</span>
+            <h3>The engine (plain TypeScript)</h3>
+            <ul>
+              <li>Builds the roster and finds every conflict</li>
+              <li>Ranks the fixes and proves each one safe</li>
+              <li>Covered by 235 unit tests</li>
+            </ul>
+          </div>
+          <div class="box purple">
+            <span class="tag">Explains · read only</span>
+            <h3>AI (Groq, free tier)</h3>
+            <ul>
+              <li>
+                <b>AI suggestion</b>: explains a conflict and recommends one of the engine's fixes
+              </li>
+              <li><b>Ask</b>: answers from the rule book and the saved roster</li>
+              <li>
+                Cannot change anything; input capped and rate limited; prompts built by the server
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7 · NUMBERS -->
+      <section>
+        <h2><span class="n">7</span>The demo and the checks</h2>
+        <p class="sub">January 2027 after "Reset demo data".</p>
+        <div class="stats">
+          <div class="box stat"><b>32</b><span>employees, 4 pods</span></div>
+          <div class="box stat"><b>20</b><span>brands (16 with one person)</span></div>
+          <div class="box stat"><b>99.4%</b><span>of required days covered</span></div>
+          <div class="box stat"><b>6</b><span>errors left to fix, on purpose</span></div>
+          <div class="box stat"><b>235</b><span>unit tests</span></div>
+          <div class="box stat"><b>42</b><span>browser tests</span></div>
+        </div>
+        <div class="say">
+          <b>In one sentence:</b> the roster is decided by fixed, testable rules so a manager can
+          trust it and every cell can be explained; AI is only used to explain, never to decide.
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
