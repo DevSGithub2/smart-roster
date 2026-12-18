@@ -1053,3 +1053,11 @@ At Dev's request: a **Fix all** button above the Overview's error list.
 At Dev's request: laptops and desktops (1024 px and wider) now draw the app at 85% instead of 90%
 (`src/app/globals.css`), so more of each page fits without scrolling. Not lower, because below 85%
 the smallest labels drop under about 10 px. Phones unchanged.
+
+## Shorter Overview (2026-12-19) ✅
+
+At Dev's request (too long): the Overview went from 2,001 px to 1,536 px at 1366 × 768 (2.6 screens
+to 2.0). Errors are one flat list with the date in front of each (no day headings); each error's
+buttons and "fix on this page" links share one row; the How to fix sentences are shorter (the links
+beside the buttons already say the rest); the intro under "Conflicts and coverage gaps" is one
+line; the four stat cards are tighter. Notes (folded) are still grouped by day.

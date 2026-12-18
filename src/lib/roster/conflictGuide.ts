@@ -61,7 +61,7 @@ export function conflictGuide(input: GuideInput): ConflictGuide {
         input.type === "NO_COVERAGE"
           ? "Nobody is assigned to this work. Assign someone below for this day, then add a primary person under Coverage rules so it is staffed from now on."
           : input.quickFixes > 0
-            ? "Assign one of the people below to cover this day (one click; the roster is re-checked at once). To stop it happening again, add a permanent backup for this brand (Coverage rules → Add assignment, kind: Backup)."
+            ? "Assign one of the people below to cover this day (one click; the roster is re-checked at once), or add a permanent backup for this brand."
             : "Nobody is free to cover this day. Open the roster to move someone's weekly off, or add a backup for this brand under Coverage rules.";
       return { howToFix, links };
     }
@@ -71,7 +71,7 @@ export function conflictGuide(input: GuideInput): ConflictGuide {
       if (input.type === "TOO_MANY_CONSECUTIVE_DAYS")
         add("Change the days-in-a-row limit", `/rules?month=${input.month}#company-rules`);
       const what = input.type === "TOO_MANY_CONSECUTIVE_DAYS" ? "this stretch" : "that week";
-      const howToFix = `Give ${employee?.name ?? "them"} one day off in ${what}, with someone covering their work that day. Fix it lists the days that work: each was checked to clear this error without creating a new one.`;
+      const howToFix = `Give ${employee?.name ?? "them"} one day off in ${what}, with someone covering their work that day. Each day offered was checked to clear this error without creating a new one.`;
       return { howToFix, links };
     }
     case "OVER_CAPACITY":

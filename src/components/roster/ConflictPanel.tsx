@@ -34,21 +34,14 @@ export function ConflictPanel({
           <h2>Conflicts and coverage gaps</h2>
         </CardTitle>
         {/* Red errors vs grey notes in plain words, coloured like the badges in the list below. */}
-        <CardDescription className="flex flex-col gap-1">
-          <span>
-            <strong className="font-medium text-red-700 dark:text-red-400">Red errors</strong>: a
-            client is not covered on a day, or a hard rule (leave, weekly off, days in a row, daily
-            limit) is broken. Fix these before publishing: each one says how, with one-click fixes
-            and links to the page where it is done.
-          </span>
-          <span>
-            <strong className="text-foreground font-medium">Notes</strong>: for information only.
-            Mostly an employee&apos;s wish, such as a preferred day off, that could not be met
-            because a client needed them. The roster is still valid; no action needed.
-          </span>
+        <CardDescription>
+          <strong className="font-medium text-red-700 dark:text-red-400">Red errors</strong> (a
+          client uncovered, or a hard rule broken) must be fixed before publishing.{" "}
+          <strong className="text-foreground font-medium">Notes</strong> are for information only:
+          the roster is still valid.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-6">
+      <CardContent className="flex flex-col gap-3">
         {errors.length === 0 ? (
           <p className="flex items-center gap-2 text-sm text-green-700 dark:text-green-400">
             <CircleCheck className="size-4" aria-hidden />
@@ -57,7 +50,18 @@ export function ConflictPanel({
         ) : (
           <>
             <ErrorSummary errors={errors} month={month} />
-            <ConflictsByDay conflicts={errors} month={month} rosterVersion={rosterVersion} />
+            {/* Errors are one flat list, each with its date in front, to keep the page short. */}
+            <ul className="divide-y">
+              {errors.map((c) => (
+                <ConflictItem
+                  key={c.key}
+                  conflict={c}
+                  month={month}
+                  rosterVersion={rosterVersion}
+                  showDay
+                />
+              ))}
+            </ul>
           </>
         )}
 

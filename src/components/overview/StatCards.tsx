@@ -59,26 +59,26 @@ export function StatCards({ team, summary }: MonthOverview): React.ReactElement 
   ];
 
   return (
-    <section aria-label="Summary" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <section aria-label="Summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {/* Two cards per row on phones, four on large screens. */}
       {stats.map(({ label, icon: Icon, value, detail, bar }) => (
-        <Card key={label}>
+        <Card key={label} className="[--card-spacing:--spacing(3)]">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-muted-foreground text-sm font-medium">{label}</CardTitle>
             <Icon className="text-muted-foreground size-4" aria-hidden />
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-semibold">{value}</p>
+            <p className="text-xl font-semibold">{value}</p>
             {/* The bar repeats the number above, so screen readers skip it. Green only at 100%. */}
             {bar !== undefined && (
-              <div aria-hidden className="bg-muted mt-2 h-1.5 overflow-hidden rounded-full">
+              <div aria-hidden className="bg-muted mt-1.5 h-1.5 overflow-hidden rounded-full">
                 <div
                   className={bar >= 100 ? "h-full bg-green-600" : "bg-primary h-full"}
                   style={{ width: `${Math.min(100, Math.max(0, bar))}%` }}
                 />
               </div>
             )}
-            <p className="text-muted-foreground mt-1 text-xs">{detail}</p>
+            <p className="text-muted-foreground mt-0.5 text-xs">{detail}</p>
           </CardContent>
         </Card>
       ))}

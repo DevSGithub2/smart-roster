@@ -439,7 +439,7 @@ by hard rule (D7); over-capacity detection (D2); determinism.
   Sundays/holidays shaded, a **coverage row per brand-process** showing ✓ / ⚠ / ✕ per day,
   tooltips with details, click a cell to edit (then auto re-validate).
 - Overview: stat cards (employees, brands, coverage %, open errors/warnings) + conflict list.
-- Conflict panel: grouped by date and brand, severity badges, and for every error a **How to fix**
+- Conflict panel: errors as one flat list with the date in front (notes grouped by day), severity badges, and for every error a **How to fix**
   line with links to the exact page where it is fixed; one-click fixes ("Apply suggestion" for a
   gap, "Give day off" for too many days in a row), a **Fix all** button above the list (plans the
   engine's top fix for each error, re-checking after each, shows the plan, saves only on confirm), and an **"AI suggestion"** button inside the How
