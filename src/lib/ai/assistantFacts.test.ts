@@ -77,7 +77,9 @@ describe("buildAssistantFacts", () => {
     const facts = buildAssistantFacts(source, ["Who works at Lumen with Priya Sharma on 20 Jan?"]);
     expect(facts).toContain("ROSTER OF Priya Sharma:");
     expect(facts).toContain("COVERAGE OF Lumen Skincare · CS:");
-    expect(facts).toMatch(/ON Wed 20 Jan: Working \(\d+\): /);
+    expect(facts).toMatch(
+      /ON Wed 20 Jan: NOT WORKING \(\d+, complete list\): .+; Working \(\d+\): /,
+    );
   });
 
   it("stays under its size cap, so a question fits the free AI quota", () => {

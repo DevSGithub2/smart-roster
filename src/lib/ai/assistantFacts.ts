@@ -319,17 +319,21 @@ function rosterDetail(
   // Who does what on each named day, and which brand-processes are short that day.
   for (const date of mentions.dates.slice(0, MAX_DATES_IN_DETAIL)) {
     const holiday = input.holidays.find((h) => h.date === date);
-    // Grouped by status, so "who is off?" and "how many work?" are read straight off.
-    const groups = new Map<string, string[]>();
-    for (const e of roster.entries.filter((x) => x.date === date)) {
-      const group = e.status === "WORK" ? "Working" : STATUS_TEXT[e.status]!;
-      const who =
-        e.status === "WORK" ? `${name.get(e.employeeId)} (${cell(e)})` : name.get(e.employeeId)!;
-      groups.set(group, [...(groups.get(group) ?? []), who]);
-    }
-    const lines = [...groups].map(
-      ([group, who]) => `${group} (${who.length}): ${who.sort().join(", ")}`,
-    );
+    // Everyone not working first, each with the reason, as one complete list the AI can copy
+    // ("who is off?"); then everyone working and what they cover.
+    const day = roster.entries.filter((x) => x.date === date);
+    const away = day
+      .filter((e) => e.status !== "WORK")
+      .map((e) => `${name.get(e.employeeId)} (${STATUS_TEXT[e.status]})`)
+      .sort();
+    const working = day
+      .filter((e) => e.status === "WORK")
+      .map((e) => `${name.get(e.employeeId)} (${cell(e)})`)
+      .sort();
+    const lines = [
+      `NOT WORKING (${away.length}, complete list): ${away.join(", ") || "nobody"}`,
+      `Working (${working.length}): ${working.join(", ")}`,
+    ];
     const short = roster.coverage
       .filter((c) => c.date === date && c.status !== "MET")
       .map(
