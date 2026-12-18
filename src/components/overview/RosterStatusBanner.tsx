@@ -31,7 +31,15 @@ export function RosterStatusBanner({
   const changed = newConflicts + resolvedConflicts > 0;
 
   return (
-    <div className="bg-card flex flex-col gap-2 rounded-xl border px-4 py-3 text-sm">
+    // Tinted by state, matching the badge: amber while red errors remain, green when it is ready
+    // to publish or published cleanly.
+    <div
+      className={`flex flex-col gap-2 rounded-xl border px-4 py-3 text-sm ${
+        errors > 0
+          ? "border-amber-300 bg-amber-50/60 dark:border-amber-900 dark:bg-amber-950/20"
+          : "border-green-300 bg-green-50/60 dark:border-green-900 dark:bg-green-950/20"
+      }`}
+    >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <StatusBadge roster={roster} />
         <span className="text-muted-foreground">

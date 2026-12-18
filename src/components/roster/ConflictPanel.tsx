@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import type { MonthKey } from "@/lib/month";
 import type { ConflictView } from "@/server/services/overviewService";
 import { ConflictItem } from "./ConflictItem";
+import { CONFLICT_LABEL } from "./conflictLabels";
 
 /** Conflicts of the month: errors always visible, warnings (soft rules) folded away (D7, D8). */
 export function ConflictPanel({
@@ -53,7 +54,10 @@ export function ConflictPanel({
             No errors: every required day is covered and every hard rule is met.
           </p>
         ) : (
-          <ConflictsByDay conflicts={errors} month={month} rosterVersion={rosterVersion} />
+          <>
+            <ErrorSummary errors={errors} />
+            <ConflictsByDay conflicts={errors} month={month} rosterVersion={rosterVersion} />
+          </>
         )}
 
         {warnings.length > 0 && (
@@ -104,6 +108,29 @@ function ConflictsByDay({
             ))}
           </ul>
         </section>
+      ))}
+    </div>
+  );
+}
+
+/** One line before the list: how many errors of each kind, e.g. "6 to fix: 5 × Absence leaves a
+ *  gap · 1 × Too many days in a row", so the manager sees the shape of the work at a glance. */
+function ErrorSummary({ errors }: { errors: ConflictView[] }): React.ReactElement {
+  const counts = new Map<string, number>();
+  for (const c of errors) {
+    const label = CONFLICT_LABEL[c.type];
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="font-medium text-red-700 dark:text-red-400">{errors.length} to fix:</span>
+      {[...counts].map(([label, n]) => (
+        <span
+          key={label}
+          className="rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+        >
+          {n} × {label}
+        </span>
       ))}
     </div>
   );

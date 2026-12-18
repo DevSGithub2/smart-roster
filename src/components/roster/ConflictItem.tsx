@@ -59,21 +59,27 @@ export function ConflictItem({ conflict: c, month, rosterVersion }: Props): Reac
             {c.howToFix}
           </span>
         </p>
-        {isError && c.candidates.length > 0 && COVERAGE_GAP_TYPES.has(c.type) && (
-          <CoverOptions conflict={c} month={month} rosterVersion={rosterVersion} />
+        {/* The fix buttons sit side by side on one row; an opened list or an AI answer takes the
+            full width below them, so the card stays short until the manager opens something. */}
+        {isError && (
+          <div className="flex flex-wrap items-start gap-2">
+            {c.candidates.length > 0 && COVERAGE_GAP_TYPES.has(c.type) && (
+              <CoverOptions conflict={c} month={month} rosterVersion={rosterVersion} />
+            )}
+            {DAY_OFF_FIXABLE.has(c.type) && c.employeeId && (
+              <DayOffFinder
+                month={month}
+                rosterVersion={rosterVersion}
+                employeeId={c.employeeId}
+                name={c.employee ?? "them"}
+                type={c.type}
+                date={c.date}
+              />
+            )}
+            {/* Optional AI help (PDF §6): explains the problem and recommends one of the fixes. */}
+            <AiSuggestion month={month} conflictKey={c.key} />
+          </div>
         )}
-        {isError && DAY_OFF_FIXABLE.has(c.type) && c.employeeId && (
-          <DayOffFinder
-            month={month}
-            rosterVersion={rosterVersion}
-            employeeId={c.employeeId}
-            name={c.employee ?? "them"}
-            type={c.type}
-            date={c.date}
-          />
-        )}
-        {/* Optional AI help (PDF §6): explains the problem and recommends one of the fixes above. */}
-        {isError && <AiSuggestion month={month} conflictKey={c.key} />}
         {c.links.length > 0 && (
           <nav aria-label={`Pages to fix: ${c.brandProcess ?? c.employee}`}>
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
@@ -99,7 +105,7 @@ export function ConflictItem({ conflict: c, month, rosterVersion }: Props): Reac
 /** Suggested cover people, best fit first (suggestBackup.ts tiers), each one click to apply (F1). */
 function CoverOptions({ conflict: c, month, rosterVersion }: Props): React.ReactElement {
   return (
-    <details className="group/options text-xs">
+    <details className="group/options text-xs open:basis-full">
       <summary className="bg-background hover:bg-muted w-fit cursor-pointer list-none rounded-md border px-2.5 py-1 font-medium">
         Fix it: choose who covers ({c.candidates.length} option
         {c.candidates.length === 1 ? "" : "s"})

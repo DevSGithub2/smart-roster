@@ -43,7 +43,10 @@ export function DayOffFinder({ month, rosterVersion, employeeId, name, type, dat
   };
 
   return (
-    <details className="group/options text-xs" onToggle={(event) => load(event.currentTarget.open)}>
+    <details
+      className="group/options text-xs open:basis-full"
+      onToggle={(event) => load(event.currentTarget.open)}
+    >
       <summary className="bg-background hover:bg-muted w-fit cursor-pointer list-none rounded-md border px-2.5 py-1 font-medium">
         Fix it: choose a day off for {name}
       </summary>

@@ -30,7 +30,8 @@ export function AiSuggestion({ month, conflictKey }: Props): React.ReactElement 
     });
 
   return (
-    <div className="flex flex-col gap-1.5 text-xs">
+    // Once there is an answer (or an error) it takes the full row width, below the fix buttons.
+    <div className={`flex flex-col gap-1.5 text-xs ${answer ? "basis-full" : ""}`}>
       {/* Shown until there is an answer; after an error it becomes "Try again". */}
       {!(answer && "text" in answer) && (
         <button
