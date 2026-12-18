@@ -1,14 +1,16 @@
 // [ENGINE · pure scheduling logic (no database, no UI)]
 // Checks on each person's own schedule (D2, D6, D7):
 //   OVER_CAPACITY, SHIFT_CLASH, WEEKLY_OFF_MISSING   -> hard rules, severity "error"
+//   TOO_MANY_CONSECUTIVE_DAYS                        -> hard rule, severity "error"
 //   PREFERENCE_VIOLATED                              -> soft rule, severity "warning", with the reason
 
-import type { SchedulerContext } from "./context";
-import { formatDay, weekdayOf } from "./dates";
+import { restLimitOf, type SchedulerContext } from "./context";
+import { addDays, formatDay, monthDays, weekdayOf } from "./dates";
 import { bpLabel, joinNames, people } from "./describe";
 import { entryKey, type EntryIndex } from "./suggestBackup";
 import type { Conflict, CoverageCell, Employee, ISODate } from "./types";
 import { weeksWithWeeklyOff } from "./weeklyOffRule";
+import { workRuns } from "./workRuns";
 
 // Full day names for messages ("prefers Sunday off").
 const WEEKDAY_NAME = {
@@ -86,8 +88,50 @@ function whyWorking(
   return `${joinNames(needed)} that day (client coverage takes priority)`;
 }
 
+// Would giving the preferred day off (and taking the off they have elsewhere in that week back to
+// work) leave a stretch longer than the limit? If so, the days-in-a-row rule is why the preference
+// was not met, not client coverage. The roster is judged as it stands and as it would be after the
+// swap; only a stretch the swap adds counts.
+function limitBlocksPreferredDay(
+  ctx: SchedulerContext,
+  person: Employee,
+  entries: EntryIndex,
+  week: ISODate[],
+  preferredDay: ISODate,
+): boolean {
+  const { maxConsecutiveWorkDays: max, carriedIn } = restLimitOf(ctx, person);
+  const actual = (d: ISODate) => entries.get(entryKey(person.id, d))?.status;
+  const swappedOff = week.find((d) => actual(d) === "WEEKLY_OFF");
+  const swapped = (d: ISODate) =>
+    d === preferredDay ? "WEEKLY_OFF" : d === swappedOff ? "WORK" : actual(d);
+  const tooLong = (statusOn: typeof actual) =>
+    workRuns(ctx.input.month, carriedIn, statusOn).filter((run) => run.days > max).length;
+  return swappedOff !== undefined && tooLong(swapped) > tooLong(actual);
+}
+
+// Why a preferred day is not an off day. Client coverage is named first: if the brand-processes they
+// work that day have no one to spare, that alone settles it (D7). Otherwise, if the days-in-a-row
+// limit would be broken, that is the reason. Failing both, they were on duty as a backup.
+function whyNotOff(
+  ctx: SchedulerContext,
+  person: Employee,
+  entries: EntryIndex,
+  coverage: Map<string, CoverageCell>,
+  week: ISODate[],
+  date: ISODate,
+): string {
+  const bps = entries.get(entryKey(person.id, date))?.brandProcessIds ?? [];
+  const nobodySpare = bps.some((id) => {
+    const cell = coverage.get(`${date}|${id}`);
+    return cell !== undefined && cell.assigned.length <= cell.required;
+  });
+  if (!nobodySpare && limitBlocksPreferredDay(ctx, person, entries, week, date))
+    return `giving them that day off would leave more than ${ctx.input.maxConsecutiveWorkDays} days in a row without a rest day (the company limit)`;
+  return whyWorking(ctx, bps, date, coverage);
+}
+
 // Checks for each week: is the weekly-off count met (hard rule), and was a preferred off day given
-// (soft preference)?
+// (soft preference)? When it was not, the note says why: the days-in-a-row limit or client coverage.
 function weeklyChecks(
   ctx: SchedulerContext,
   person: Employee,
@@ -121,7 +165,6 @@ function weeklyChecks(
     // Satisfied if any preferred day is already a day off of any kind.
     if (preferred.length === 0 || preferred.some((d) => status(d) !== "WORK")) continue;
     const date = preferred[0];
-    const bps = entries.get(entryKey(person.id, date))?.brandProcessIds ?? [];
     const dayNames = joinNames(person.preferredOffDays.map((d) => WEEKDAY_NAME[d]));
     found.push(
       conflict({
@@ -129,14 +172,39 @@ function weeklyChecks(
         severity: "warning",
         date,
         employeeId: person.id,
-        message: `${person.name} prefers ${dayNames} off but works ${formatDay(date)}: ${whyWorking(ctx, bps, date, coverage)}.`,
+        message: `${person.name} prefers ${dayNames} off but works ${formatDay(date)}: ${whyNotOff(ctx, person, entries, coverage, week, date)}.`,
       }),
     );
   }
   return found;
 }
 
-// Run both checks for every active employee and return one flat list.
+// Checks the stretches of working days: more days in a row than the company limit is an error.
+// One conflict per stretch, dated on the first day over the limit (or the first of the month when
+// the stretch is already over the limit by then, because it began in the previous month).
+function restChecks(ctx: SchedulerContext, person: Employee, entries: EntryIndex): Conflict[] {
+  const { maxConsecutiveWorkDays: max, carriedIn } = restLimitOf(ctx, person);
+  const statusOn = (d: ISODate) => entries.get(entryKey(person.id, d))?.status;
+  const firstOfMonth = monthDays(ctx.input.month)[0];
+  return workRuns(ctx.input.month, carriedIn, statusOn)
+    .filter((run) => run.days > max)
+    .map((run) => {
+      const overLimit = addDays(run.start, max);
+      const note =
+        run.carriedIn > 0
+          ? `, counting ${run.carriedIn} day${run.carriedIn === 1 ? "" : "s"} at the end of the previous month`
+          : "";
+      return conflict({
+        type: "TOO_MANY_CONSECUTIVE_DAYS",
+        severity: "error",
+        date: overLimit < firstOfMonth ? firstOfMonth : overLimit,
+        employeeId: person.id,
+        message: `${person.name} works ${run.days} days in a row (${formatDay(run.start)} – ${formatDay(run.end)}${note}), over the limit of ${max}. Give them a day off in that stretch.`,
+      });
+    });
+}
+
+// Run all the checks for every active employee and return one flat list.
 export function employeeConflicts(
   ctx: SchedulerContext,
   entries: EntryIndex,
@@ -146,5 +214,6 @@ export function employeeConflicts(
   return ctx.employees.flatMap((person) => [
     ...dailyChecks(ctx, person, entries, days),
     ...weeklyChecks(ctx, person, entries, coverage),
+    ...restChecks(ctx, person, entries),
   ]);
 }

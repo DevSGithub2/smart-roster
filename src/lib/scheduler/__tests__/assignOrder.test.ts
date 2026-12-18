@@ -10,6 +10,7 @@ import {
   employee,
   entry,
   gaps,
+  LONGEST_STRETCH_ALLOWED,
   leave,
   offDays,
   primary,
@@ -94,6 +95,9 @@ describe("backups keep their closed days open", () => {
         primary("tom", "sol-cs"),
         backup("sol", "lena-cs"),
       ],
+      // These tests are about who takes Sunday, not about the days-in-a-row limit (which would
+      // otherwise stop anyone waiting until Sunday the 10th for a first day off).
+      maxConsecutiveWorkDays: LONGEST_STRETCH_ALLOWED,
     });
   const sundays = ["2027-01-10", "2027-01-17", "2027-01-24", "2027-01-31"];
 
@@ -105,7 +109,9 @@ describe("backups keep their closed days open", () => {
     for (const day of sundays) {
       expect(entry(roster, "sol", day).brandProcessIds).toEqual(["lena-cs"]);
     }
-    expect(offDays(roster, "sol").every((d) => weekdayOf(d) !== "SUN")).toBe(true);
+    // Sol is not off on any of Lena's Sundays (she may be off on the idle Sunday the 3rd, which
+    // nobody needed her on).
+    expect(offDays(roster, "sol").some((d) => sundays.includes(d))).toBe(false);
     expect(gaps(roster)).toEqual([]);
     expect(roster.conflicts.filter((c) => c.employeeId === "lena")).toEqual([]);
   });

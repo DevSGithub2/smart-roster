@@ -8,7 +8,7 @@
 // Gaps that remain are left as gaps. Validation flags them and suggests fixes; nobody is assigned
 // to work they weren't set up for.
 
-import type { SchedulerContext } from "./context";
+import { restLimitOf, type SchedulerContext } from "./context";
 import { monthDays } from "./dates";
 import type { RosterPlan } from "./plan";
 import type { BrandProcess, Employee, ISODate } from "./types";
@@ -23,9 +23,12 @@ function canCover(
 ): boolean {
   // Rule 1: they must be on duty, and the cell must not be locked by a manager's edit.
   if (!plan.canTakeWork(person.id, date)) return false;
-  // A backup can be called in on a public holiday, but not in a week still short of weekly offs.
-  const statusOn = (day: ISODate) => plan.get(person.id, day)?.status;
-  if (holidayMustStayOff(ctx.input.month, person, date, statusOn)) return false;
+  // A backup can be called in on a public holiday, but not in a week still short of weekly offs and
+  // not if it would make a stretch of working days longer than the company limit. A day nobody has
+  // touched is an ordinary working day.
+  const statusOn = (day: ISODate) => plan.get(person.id, day)?.status ?? "WORK";
+  if (holidayMustStayOff(ctx.input.month, person, date, statusOn, restLimitOf(ctx, person)))
+    return false;
   // Rule 3: not already on this brand-process, and below their daily capacity (D2).
   const load = plan.workload(person.id, date);
   if (load.includes(bp.id) || load.length >= person.maxBrandProcessesPerDay) return false;

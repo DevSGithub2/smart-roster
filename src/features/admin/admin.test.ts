@@ -4,8 +4,8 @@
 // Why:  Bad data must never reach the database.
 
 import { describe, expect, it } from "vitest";
-import { ENTITY_FIELDS, readForm } from "./fields";
-import { ENTITY_SCHEMAS } from "./schemas";
+import { ENTITY_FIELDS, readForm, SETTINGS_FIELDS } from "./fields";
+import { companySettingsSchema, ENTITY_SCHEMAS } from "./schemas";
 
 // Helper: build a FormData object, the same thing a browser sends when a form is submitted.
 const form = (entries: [string, string][]): FormData => {
@@ -119,5 +119,25 @@ describe("management forms", () => {
       used_on: "2027-01-20",
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("company settings form", () => {
+  const read = (days: string) =>
+    companySettingsSchema.safeParse(
+      readForm(SETTINGS_FIELDS, form([["max_consecutive_work_days", days]])),
+    );
+
+  it("accepts a whole number of days from 2 to 14", () => {
+    expect(read("6").data).toEqual({ max_consecutive_work_days: 6 });
+    expect(read("2").success).toBe(true);
+    expect(read("14").success).toBe(true);
+  });
+
+  it("refuses a limit that is too small, too large, fractional or missing, with a message", () => {
+    expect(read("1").error?.issues[0].message).toBe("At least 2 days.");
+    expect(read("15").error?.issues[0].message).toBe("At most 14 days.");
+    expect(read("5.5").error?.issues[0].message).toBe("Enter a whole number of days.");
+    expect(read("").error?.issues[0].message).toBe("Enter a number of days.");
   });
 });

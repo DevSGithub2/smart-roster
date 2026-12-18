@@ -7,6 +7,7 @@
 //   3. days with nothing to cover become a holiday or a weekly off (E3)
 //   4. remaining weekly offs, chosen by coverage cost and preference (D7)
 //   5. work: own brand-processes first, then listed backups for any shortfall (D1)
+//   6. a backup's closed own day nobody needed them on becomes their weekly off (E3)
 // The generator never judges its own output: the same validateRoster() that checks manual edits
 // checks the generated roster, so gaps and broken rules are always reported the same way.
 
@@ -16,7 +17,7 @@ import { monthDays } from "./dates";
 import { validateRoster } from "./validate";
 import { RosterPlan } from "./plan";
 import { assignWork } from "./assignWork";
-import { markDaysWithoutWork, planWeeklyOffs } from "./weeklyOffs";
+import { markDaysWithoutWork, planWeeklyOffs, settleIdleClosedDays } from "./weeklyOffs";
 import type { GenerateOptions, GeneratedRoster, RosterEntry, SchedulerInput } from "./types";
 
 // The engine's entry point. Input: everything about one month. Options: cells the manager edited by
@@ -56,11 +57,12 @@ export function generateRoster(
     }
   }
 
-  // Phases 3–5, each in its own file: days with nothing to cover and weekly offs (weeklyOffs.ts),
-  // then work, assigned day by day (assignWork.ts).
+  // Phases 3–6, each in its own file: days with nothing to cover and weekly offs (weeklyOffs.ts),
+  // then work, assigned day by day (assignWork.ts), then the idle closed days of backups.
   markDaysWithoutWork(ctx, plan, days);
   planWeeklyOffs(ctx, plan);
   assignWork(ctx, plan);
+  settleIdleClosedDays(ctx, plan, days);
 
   // Turn the grid into the output list: one entry per active employee per day, in a fixed order
   // (employees sorted by id, then dates).

@@ -28,17 +28,22 @@ export async function getRoster(month: MonthKey): Promise<RosterRow | null> {
   return data;
 }
 
-// Every cell of a roster, read page by page and renamed to the engine's RosterEntry shape.
-export async function getRosterEntries(rosterId: string): Promise<RosterEntry[]> {
-  const rows = await fetchAll("roster entries", (from, to) =>
-    db()
+// Every cell of a roster, read page by page and renamed to the engine's RosterEntry shape. With
+// `fromDate`, only that day and later (the end of the previous month is all the rest limit needs).
+export async function getRosterEntries(
+  rosterId: string,
+  fromDate?: string,
+): Promise<RosterEntry[]> {
+  const rows = await fetchAll("roster entries", (from, to) => {
+    const query = db()
       .from("roster_entries")
       .select("employee_id, date, status, brand_process_ids, is_manual_override")
-      .eq("roster_id", rosterId)
+      .eq("roster_id", rosterId);
+    return (fromDate ? query.gte("date", fromDate) : query)
       .order("employee_id")
       .order("date")
-      .range(from, to),
-  );
+      .range(from, to);
+  });
   return rows.map((r) => ({
     employeeId: r.employee_id,
     date: r.date,

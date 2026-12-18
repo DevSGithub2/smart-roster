@@ -52,6 +52,13 @@ export function employee(overrides: Partial<Employee> = {}): Employee {
   };
 }
 
+/**
+ * The longest days-in-a-row limit the app allows. Tests about preferred days and weekly-off
+ * choices use it so that the limit does not decide where the offs fall (the limit has its own
+ * tests in workRunLimit.test.ts).
+ */
+export const LONGEST_STRETCH_ALLOWED = 14;
+
 export function schedulerInput(overrides: Partial<SchedulerInput> = {}): SchedulerInput {
   return {
     month: JAN_2027,
@@ -62,6 +69,8 @@ export function schedulerInput(overrides: Partial<SchedulerInput> = {}): Schedul
     coverageOverrides: [],
     leaves: [],
     unavailableDays: [],
+    maxConsecutiveWorkDays: 6,
+    workRunBeforeMonth: {},
     ...overrides,
   };
 }

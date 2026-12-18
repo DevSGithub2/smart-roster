@@ -37,14 +37,15 @@ test("C1/R6: Generate builds the draft and Validate re-checks it", async ({ page
 
 test("F1: assigning a suggested backup closes a single-resource brand's gap", async ({ page }) => {
   await page.goto(OVERVIEW);
-  // Inkwell Books has one employee and runs every day, so on Tanvi's Sunday off nobody covers CS.
+  // Inkwell Books has one employee and runs every day, so on Tanvi's weekly off nobody covers CS.
+  // (Her off is Wednesday the 6th: Sunday the 10th would be a 10th day in a row.)
   const gap = page
     .locator("li")
-    .filter({ hasText: "Inkwell Books · CS needs 1 person on Sun 10 Jan" })
+    .filter({ hasText: "Inkwell Books · CS needs 1 person on Wed 6 Jan" })
     .first();
   await gap.getByText(/Fix it: choose who covers/).click();
-  await gap.getByRole("button", { name: "Assign Sameer Desai to Inkwell Books · CS" }).click();
-  await expect(toast(page, "Sameer Desai now covers Inkwell Books · CS")).toContainText(
+  await gap.getByRole("button", { name: "Assign Lakshmi Pillai to Inkwell Books · CS" }).click();
+  await expect(toast(page, "Lakshmi Pillai now covers Inkwell Books · CS")).toContainText(
     "1 conflict resolved, 0 new",
   );
   await expect(page.getByText("942 of 946 required days fully staffed").first()).toBeVisible();
@@ -187,4 +188,34 @@ test("D8: publishing with open errors needs explicit confirmation", async ({ pag
   await dialog.getByRole("button", { name: "Publish anyway" }).click();
   await expect(toast(page, /Published with \d+ open error/)).toBeVisible();
   await expect(page.getByText("Published with errors").first()).toBeVisible();
+});
+
+test("E9: the limit on days in a row is changed on the Rules page and the roster is re-checked", async ({
+  page,
+}) => {
+  // With the default of 6 the demo month has one stretch over the limit; a limit of 2 makes many.
+  await page.goto("/rules");
+  await expect(page.getByText("Most days in a row anyone may work:")).toContainText("6");
+  await page.getByRole("button", { name: "Edit working-time limit" }).click();
+  const sheet = page.getByRole("dialog");
+  // The browser itself holds the box to 2–14; the server re-checks the same range (unit-tested).
+  await expect(sheet.locator("#field-max_consecutive_work_days")).toHaveAttribute("max", "14");
+  await sheet.locator("#field-max_consecutive_work_days").fill("2");
+  await sheet.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    toast(page, "Saved. The roster has been re-checked against the new limit."),
+  ).toBeVisible();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByText("Most days in a row anyone may work:")).toContainText("2");
+
+  // Nothing regenerated: the saved roster is re-checked against the new limit when the page loads.
+  await page.goto(OVERVIEW);
+  await expect(page.getByText(/days in a row .*, over the limit of 2\./).first()).toBeVisible();
+
+  // Put the default back, so the tests after this one see the usual demo.
+  await page.goto("/rules");
+  await page.getByRole("button", { name: "Edit working-time limit" }).click();
+  await page.getByRole("dialog").locator("#field-max_consecutive_work_days").fill("6");
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Most days in a row anyone may work:")).toContainText("6");
 });

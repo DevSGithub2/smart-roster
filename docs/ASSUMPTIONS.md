@@ -30,16 +30,17 @@ Status legend: ✅ agreed. All assumptions below were agreed on 2026-12-16.
 
 ## 3. Employee working schedule (B6, B7)
 
-| ID  | Assumption                                                                                                                                                                                                               | Configurable?               |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
-| E1  | An employee's schedule is separate from any brand's calendar. Each employee has a **weekly-off entitlement** (default **1 day per week**) and **optional preferred off days** (e.g. Sunday).                             | Yes: Employees page         |
-| E2  | The **number** of weekly offs is a **hard** rule (an employee is never rostered 7 days in a row by default). **Which day** it falls on is a **soft** preference.                                                         | Count yes; hardness: D3 (a) |
-| E3  | If none of an employee's brand-processes need coverage on some day (e.g. Sunday for a Mon–Sat brand), that day is their weekly off for that week. No extra weekday off is taken.                                         | —                           |
-| E4  | Partial weeks at the start or end of a month get a weekly off only if **4 or more** of their days fall in that month. This stops a 1–3 day stub week from costing a whole off day.                                       | D4: ≥4-day rule             |
-| E5  | **Daily capacity**: an employee can cover at most `max_brand_processes_per_day` brand-processes per day (default **4**, so one person can handle CS+ACC for 2 small brands). Going over this is `OVER_CAPACITY` (error). | Yes: Employees page         |
-| E6  | Employees on the same brand can have different preferred offs (B6). The engine also tries **not to give co-workers on the same brand-process the same off day** when that would push coverage below `min_staff`.         | —                           |
-| E7  | Weekly offs are still owed in a week with leave, and land on a day the employee isn't already away. If they're away the whole week, no off is given.                                                                     | —                           |
-| E8  | A backup can be called in on a public holiday (and earns a comp-off), but never on their weekly off, leave or comp-off day, nor in a week they haven't had their weekly off: the holiday then stays off (E2).            | —                           |
+| ID  | Assumption                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Configurable?                                                    |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| E1  | An employee's schedule is separate from any brand's calendar. Each employee has a **weekly-off entitlement** (default **1 day per week**) and **optional preferred off days** (e.g. Sunday).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Yes: Employees page                                              |
+| E2  | The **number** of weekly offs is a **hard** rule (an employee is never rostered 7 days in a row by default). **Which day** it falls on is a **soft** preference.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Count yes; hardness: D3 (a)                                      |
+| E3  | If none of an employee's brand-processes need coverage on some day (e.g. Sunday for a Mon–Sat brand), that day is their weekly off for that week. No extra weekday off is taken.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | —                                                                |
+| E4  | Partial weeks at the start or end of a month get a weekly off only if **4 or more** of their days fall in that month. This stops a 1–3 day stub week from costing a whole off day.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | D4: ≥4-day rule                                                  |
+| E5  | **Daily capacity**: an employee can cover at most `max_brand_processes_per_day` brand-processes per day (default **4**, so one person can handle CS+ACC for 2 small brands). Going over this is `OVER_CAPACITY` (error).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Yes: Employees page                                              |
+| E6  | Employees on the same brand can have different preferred offs (B6). The engine also tries **not to give co-workers on the same brand-process the same off day** when that would push coverage below `min_staff`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | —                                                                |
+| E7  | Weekly offs are still owed in a week with leave, and land on a day the employee isn't already away. If they're away the whole week, no off is given.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | —                                                                |
+| E8  | A backup can be called in on a public holiday (and earns a comp-off), but never on their weekly off, leave or comp-off day, nor in a week they haven't had their weekly off: the holiday then stays off (E2).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | —                                                                |
+| E9  | **Days in a row.** Weekly offs are counted per Monday–Sunday week, which alone allows 12 days straight (off on a Monday, then on the next week's Sunday). So nobody works more than **6 days in a row** (default). Going over is a `TOO_MANY_CONSECUTIVE_DAYS` **error**. Only working days count: a weekly off, leave, comp-off, unavailable day or public holiday ends a stretch. Days worked at the end of the **previous month** count (taken from that month's saved roster, last 14 days); with no earlier roster, the stretch is counted from the 1st. The generator avoids a long stretch when it can, even if that costs a preferred day, but never at the price of an uncovered day: coverage wins and the stretch is reported. | **Yes**: Coverage rules page, "Company working-time rule" (2–14) |
 
 ## 4. Roles, pods and assignments (A1–A5)
 
@@ -70,6 +71,7 @@ Status legend: ✅ agreed. All assumptions below were agreed on 2026-12-16.
 - Required coverage and `min_staff` for each brand-process on each required day
 - Approved leave, approved comp-off, ad-hoc unavailability
 - Weekly-off entitlement (count per week)
+- No more than the company limit of days worked in a row (E9)
 - Daily capacity and no shift clash
 
 **Soft** (breaking one is a `warning`; the roster is still valid):
@@ -93,6 +95,10 @@ Publishing with open errors needs explicit confirmation.
 - `MULTI_BRAND_GAP` is an `error` when one absence leaves 2+ brands uncovered. It's a `warning`
   when only one of the affected brands has a gap (the others are covered by backups).
 - `WEEKLY_OFF_MISSING` is an `error` (the count is a hard rule). It mostly appears after manual edits.
+- `TOO_MANY_CONSECUTIVE_DAYS` is an `error` (E9): one per stretch over the limit, naming the person, the
+  dates and how many days at the end of last month it counts. It has no brand-process, since the fix is
+  a day off for that person. When the generator cannot avoid it without leaving a client uncovered, it
+  keeps the coverage and reports the stretch.
 - Approved leave or unavailability always wins over the saved roster. If leave is approved after
   generation, the person is treated as away and the gap appears straight away (F3).
 - A brand-process paused or deleted after generation needs no cover. Saved cells that still list
@@ -154,6 +160,22 @@ Publishing with open errors needs explicit confirmation.
 **D4 ✅ (≥4 days): Partial weeks at month edges.** Give a weekly off when ≥4 days of the week are in the month (recommended),
 or always give one, or never.
 
+**D5 ✅ (agreed 2026-12-18): Limit on days in a row (E9).**
+
+- **Severity: error** (not a note), because a roster that has someone working 12 days straight is not a
+  valid roster. Default limit **6**.
+- **A company-wide setting**, editable in the app (Coverage rules page), not a constant in code. Stored in
+  the one-row `company_settings` table; "Reset demo data" puts it back to 6.
+- **Days carried over from last month** come from that month's roster if one exists (the last 14 days are
+  looked at, so a longer stretch is cut off there). With none, the count starts at the 1st.
+- **Consequence for preferences:** with one off per Monday–Sunday week and a cap of 6, a person's off weekday
+  can only move earlier from one week to the next, so a preferred day such as Sunday often cannot be kept from
+  the 1st of a month. Those are notes (`PREFERENCE_VIOLATED`) that say the limit is the reason.
+- **Concurrent edits:** every roster page carries the roster's version, and the server refuses an edit made
+  from an older page (the manager reloads). Saving an edit is one database transaction.
+- **Login:** not built (public demo, P1). Planned design in the README: Supabase Auth, manager and pod-lead
+  roles, a role check at the top of every server action.
+
 ---
 
 ## 9. Sample data (demo month January 2027)
@@ -177,14 +199,15 @@ it replaces everything, in one transaction. Tests in `buildSeed.test.ts` check i
 
 **Scenarios built in for the demo**
 
-| Scenario                                     | Data                                                                                          |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| F1: sole employee of a 365-day brand away    | Priya Sharma (Lumen Skincare) on leave 18–19 Jan. Arjun Mehta is the backup                   |
-| F2: 1 of 3 on a brand away                   | Vikram Singh (Kora CS) on leave 11–13 Jan. Ananya Rao (ACC) is the CS backup                  |
-| D5: one absence hits two brands              | Sneha Iyer on leave 22 Jan. Petal & Pine has a backup, Quill Stationery doesn't               |
-| D7: coverage beats a preferred off           | Nisha Thakur prefers Saturday off, but Orbit Audio needs both people on Saturdays             |
-| B6/D6: clashing preferences                  | Ishita and Rahul both prefer Sunday off on shared Tidal Home CS                               |
-| C5/D8: gap that can't be fixed automatically | Inkwell Books: 365 days with one person and **no backup**, so Tanvi's weekly offs get flagged |
-| L1: only approved leave counts               | Pooja (pending) and Kabir (rejected) leaves must be ignored                                   |
-| Comp-off                                     | Siddharth earned one on 25 Dec 2026 and uses it 8 Jan. Tanvi has one unused                   |
-| Ad-hoc unavailability                        | Rohan (training, 20 Jan), Ritu (outage, 9 Jan)                                                |
+| Scenario                                     | Data                                                                                                  |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| F1: sole employee of a 365-day brand away    | Priya Sharma (Lumen Skincare) on leave 18–19 Jan. Arjun Mehta is the backup                           |
+| F2: 1 of 3 on a brand away                   | Vikram Singh (Kora CS) on leave 11–13 Jan. Ananya Rao (ACC) is the CS backup                          |
+| D5: one absence hits two brands              | Sneha Iyer on leave 22 Jan. Petal & Pine has a backup, Quill Stationery doesn't                       |
+| D7: coverage beats a preferred off           | Nisha Thakur prefers Saturday off, but Orbit Audio needs both people on Saturdays                     |
+| B6/D6: clashing preferences                  | Ishita and Rahul both prefer Sunday off on shared Tidal Home CS                                       |
+| C5/D8: gap that can't be fixed automatically | Inkwell Books: 365 days with one person and **no backup**, so Tanvi's weekly offs get flagged         |
+| E9: a stretch that can't be avoided          | Nikhil Verma is the only one who can staff a 365-day brand until Sun 10 Jan: 8 days in a row, flagged |
+| L1: only approved leave counts               | Pooja (pending) and Kabir (rejected) leaves must be ignored                                           |
+| Comp-off                                     | Siddharth earned one on 25 Dec 2026 and uses it 8 Jan. Tanvi has one unused                           |
+| Ad-hoc unavailability                        | Rohan (training, 20 Jan), Ritu (outage, 9 Jan)                                                        |

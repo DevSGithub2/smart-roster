@@ -5,15 +5,32 @@
 //       grows.
 
 import "server-only";
-import type { MonthKey } from "@/lib/month";
-import { monthDays } from "@/lib/scheduler/dates";
+import { shiftMonth, type MonthKey } from "@/lib/month";
+import { addDays, monthDays } from "@/lib/scheduler/dates";
 import type { SchedulerInput } from "@/lib/scheduler/types";
+import { CARRY_WINDOW_DAYS, trailingWorkRuns } from "@/lib/scheduler/workRuns";
 import { db } from "./client";
 import { fetchAll } from "./fetchAll";
+import { getRoster, getRosterEntries } from "./rosters";
+import { getCompanySettings } from "./settings";
 import { toSchedulerInput } from "./toSchedulerInput";
 
 /**
- * Everything the engine needs for one month, in 9 parallel queries (never one query per day or
+ * How many days each person has already worked in a row at the end of the PREVIOUS month, from that
+ * month's roster (draft or published). With no roster for it, nobody carries any days in: the
+ * stretch is counted from the first of the month (ASSUMPTIONS E9).
+ */
+async function loadWorkRunBefore(month: MonthKey): Promise<Record<string, number>> {
+  const previous = await getRoster(shiftMonth(month, -1));
+  if (!previous) return {};
+  // The day before this month starts is the previous month's last day.
+  const lastDay = addDays(`${month}-01`, -1);
+  const entries = await getRosterEntries(previous.id, addDays(lastDay, -(CARRY_WINDOW_DAYS - 1)));
+  return trailingWorkRuns(entries, lastDay);
+}
+
+/**
+ * Everything the engine needs for one month, in 11 parallel reads (never one query per day or
  * per employee: CLAUDE.md §11). Date-based tables are limited to the month.
  */
 export async function loadSchedulerInput(month: MonthKey): Promise<SchedulerInput> {
@@ -23,7 +40,7 @@ export async function loadSchedulerInput(month: MonthKey): Promise<SchedulerInpu
   const last = days[days.length - 1];
   const client = db();
 
-  // Run all 9 queries at the same time (Promise.all) and wait for every one. Each table is read
+  // Run all the reads at the same time (Promise.all) and wait for every one. Each table is read
   // through fetchAll and sorted by a unique column, so nothing is cut off at 1,000 rows.
   const [
     employees,
@@ -35,6 +52,8 @@ export async function loadSchedulerInput(month: MonthKey): Promise<SchedulerInpu
     coverageOverrides,
     leaves,
     availability,
+    settings,
+    workRunBeforeMonth,
   ] = await Promise.all([
     fetchAll("employees", (from, to) =>
       client.from("employees").select("*").order("id").range(from, to),
@@ -86,6 +105,8 @@ export async function loadSchedulerInput(month: MonthKey): Promise<SchedulerInpu
         .order("id")
         .range(from, to),
     ),
+    getCompanySettings(),
+    loadWorkRunBefore(month),
   ]);
 
   // Hand the raw rows to the converter, which reshapes them for the engine.
@@ -99,5 +120,7 @@ export async function loadSchedulerInput(month: MonthKey): Promise<SchedulerInpu
     coverageOverrides,
     leaves,
     availability,
+    maxConsecutiveWorkDays: settings.maxConsecutiveWorkDays,
+    workRunBeforeMonth,
   });
 }

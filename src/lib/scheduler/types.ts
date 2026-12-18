@@ -89,6 +89,13 @@ export type SchedulerInput = {
   coverageOverrides: CoverageOverride[];
   leaves: Leave[];
   unavailableDays: UnavailableDay[];
+  /** Most days one person may work in a row; a longer stretch is an error (ASSUMPTIONS E9). */
+  maxConsecutiveWorkDays: number;
+  /**
+   * employeeId -> working days in a row that end on the last day of the previous month, so a run
+   * crossing the month boundary is counted whole. Missing = 0 (no earlier roster, or a rest day).
+   */
+  workRunBeforeMonth: Record<string, number>;
 };
 
 /** Why an employee cannot work on a day, before weekly offs are planned. */
@@ -141,6 +148,7 @@ export type ConflictType =
   | "SHIFT_CLASH" // D2: two different shifts on one day
   | "MULTI_BRAND_GAP" // D5: one person's absence affects 2+ brands
   | "WEEKLY_OFF_MISSING" // D6: fewer weekly offs than the person is entitled to (hard rule)
+  | "TOO_MANY_CONSECUTIVE_DAYS" // D6: more working days in a row than the company limit (hard rule)
   | "PREFERENCE_VIOLATED"; // D6/D7: preferred off day not given (soft)
 
 /** error = a hard rule is broken; warning = a preference is not met (D7). */

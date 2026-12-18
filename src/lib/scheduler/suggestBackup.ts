@@ -5,7 +5,7 @@
 // same shift, so applying a suggestion never breaks another hard rule. They're ranked by how
 // natural a fit they are, then by how lightly loaded they are.
 
-import type { SchedulerContext } from "./context";
+import { restLimitOf, type SchedulerContext } from "./context";
 import { bpLabel, OFF_STATUSES } from "./describe";
 import type { BrandProcess, CoverCandidate, Employee, ISODate, RosterEntry } from "./types";
 import { holidayMustStayOff } from "./weeklyOffRule";
@@ -80,7 +80,8 @@ export function suggestCover(
     );
     if (!sameShift) continue;
     const statusOn = (day: ISODate) => entries.get(entryKey(person.id, day))?.status;
-    if (holidayMustStayOff(ctx.input.month, person, date, statusOn)) continue;
+    if (holidayMustStayOff(ctx.input.month, person, date, statusOn, restLimitOf(ctx, person)))
+      continue;
     const match = fit(ctx, person, bp);
     if (!match) continue;
     const onHoliday = entry.status === "HOLIDAY";

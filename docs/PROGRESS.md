@@ -710,3 +710,73 @@ Dev asked for a mark-read feature and chose "per item + Mark all read".
   entry goes to January and makes it 1 → keyboard's first stop is Mark all read → Mark all read
   makes it 0 at once and after reload; phone 390 px fits; no browser or server errors.
   122/122 tests, typecheck, lint, format, build.
+
+## Fixes from the code review (2026-12-18) ✅
+
+An external review of commit `60b0c61` listed 7 issues. Dev asked for all of them to be fixed end to
+end, with tests and clean structure. Decisions taken (and why) are in ASSUMPTIONS E9 and D5.
+
+**1. A solo brand left uncovered because a surplus primary used up capacity** (`assignWork.ts`).
+Work is now assigned in three passes per day (primaries to the minimum, backups to the minimum,
+extra primaries last) and the **scarcest brand-process goes first**. 7 tests in
+`__tests__/assignOrder.test.ts` (5 fail on the old engine, 2 guard against regressions). On 4,000
+random small teams the new order left 12% fewer person-days uncovered (55,604 → 48,935); it was
+better in 532, worse in 14, identical in 3,454. It is still a greedy heuristic, not an exact solver.
+
+**2. A backup could not cover on their own brand's closed day.** A backup's closed own day is now left
+undecided instead of being forced to a weekly off, so they can cover on Sundays. If nobody needed
+them, `settleIdleClosedDays` turns it into their weekly off afterwards (as for non-backups).
+
+**3. Weekly offs planned in id order.** People are now planned **most constrained first** (no real
+choice, then fewest days that cost the client nothing), backup-only people last. Ties between days
+no longer go against a backup who wants that day off (`backupWantedOff`).
+
+**4. No limit on days in a row.** New hard rule (ASSUMPTIONS E9, D5): at most 6 in a row by default,
+a company setting editable on the Coverage rules page (2–14), a red `TOO_MANY_CONSECUTIVE_DAYS`
+error. Days at the end of last month count (from that month's saved roster). The generator avoids a
+long stretch when it can (including look-ahead to the end of the month and holidays that would join
+two stretches), but coverage still wins; the stretch is then reported, never hidden.
+New: `workRuns.ts`, `server/db/settings.ts`, `CompanyRulesCard`, migration `work_run_limit` (+ a
+one-line follow-up fix, see below). Tests: `workRuns.test.ts` (12), `workRunLimit.test.ts` (12),
+settings form tests, a converter test, and one browser test that changes the limit.
+
+**5. A cell edit was three separate writes with no protection against two managers at once.**
+`save_manual_edit` does the cell, the conflicts and the draft status in one transaction and refuses
+an edit made from an older page (`rosters.version`, SQLSTATE `40001`). The page sends the version it
+was drawn from; the manager is told to reload. `editService.test.ts` (5 tests) + a browser test.
+
+**6. Setting someone to work on an approved-leave day was saved and then silently ignored.** It is
+now refused with the reason (`assertNotAway`). Unit and browser tests.
+
+**7. No login on the public write actions.** Left as designed for the public demo (P1); the plan
+(Supabase Auth, manager and pod-lead roles, a role check at the top of every server action) is in the
+README.
+
+**Also fixed on the way:** the phone header (360 px) had no right padding, so the bell badge caused a
+sideways scroll in 11 layout tests (`MonthPicker` label `min-w-24` → `min-w-20`).
+
+**What the demo month looks like now** (January 2027): 941 of 946 required days covered (99.4%),
+**6 errors** (Inkwell's 4 weekly offs, now on Wed 6, 13, 20 and Tue 26 Jan instead of Sundays; Quill
+on Sneha's leave; and Nikhil Verma's 8 days in a row, which cannot be avoided because nobody else can
+staff his brand before Sun 10 Jan) and **45 notes** (was 20: with at most 6 days in a row, many
+Sunday preferences cannot be kept from the 1st of a month, and each note says so).
+
+**A bug the browser tests caught:** the first version of the migration ran
+`update company_settings set …` with no `WHERE` inside `reset_demo_data`. The database refuses that,
+so "Reset demo data" failed on production. A local test database does not enforce the rule, so the
+local test passed. Fixed by `20261218160000_fix_reset_company_settings.sql` (one line: `where id`),
+applied with Dev's go-ahead. Lesson: migration tests need the real server's guards.
+
+Production migrations applied today (each with Dev's explicit go-ahead): `roster_edit_transaction`,
+`work_run_limit`, `fix_reset_company_settings`.
+
+Checks: typecheck, lint, format, 167 unit tests, 32/32 browser steps (30 tests plus reset before and
+after) against the live database.
+
+Docs updated: README (numbers, how it works, Q2/Q5/Q8), ASSUMPTIONS (E9, D5, demo table),
+DEMO_SCRIPT (numbers, Wed 6 Jan, who to assign), CODE_WALKTHROUGH (sections 2.6–2.7, 3.4–3.6, 4.7–4.10, 5.2,
+every line link remapped), CODE_MAP, CLAUDE.md (data model and conflict types).
+
+Open / next: a one-off "carry over" gap: with no roster for last month, nobody carries days in (so
+the 1st of the first month ever generated starts at 0); the exact-solver swap (CP-SAT behind the same
+`validateRoster`) is the next step if the heuristic is not enough at 2× size.

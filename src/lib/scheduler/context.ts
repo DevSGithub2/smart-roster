@@ -5,6 +5,7 @@
 import { buildAbsences, type AbsenceMap } from "./availability";
 import { buildCoverageRequirements, type CoverageRequirements } from "./calendar";
 import type { BrandProcess, Employee, ISODate, SchedulerInput } from "./types";
+import type { RestLimit } from "./weeklyOffRule";
 
 // Everything below is computed once per run and then only read. Keeping it in one object means each
 // engine step takes one argument instead of ten.
@@ -37,6 +38,14 @@ function push<K, V>(map: Map<K, V[]>, key: K, value: V): void {
   const list = map.get(key);
   if (list) list.push(value);
   else map.set(key, [value]);
+}
+
+/** The limit on days worked in a row for one person: the company maximum and the days carried in. */
+export function restLimitOf(ctx: SchedulerContext, person: Employee): RestLimit {
+  return {
+    maxConsecutiveWorkDays: ctx.input.maxConsecutiveWorkDays,
+    carriedIn: ctx.input.workRunBeforeMonth[person.id] ?? 0,
+  };
 }
 
 export function buildContext(input: SchedulerInput): SchedulerContext {

@@ -15,6 +15,7 @@ import {
   entry,
   gaps,
   JAN_2027,
+  LONGEST_STRETCH_ALLOWED,
   leave,
   offDays,
   primary,
@@ -135,7 +136,11 @@ describe("generateRoster", () => {
   });
 
   it("gives exactly one weekly off in every full week, on the preferred day when coverage allows", () => {
-    const roster = generateRoster(singleResourceBrand(true));
+    // The days-in-a-row limit is set to its longest here so it doesn't move the offs: this test is
+    // about the preferred day, and Sunday the 10th would be a 10th day in a row at the default.
+    const roster = generateRoster(
+      singleResourceBrand(true, { maxConsecutiveWorkDays: LONGEST_STRETCH_ALLOWED }),
+    );
     for (const week of fullWeeks) {
       const offs = offDays(roster, "priya").filter((d) => week.includes(d));
       expect(offs).toHaveLength(1);
@@ -153,6 +158,8 @@ describe("generateRoster", () => {
         ],
         brandProcesses: [brandProcess({ id: "tidal-cs", calendarRule: "ALL_DAYS" })],
         assignments: [primary("ishita", "tidal-cs"), primary("rahul", "tidal-cs")],
+        // As above: this is about who gets Sunday, not about the days-in-a-row limit.
+        maxConsecutiveWorkDays: LONGEST_STRETCH_ALLOWED,
       }),
     );
     expect(offDays(roster, "ishita").every((d) => weekdayOf(d) === "SUN")).toBe(true);
@@ -387,11 +394,11 @@ describe("generateRoster on the demo dataset (January 2027)", () => {
       .filter((c) => c.status !== "MET")
       .map((c) => `${c.date} ${label(c.brandProcessId)}`);
     expect(open).toEqual([
-      "2027-01-10 Inkwell Books CS",
-      "2027-01-17 Inkwell Books CS",
+      "2027-01-06 Inkwell Books CS",
+      "2027-01-13 Inkwell Books CS",
+      "2027-01-20 Inkwell Books CS",
       "2027-01-22 Quill Stationery CS",
-      "2027-01-24 Inkwell Books CS",
-      "2027-01-31 Inkwell Books CS",
+      "2027-01-26 Inkwell Books CS",
     ]);
   });
 

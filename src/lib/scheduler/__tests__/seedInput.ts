@@ -58,5 +58,8 @@ export function seedSchedulerInput(month = "2027-01"): SchedulerInput {
       date: a.date,
       note: a.note ?? null,
     })),
+    // The company default, and no earlier roster to carry days in from.
+    maxConsecutiveWorkDays: 6,
+    workRunBeforeMonth: {},
   };
 }

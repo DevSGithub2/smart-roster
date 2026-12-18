@@ -23,6 +23,10 @@ export type MonthRows = {
   coverageOverrides: Tables<"coverage_overrides">[];
   leaves: Tables<"leaves">[];
   availability: Tables<"availability">[];
+  // From the company settings and the previous month's roster: not table rows, but they arrive
+  // with the rest of the month's data.
+  maxConsecutiveWorkDays: number;
+  workRunBeforeMonth: Record<string, number>;
 };
 
 // day_rules is free-form JSON in the database; only well-formed weekday -> count pairs are used.
@@ -103,5 +107,7 @@ export function toSchedulerInput(month: MonthKey, rows: MonthRows): SchedulerInp
     unavailableDays: rows.availability
       .filter((a) => !a.available)
       .map((a) => ({ employeeId: a.employee_id, date: a.date, note: a.note })),
+    maxConsecutiveWorkDays: rows.maxConsecutiveWorkDays,
+    workRunBeforeMonth: rows.workRunBeforeMonth,
   };
 }

@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { earnedCompOffs } from "../compOffs";
+import { weekdayOf } from "../dates";
 import { generateRoster } from "../generate";
 import type { Assignment, Conflict, Leave, RosterEntry, SchedulerInput } from "../types";
 import { reconcileRoster, validateRoster } from "../validate";
@@ -177,16 +178,22 @@ describe("validateRoster", () => {
   it("D6: flags a week where a manual edit removed someone's weekly off", () => {
     const input = lumen(true);
     const roster = generateRoster(input);
+    // Priya's first planned off. Where it falls depends on the days-in-a-row limit (she cannot wait
+    // for Sunday the 10th), so the test reads it from the roster instead of hard-coding a date.
+    const firstOff = roster.entries.find(
+      (e) => e.employeeId === "priya" && e.status === "WEEKLY_OFF",
+    );
+    expect(firstOff).toBeDefined();
+    const offDate = firstOff?.date ?? "";
     const edited = roster.entries.map((e) =>
-      e.employeeId === "priya" && e.date === "2027-01-10" ? work("priya", e.date, ["lumen-cs"]) : e,
+      e.employeeId === "priya" && e.date === offDate ? work("priya", e.date, ["lumen-cs"]) : e,
     );
     const missing = ofType(validateRoster(input, edited).conflicts, "WEEKLY_OFF_MISSING");
     expect(missing).toHaveLength(1);
-    expect(missing[0]).toMatchObject({
-      severity: "error",
-      employeeId: "priya",
-      date: "2027-01-04",
-    });
+    // The conflict is dated at the first day of the week that lost its off (a Monday).
+    expect(missing[0]).toMatchObject({ severity: "error", employeeId: "priya" });
+    expect(weekdayOf(missing[0].date)).toBe("MON");
+    expect(weekdayOf(offDate)).not.toBe("SUN");
   });
 
   it("D7: an overridden preference is only a warning, and says why", () => {
@@ -385,18 +392,26 @@ describe("validateRoster", () => {
 describe("validateRoster on the demo dataset (January 2027)", () => {
   const { conflicts } = generateRoster(seedSchedulerInput());
 
-  it("reports exactly the intended errors: Inkwell's 4 uncovered weekly offs and Quill on Sneha's leave", () => {
+  it("reports exactly the intended errors: Inkwell's 4 uncovered weekly offs, Quill on Sneha's leave and one stretch too long", () => {
     const found = errors(conflicts).map(
-      (c) => `${c.date} ${c.type} ${c.message.split(" needs")[0]}`,
+      (c) => `${c.date} ${c.type} ${c.message.split(/ needs| works/)[0]}`,
     );
     expect(found).toEqual([
-      "2027-01-10 OFF_OR_LEAVE_ON_REQUIRED_DAY Inkwell Books · CS",
-      "2027-01-17 OFF_OR_LEAVE_ON_REQUIRED_DAY Inkwell Books · CS",
+      // Tanvi is Inkwell's only person, so any day she is off is a gap. The limit on days in a row
+      // moves her offs off Sunday (a run from the 1st to the 10th would be too long) onto Wednesdays.
+      "2027-01-06 OFF_OR_LEAVE_ON_REQUIRED_DAY Inkwell Books · CS",
+      // Nikhil carries a brand open every day that only he can staff, so the first day he can be
+      // off without leaving a gap is Sunday the 10th: 8 days in a row (the 2nd to the 9th) cannot be
+      // avoided, and the error tells the manager who needs a day off or a backup.
+      "2027-01-08 TOO_MANY_CONSECUTIVE_DAYS Nikhil Verma",
+      "2027-01-13 OFF_OR_LEAVE_ON_REQUIRED_DAY Inkwell Books · CS",
+      "2027-01-20 OFF_OR_LEAVE_ON_REQUIRED_DAY Inkwell Books · CS",
       "2027-01-22 OFF_OR_LEAVE_ON_REQUIRED_DAY Quill Stationery · CS",
-      "2027-01-24 OFF_OR_LEAVE_ON_REQUIRED_DAY Inkwell Books · CS",
-      "2027-01-31 OFF_OR_LEAVE_ON_REQUIRED_DAY Inkwell Books · CS",
+      "2027-01-26 OFF_OR_LEAVE_ON_REQUIRED_DAY Inkwell Books · CS",
     ]);
-    expect(errors(conflicts).every((c) => c.candidates.length > 0)).toBe(true);
+    // Every coverage gap comes with someone who could fill it; a rest error has no brand to cover.
+    const gaps = errors(conflicts).filter((c) => c.type === "OFF_OR_LEAVE_ON_REQUIRED_DAY");
+    expect(gaps.every((c) => c.candidates.length > 0)).toBe(true);
   });
 
   it("only warns about preferences and multi-brand impact otherwise", () => {

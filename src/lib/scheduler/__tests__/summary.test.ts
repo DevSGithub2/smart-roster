@@ -61,7 +61,8 @@ describe("summarize", () => {
       coveredDays: 941,
       requiredDays: 946,
       coveragePct: 99.4,
-      errors: 5,
+      // 4 Inkwell offs, Quill on Sneha's leave, and Nikhil's 8 days in a row (the limit on days worked).
+      errors: 6,
     });
   });
 });

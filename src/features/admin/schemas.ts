@@ -98,3 +98,14 @@ export const ENTITY_SCHEMAS = {
     // This form records days someone can NOT work (ASSUMPTIONS L3).
     .transform((v) => ({ ...v, available: false })),
 } satisfies Record<EntityKey, z.ZodType>;
+
+// The company-wide settings form (a single record, so it is not one of the entities above). The
+// range matches the database check, which is the second line of defence: 2 days would be almost no
+// work at all, and more than two weeks without a rest day is not a limit worth having.
+export const companySettingsSchema = z.object({
+  max_consecutive_work_days: z
+    .number({ error: "Enter a number of days." })
+    .int("Enter a whole number of days.")
+    .min(2, "At least 2 days.")
+    .max(14, "At most 14 days."),
+});

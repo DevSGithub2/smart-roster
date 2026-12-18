@@ -29,12 +29,13 @@ what you see differs, someone has changed the demo data, so press **Reset demo d
 
 **Click:** **Generate** (top right).
 **You'll see:** "Draft roster for January 2027 generated · 99.4% of required days covered ·
-5 errors · 20 notes".
+6 errors · 45 notes".
 
 > Generate runs the scheduling engine: plain TypeScript, deterministic, no AI deciding. It plans
 > everyone's weekly offs around the days their brands need them, assigns the primary people, then
-> pre-approved backups. 99.4% of required days are covered. Five errors and twenty warnings
-> remain, and it tells me exactly what they are.
+> pre-approved backups. 99.4% of required days are covered. Six errors and forty-five notes
+> remain, and it tells me exactly what they are. It also keeps everyone to at most six days in a row,
+> a company rule the manager can change.
 
 ### 3. Different brand schedules · 0:50–1:35
 
@@ -53,7 +54,7 @@ what you see differs, someone has changed the demo data, so press **Reset demo d
 
 ### 4. Conflict detection · 1:35–2:00
 
-**Click:** **Overview** (sidebar). **Point at:** the first error, _Inkwell Books · CS_, Sun 10 Jan.
+**Click:** **Overview** (sidebar). **Point at:** the first error, _Inkwell Books · CS_, Wed 6 Jan.
 
 > Errors are hard rules: required coverage, leave, capacity. Inkwell Books has one person, Tanvi,
 > runs 365 days, and has no backup on purpose. So on Tanvi's weekly off nobody covers it, and the
@@ -62,17 +63,17 @@ what you see differs, someone has changed the demo data, so press **Reset demo d
 ### 5. Fix a gap · 2:00–2:25
 
 **Click:** under the Inkwell error, **Fix it: choose who covers (5 options)** → **Assign** next to
-_Sameer Desai_.
-**You'll see:** "Sameer Desai now covers Inkwell Books · CS · 1 conflict resolved, 0 new", and
+_Lakshmi Pillai_ (the pod lead, ranked first).
+**You'll see:** "Lakshmi Pillai now covers Inkwell Books · CS · 1 conflict resolved, 0 new", and
 coverage becomes 942 of 946.
 
 > Fix it lists cover options, ranked: a floater in the same pod first, then people already doing CS
-> for another brand, with their spare capacity. Assigning Sameer re-checks the roster instantly:
+> for another brand, with their spare capacity. Assigning Lakshmi re-checks the roster instantly:
 > one conflict resolved, nothing new.
 
 ### 6. Rules beat preferences · 2:25–2:40
 
-**Click:** **20 notes** (below the errors) to open them. **Point at:** _Nisha Thakur · Preference
+**Click:** **45 notes** (below the errors) to open them. **Point at:** _Nisha Thakur · Preference
 not met_.
 
 > Notes (grey) are soft rules, mostly preferences: the roster is still valid. Nisha prefers Saturdays off, but Orbit needs two people on Saturdays,

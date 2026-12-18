@@ -76,9 +76,11 @@ describe("buildRosterView", () => {
   it("C3/E6: coverage rows show the planned Inkwell gap and closed days", () => {
     const view = buildRosterView(data, { kind: "brand", id: brandId("Inkwell") })!;
     const cs = view.coverage.find((r) => r.label.endsWith("· CS"))!;
-    const jan10 = view.days.findIndex((d) => d.date === "2027-01-10");
-    expect(cs.cells[jan10].state).toBe("UNCOVERED");
-    expect(cs.cells[jan10].title).toContain("needs 1, has 0");
+    // Tanvi, Inkwell's only person, has her weekly off on Wed 6 Jan (the limit on days in a row
+    // rules out Sunday the 10th), and with no backup that day is a gap.
+    const jan6 = view.days.findIndex((d) => d.date === "2027-01-06");
+    expect(cs.cells[jan6].state).toBe("UNCOVERED");
+    expect(cs.cells[jan6].title).toContain("needs 1, has 0");
     const orbit = buildRosterView(data, { kind: "brand", id: brandId("Orbit") })!;
     expect(orbit.coverage[0].cells.some((c) => c.state === "CLOSED")).toBe(true);
   });

@@ -271,6 +271,22 @@ export type Database = {
           },
         ];
       };
+      company_settings: {
+        Row: {
+          id: boolean;
+          max_consecutive_work_days: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: boolean;
+          max_consecutive_work_days?: number;
+        };
+        Update: {
+          id?: boolean;
+          max_consecutive_work_days?: number;
+        };
+        Relationships: [];
+      };
       conflicts: {
         Row: {
           brand_process_id: string | null;
@@ -648,7 +664,8 @@ export type Database = {
         | "OFF_OR_LEAVE_ON_REQUIRED_DAY"
         | "PREFERENCE_VIOLATED"
         | "MULTI_BRAND_GAP"
-        | "WEEKLY_OFF_MISSING";
+        | "WEEKLY_OFF_MISSING"
+        | "TOO_MANY_CONSECUTIVE_DAYS";
       employee_role: "agent" | "pod_lead" | "floater";
       entry_status: "WORK" | "WEEKLY_OFF" | "LEAVE" | "COMP_OFF" | "HOLIDAY" | "UNAVAILABLE";
       leave_status: "pending" | "approved" | "rejected";
@@ -778,6 +795,7 @@ export const Constants = {
         "PREFERENCE_VIOLATED",
         "MULTI_BRAND_GAP",
         "WEEKLY_OFF_MISSING",
+        "TOO_MANY_CONSECUTIVE_DAYS",
       ],
       employee_role: ["agent", "pod_lead", "floater"],
       entry_status: ["WORK", "WEEKLY_OFF", "LEAVE", "COMP_OFF", "HOLIDAY", "UNAVAILABLE"],

@@ -8,6 +8,7 @@ import { DEFAULT_MONTH } from "@/lib/config";
 import type { EntityKey, FormValues } from "@/features/admin/fields";
 import { deleteRow, insertRow, updateRow, type AdminTable } from "@/server/db/admin";
 import { db } from "@/server/db/client";
+import { saveCompanySettings as saveSettingsRow, type CompanySettings } from "@/server/db/settings";
 import { buildSeed } from "@/server/seed/buildSeed";
 import { generateMonth } from "./rosterService";
 
@@ -42,6 +43,14 @@ export async function saveEntity(
     : await insertRow(table, values as never);
   // A comp-off also needs its matching leave kept in step.
   if (entity === "comp_offs") await syncCompOffLeave(savedId);
+}
+
+/**
+ * Save the company-wide settings. Like every change here, no roster is rebuilt: each view re-checks
+ * the saved roster against the new limit when it loads, and "Generate" re-plans around it.
+ */
+export async function saveCompanySettings(settings: CompanySettings): Promise<void> {
+  await saveSettingsRow(settings);
 }
 
 export async function deleteEntity(entity: EntityKey, id: string): Promise<void> {

@@ -237,7 +237,7 @@ Key design decisions (keep intact; they are README answers):
    `validateRoster(input, entries) → conflicts`. No DB/network/UI code in `src/lib/scheduler`.
 3. **Hard constraints vs soft preferences (D7).**
    - Hard: required coverage + min staff, approved leave and comp-off, holidays per calendar
-     rule, weekly-off entitlement, employee daily capacity.
+     rule, weekly-off entitlement, the limit on days worked in a row, employee daily capacity.
    - Soft: preferred weekly-off day, fair off distribution, preferred backup.
    - Hard always wins; every broken soft rule is recorded as a `warning`.
 4. **Human in control.** Engine generates, validates, suggests. Manager edits and publishes.
@@ -301,7 +301,9 @@ Pages stay thin; no business logic in components; one responsibility per file; a
 - `comp_offs` (id, employee_id, earned_on, reason, used_on nullable) ← earned by working a
   holiday/weekly off; using one creates an approved comp_off leave
 - `availability` (id, employee_id, date, available bool, note) ← ad-hoc unavailability
-- `rosters` (id, month, status: draft | published, generated_at, published_at)
+- `rosters` (id, month, status: draft | published, version, generated_at, published_at)
+  ← `version` goes up on every change; an edit made from a page with an older version is refused
+  (added 18 Dec 2026)
 - `roster_entries` (id, roster_id, employee_id, date,
   status: WORK | WEEKLY_OFF | LEAVE | COMP_OFF | HOLIDAY | UNAVAILABLE,
   brand_process_ids uuid[], is_manual_override)
@@ -309,6 +311,9 @@ Pages stay thin; no business logic in components; one responsibility per file; a
   severity: error | warning, message, suggestion jsonb)
 - `activity_log` (id, created_at, kind, tone, title, detail, month nullable, read_at nullable)
   ← notification bell history (added at Dev's request, 18 Dec 2026; ASSUMPTIONS W8)
+- `company_settings` (id boolean, max_consecutive_work_days) ← exactly one row; the most days anyone may
+  work in a row (default 6, 2–14), editable on the Coverage rules page (added 18 Dec 2026; ASSUMPTIONS
+  E9, D5)
 
 Foreign keys with sensible `ON DELETE`, unique constraints (e.g. one entry per employee per day
 per roster), indexes on `roster_entries(roster_id,date)`, `roster_entries(employee_id,date)`,
@@ -336,7 +341,8 @@ per roster), indexes on `roster_entries(roster_id,date)`, `roster_entries(employ
    Publishing with open `error` conflicts requires explicit confirmation.
 
 Conflict types: `NO_COVERAGE`, `UNDER_MIN_STAFF`, `OVER_CAPACITY`, `SHIFT_CLASH`,
-`OFF_OR_LEAVE_ON_REQUIRED_DAY`, `PREFERENCE_VIOLATED`, `MULTI_BRAND_GAP`.
+`OFF_OR_LEAVE_ON_REQUIRED_DAY`, `PREFERENCE_VIOLATED`, `MULTI_BRAND_GAP`, `WEEKLY_OFF_MISSING`,
+`TOO_MANY_CONSECUTIVE_DAYS`.
 
 Required Vitest cases: single-resource brand with Sunday coverage (F1); 3-person brand, one on
 leave (F2); each calendar rule (B1–B3); min-staff on a specific day (B5); preference overridden

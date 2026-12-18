@@ -11,8 +11,8 @@ import { DEFAULT_MONTH } from "@/lib/config";
 import { FriendlyDbError } from "@/server/db/admin";
 import { recordActivity } from "@/server/services/activityService";
 import * as admin from "@/server/services/adminService";
-import { ENTITY_FIELDS, readForm, type EntityKey, type FormState } from "./fields";
-import { ENTITY_SCHEMAS } from "./schemas";
+import { ENTITY_FIELDS, readForm, SETTINGS_FIELDS, type EntityKey, type FormState } from "./fields";
+import { companySettingsSchema, ENTITY_SCHEMAS } from "./schemas";
 
 // One set of actions for every management page. The page binds the entity (and row id), e.g.
 // saveEntityAction.bind(null, "holidays", null). Both are re-checked here: actions are public.
@@ -93,6 +93,28 @@ export async function deleteEntityAction(entity: EntityKey, id: string): Promise
     await admin.deleteEntity(key.data, rowId.data);
     await recordActivity({ kind: "data", action: "removed", noun: NOUN[key.data], values: null });
   }, "Removed. The roster has been re-checked.");
+}
+
+// Save the company-wide settings (the limit on days worked in a row). Same steps as saving any
+// record: read the form, validate it with Zod, save, record it for the bell.
+export async function saveCompanySettingsAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const parsed = companySettingsSchema.safeParse(readForm(SETTINGS_FIELDS, form));
+  if (!parsed.success)
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the form." };
+  return attempt(async () => {
+    await admin.saveCompanySettings({
+      maxConsecutiveWorkDays: parsed.data.max_consecutive_work_days,
+    });
+    await recordActivity({
+      kind: "data",
+      action: "updated",
+      noun: "company working-time limit",
+      values: null,
+    });
+  }, "Saved. The roster has been re-checked against the new limit.");
 }
 
 // Restore the demo data (see adminService.resetDemoData).

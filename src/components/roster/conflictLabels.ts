@@ -14,6 +14,7 @@ export const CONFLICT_LABEL: Record<ConflictType, string> = {
   SHIFT_CLASH: "Shift clash",
   MULTI_BRAND_GAP: "Gap across brands",
   WEEKLY_OFF_MISSING: "Weekly off missing",
+  TOO_MANY_CONSECUTIVE_DAYS: "Too many days in a row",
   PREFERENCE_VIOLATED: "Preference not met",
 };
 

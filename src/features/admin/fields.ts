@@ -186,6 +186,19 @@ export const ENTITY_FIELDS = {
   ],
 } satisfies Record<string, Field[]>;
 
+// The company-wide settings form: one record, so it has its own field list instead of an entity.
+export const SETTINGS_FIELDS: Field[] = [
+  {
+    name: "max_consecutive_work_days",
+    label: "Most days in a row anyone may work",
+    kind: "number",
+    min: 2,
+    max: 14,
+    required: true,
+    hint: "A longer stretch is an error on the roster. Regenerate to re-plan the offs around it.",
+  },
+];
+
 export type EntityKey = keyof typeof ENTITY_FIELDS;
 
 export const isRequired = (field: Field): boolean => "required" in field && field.required === true;

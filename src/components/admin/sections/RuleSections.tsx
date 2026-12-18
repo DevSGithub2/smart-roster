@@ -11,6 +11,7 @@ import { listRows } from "@/server/db/admin";
 import { loadDirectory } from "@/server/services/adminData";
 import { AdminSection } from "../AdminSection";
 import { Muted } from "../AdminPage";
+import { CompanyRulesCard } from "./CompanyRulesCard";
 
 // When coverage is needed (operating calendar + minimum staff) and who provides it (assignments).
 // This is the brand/process side of B7; the employee side lives on Employees and Leaves.
@@ -55,6 +56,8 @@ export async function RuleSections(): Promise<React.ReactElement> {
 
   return (
     <>
+      {/* The company-wide rule first: it applies to every brand-process below. */}
+      <CompanyRulesCard />
       {/* Table 1: one row per brand-process: its calendar, minimum staff (with weekday rules) and
           who covers it. */}
       <AdminSection<Tables<"brand_processes">>

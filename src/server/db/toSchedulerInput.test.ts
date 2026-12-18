@@ -56,6 +56,8 @@ function rows(overrides: Partial<MonthRows> = {}): MonthRows {
     coverageOverrides: [],
     leaves: [],
     availability: [],
+    maxConsecutiveWorkDays: 6,
+    workRunBeforeMonth: {},
     ...overrides,
   };
 }
@@ -109,6 +111,15 @@ describe("toSchedulerInput", () => {
     expect(input.brandProcesses[0].dayRules).toEqual({});
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();
+  });
+
+  it("passes the days-in-a-row limit and the days carried in from last month to the engine", () => {
+    const input = toSchedulerInput(
+      "2027-01",
+      rows({ maxConsecutiveWorkDays: 5, workRunBeforeMonth: { e1: 3 } }),
+    );
+    expect(input.maxConsecutiveWorkDays).toBe(5);
+    expect(input.workRunBeforeMonth).toEqual({ e1: 3 });
   });
 
   it("only treats availability rows marked unavailable as days off", () => {

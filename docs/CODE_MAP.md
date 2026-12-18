@@ -52,7 +52,8 @@ always gives the same roster for the same input, and is reused unchanged after e
 1. `components/layout/RosterActions.tsx` (browser) calls `generateRosterAction`.
 2. `features/roster/actions.ts` (server) checks the month with Zod.
 3. `server/services/rosterService.ts` runs the steps in order:
-   - `server/db/monthData.ts` loads the month from Supabase in a few queries;
+   - `server/db/monthData.ts` loads the month from Supabase in a few reads (including the company
+     settings and last month's tail from `settings.ts` and `rosters.ts`);
    - `server/db/toSchedulerInput.ts` turns rows into engine input;
    - `lib/scheduler/generate.ts` builds the roster; `validate.ts` finds the conflicts;
    - `server/db/rosters.ts` saves the draft through one SQL function (one transaction).
@@ -61,7 +62,7 @@ always gives the same roster for the same input, and is reused unchanged after e
 ## The scheduling engine in reading order
 
 `types.ts` → `calendar.ts` (when is cover needed) → `availability.ts` (who is away) →
-`weeklyOffs.ts` + `weeklyOffRule.ts` (offs) → `assignWork.ts` (who works where) →
+`weeklyOffs.ts` + `weeklyOffRule.ts` + `workRuns.ts` (offs and days in a row) → `assignWork.ts` (who works where) →
 `generate.ts` (runs them in order) → `validate.ts` (finds every conflict) →
 `suggestBackup.ts` (who could fill a gap). Helpers: `context.ts`, `plan.ts`, `coverage.ts`,
 `employeeChecks.ts`, `compOffs.ts`, `dates.ts`, `describe.ts`, `summary.ts`.
