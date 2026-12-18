@@ -18,7 +18,8 @@ export type ConflictFacts = {
   candidates: { name: string; reason: string; capacityLeft: number }[];
 };
 
-export type ChatMessage = { role: "system" | "user"; content: string };
+/** One message to the AI. "assistant" is an earlier answer, sent back for a follow-up question. */
+export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
 // Size caps: a conflict's text is short, but the caps guarantee a small, predictable prompt.
 const MAX_FIELD = 400;

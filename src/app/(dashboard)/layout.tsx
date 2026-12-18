@@ -3,6 +3,8 @@
 //       · Validate · Publish).
 // Why:  One shared frame, so navigation and roster actions are on every page (CLAUDE.md §12).
 
+import { Suspense } from "react";
+import { AssistantChat } from "@/components/assistant/AssistantChat";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 
@@ -21,6 +23,11 @@ export default function DashboardLayout({
         <Header />
         <main className="flex-1">{children}</main>
       </div>
+      {/* The roster assistant's "Ask" button, on every page. It reads the month from the URL, so
+          it waits in Suspense like the header's month picker. */}
+      <Suspense fallback={null}>
+        <AssistantChat />
+      </Suspense>
     </div>
   );
 }

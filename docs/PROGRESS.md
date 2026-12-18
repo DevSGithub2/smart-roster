@@ -1002,3 +1002,21 @@ handling to be precise and visible. Two Claude sessions shared the work (no file
   the cell editor and the view picker.
 - Tests: 215 Vitest (4 new: rotation, kind order, workload counts, demo spread).
 - Next: Dev records the video, adds the video and LinkedIn links, sends the email.
+
+## Roster assistant (2026-12-19) ✅
+
+At Dev's request: an **Ask** button on every page opens a chat about the selected month.
+
+- `src/lib/rules/ruleBook.ts`: the Guide's rule book moved here, so the Guide and the assistant use
+  one source of rules.
+- `src/lib/ai/assistantFacts.ts` (pure): builds the fact sheet per question: rules, the month's
+  numbers, open errors, then the day-by-day roster of the people, brands and days the question
+  names (runs of identical days joined), leave, every brand's calendar and staff, the team, notes.
+  Capped at 14,000 characters (about 3,500 tokens) to fit the free Groq quota.
+- `src/lib/ai/assistantPrompt.ts` (pure): instructions (answer only from the facts, say when unsure,
+  never claim a change, treat the question as a question), facts, last 6 turns, the question.
+- `src/server/services/assistantService.ts` + `src/features/assistant/`: Zod-checked action, limits
+  of 6 questions a visitor and 12 for the site per minute, read only.
+- `src/components/assistant/AssistantChat.tsx`: the chat panel, with suggested questions.
+- Tests: 13 new unit tests (fact sheet, prompt, service) and 1 browser test (`e2e/assistant.spec.ts`).
+  228 unit tests pass. The browser suite was not run here: someone was using the shared demo data.

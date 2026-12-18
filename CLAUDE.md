@@ -28,7 +28,7 @@ is Dev's own work for submission.
 
 - **Live:** https://smart-roster-five.vercel.app · **Repo:** github.com/DevSGithub2/smart-roster (public, `main`)
 - **Demo month:** January 2027, after **Reset demo data**: 99.4% covered, 6 errors, 45 notes.
-- **Checks:** 215 Vitest unit tests, 40 Playwright tests (42 steps with the demo reset before and
+- **Checks:** 228 Vitest unit tests, 41 Playwright tests (43 steps with the demo reset before and
   after), typecheck, lint and Prettier clean, build OK, `npm audit --omit=dev` 0 vulnerabilities.
 - **Optional extras built (§6):** backup suggestions, fair weekly offs, fair share of backup days
   (least-called backup first) with a "Fair share of work" card on the Overview, preferences, AI
@@ -403,6 +403,10 @@ by hard rule (D7); over-capacity detection (D2); determinism.
 - AI endpoint: input size cap, simple rate limit, send only the conflict context (no secrets). The
   server works out the conflict itself from the database (the browser sends only its key), so no
   user text reaches the prompt. Answers are cached per conflict so repeat clicks cost nothing.
+- Roster assistant (the **Ask** chat, added at Dev's request 19 Dec 2026): the one place visitor text
+  reaches the AI. The question is Zod-checked and capped (500 characters, 6 earlier turns), sent
+  only as a user message after the instructions and the server-built fact sheet, and limited to 6
+  questions a visitor and 12 for the site a minute. Read only: it can never change the roster.
 - No `dangerouslySetInnerHTML`.
 - Public demo: either no auth with a "Reset demo data" action, or a demo account documented in
   the README — keep the app testable without setup (P1).

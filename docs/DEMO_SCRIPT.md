@@ -73,6 +73,10 @@ Verma · Too many days in a row_, **Give day off**.
 > Nikhil works too many days in a row, so Give day off finds a day with cover, checked by the same
 > validator.
 
+_Optional, if you have 10 seconds:_ click **Ask** (bottom right) → _Who works on 20 Jan, and is every
+brand covered?_ Say: "There's also an assistant that answers from the app's own rules and saved
+roster. It explains; it never changes anything."
+
 ## 5 · Handling a change · 2:25–3:00
 
 **Click:** **Leaves & comp-offs** → **Add leave** → Employee box: type **pri**, Enter (_Priya
@@ -96,8 +100,8 @@ Sharma_) → _20 Jan 2027_ → **Add** →
 > The front end is Next.js 16 and React with Tailwind and shadcn. Pages are built on the server, and
 > only interactive parts run in the browser. Every change goes through a server action that checks
 > its input with Zod, then a service that loads the month, calls the engine, and saves. The engine
-> is pure functions with no database or UI code, which is why it's deterministic and testable: 215
-> unit tests and 40 browser tests. The data lives in Supabase Postgres with row-level security on
+> is pure functions with no database or UI code, which is why it's deterministic and testable: 228
+> unit tests and 41 browser tests. The data lives in Supabase Postgres with row-level security on
 > all 16 tables, and the browser never talks to it directly. Edits carry a version, so a stale edit
 > is refused. Publishing with errors needs confirmation, so an invalid roster is never silent.
 

@@ -11,7 +11,7 @@ and pods. Built for the Datastraw Tech Internship assessment.
 | **Approach note** | [`docs/APPROACH.md`](docs/APPROACH.md) · assumptions: [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md) |
 
 **At a glance:** 32 employees · 20 brands (16 single-person, 4 multi-person) · 4 pods · 4 processes ·
-5 roster views · 9 conflict types · 215 unit tests · 42 browser test steps · 0 known vulnerabilities.
+5 roster views · 9 conflict types · 228 unit tests · 43 browser test steps · 0 known vulnerabilities.
 
 > The focus is the scheduling problem, not a calendar: the engine never silently produces an invalid
 > roster. Every broken rule is reported, explained in plain English, and comes with who could fix it.
@@ -63,7 +63,7 @@ tested on its own and the database is never reached from the browser.
 
 ```mermaid
 flowchart TD
-  UI["Frontend: Next.js pages<br/>Server Components + 29 small Client Components"] --> SA["Backend entry: 13 server actions + 1 route handler (CSV)<br/>every input checked with Zod"]
+  UI["Frontend: Next.js pages<br/>Server Components + 31 small Client Components"] --> SA["Backend entry: 14 server actions + 1 route handler (CSV)<br/>every input checked with Zod"]
   SA --> SV["Services: src/server/services<br/>load the month, call the engine, save results"]
   SV --> EN["Scheduling engine: src/lib/scheduler<br/>pure TypeScript, no I/O"]
   SV --> DB["Data layer: src/server/db<br/>every Supabase query lives here"]
@@ -128,22 +128,28 @@ flowchart TD
 
 - **AI suggestion** (`src/server/ai/groq.ts`, Groq free tier): explains one conflict and recommends
   one of the engine's own fixes. It never changes the roster. Details are in the security table below.
+- **Roster assistant** (the **Ask** button on every page): a chat about the month ("Who works on
+  20 Jan?", "Why is Inkwell Books uncovered?"). The server builds a fact sheet for each question
+  from the same rule book the Guide shows (`src/lib/rules/ruleBook.ts`) and the saved roster
+  (`src/lib/ai/assistantFacts.ts`): the rules, calendars, staff, leave, open errors and the
+  day-by-day roster of whoever the question names. Groq only puts those facts into words; it is told
+  to say when the facts don't hold the answer, and it can't change anything.
 - **Hosting:** the app runs on **Vercel**, with server functions in Mumbai (`bom1`) next to the
   **Supabase** database. No login is needed for the demo.
 
 ## Security and code quality
 
-| Area         | What is in place                                                                                                                                                                                                                                            |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Secrets      | Keys live only in environment variables on the server (`src/server/env.ts`, checked with Zod at startup). Nothing is prefixed `NEXT_PUBLIC_`; `.env.local` is git-ignored and only `.env.example` is committed.                                             |
-| Database     | The browser never talks to Supabase. Row Level Security is on for every table; all queries use supabase-js parameters (no SQL built from strings); multi-row writes are single SQL transactions.                                                            |
-| Input        | Every server action and form validates its input with **Zod** on the server, even when the form already checked it.                                                                                                                                         |
-| Safe edits   | Each roster page carries the roster's version; an edit from an out-of-date page is refused, not silently applied.                                                                                                                                           |
-| AI           | The browser sends only an error's key; the server looks the conflict up and sends Groq only its facts (no user text, no secrets). Answers are cached; per-visitor and site-wide rate limits, a 12 s timeout and one retry. The AI never changes the roster. |
-| Output       | No `dangerouslySetInnerHTML`; React escapes all text.                                                                                                                                                                                                       |
-| Dependencies | `npm audit --omit=dev`: 0 known vulnerabilities.                                                                                                                                                                                                            |
-| Code quality | TypeScript `strict`, no `any`; ESLint and Prettier clean; the engine is pure functions with no I/O; every file starts with a short "what / why" header.                                                                                                     |
-| Tests        | 215 Vitest unit tests (engine, validator, views, forms, AI service) and 40 Playwright browser tests run against a real database.                                                                                                                            |
+| Area         | What is in place                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Secrets      | Keys live only in environment variables on the server (`src/server/env.ts`, checked with Zod at startup). Nothing is prefixed `NEXT_PUBLIC_`; `.env.local` is git-ignored and only `.env.example` is committed.                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Database     | The browser never talks to Supabase. Row Level Security is on for every table; all queries use supabase-js parameters (no SQL built from strings); multi-row writes are single SQL transactions.                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Input        | Every server action and form validates its input with **Zod** on the server, even when the form already checked it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Safe edits   | Each roster page carries the roster's version; an edit from an out-of-date page is refused, not silently applied.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| AI           | The browser sends only an error's key; the server looks the conflict up and sends Groq only its facts (no user text, no secrets). Answers are cached; per-visitor and site-wide rate limits, a 12 s timeout and one retry. The **assistant** does send the visitor's question: it is checked with Zod and capped at 500 characters (6 earlier turns at most), sent only as a user message after the instructions and facts, which tell the AI to answer only from the facts and to refuse anything else; 6 questions a visitor and 12 for the site a minute. Neither can change the roster: both are read only. |
+| Output       | No `dangerouslySetInnerHTML`; React escapes all text.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Dependencies | `npm audit --omit=dev`: 0 known vulnerabilities.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Code quality | TypeScript `strict`, no `any`; ESLint and Prettier clean; the engine is pure functions with no I/O; every file starts with a short "what / why" header.                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Tests        | 228 Vitest unit tests (engine, validator, views, forms, AI service, assistant) and 41 Playwright browser tests run against a real database.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 **Known limit (by design for the public demo):** there is no login, so anyone with the link can
 change the demo data; **Reset demo data** restores it. Adding roles is the first item in answer 8.
@@ -289,7 +295,7 @@ npm run dev                  # http://localhost:3000, then press Generate
 ### Browser tests
 
 `npm run test:e2e` builds the app, starts it on port 3100 and clicks through it in Chromium
-(`e2e/`, 40 tests, plus a demo-data reset before and after: 42 steps). It covers:
+(`e2e/`, 41 tests, plus a demo-data reset before and after: 43 steps). It covers:
 
 - **The manager's month:** generate, validate, fix a gap with a suggested backup, edit a cell,
   add and remove a late leave, edit a table row, publish with open errors.
