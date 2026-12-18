@@ -1047,3 +1047,9 @@ At Dev's request: a **Fix all** button above the Overview's error list.
   instructions say to copy it in full.
 - Tests: 7 new unit tests (planner, service), 1 new browser test. 235 unit tests pass. The browser
   suite was not run here: it resets the shared demo data.
+
+## Smaller default zoom (2026-12-19) ✅
+
+At Dev's request: laptops and desktops (1024 px and wider) now draw the app at 85% instead of 90%
+(`src/app/globals.css`), so more of each page fits without scrolling. Not lower, because below 85%
+the smallest labels drop under about 10 px. Phones unchanged.
