@@ -1,6 +1,6 @@
 // [FRONTEND · server component]
 // What: A short "How it works" guide at the top of the Overview: the manager's 4 steps, set up ->
-//       Generate -> fix errors -> Publish, and what each one changes.
+//       Generate -> fix errors -> Publish, on one line; "What each step does" opens the details.
 // Why:  So a first-time user (or a reviewer) knows what to do and what each button does, without
 //       anyone explaining it. Plain text, plus a link to the Guide page's 5-minute tour.
 
@@ -61,27 +61,44 @@ export function HowItWorks(): React.ReactElement {
           <ArrowRight className="size-3.5" aria-hidden />
         </Link>
       </div>
-      {/* An ordered list, so screen readers announce "1 of 4"; 4 columns on wide screens, stacked
-          on phones. */}
-      <ol className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {STEPS.map(({ icon: Icon, title, detail }, index) => (
-          <li key={title} className="flex gap-3">
-            <span
-              className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
-              aria-hidden
-            >
+      {/* The steps on one line, so the Overview starts with the numbers, not a wall of text. */}
+      <ol className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        {STEPS.map(({ icon: Icon, title }, index) => (
+          <li key={title} className="flex items-center gap-2">
+            {index > 0 && <ArrowRight className="text-muted-foreground size-3.5" aria-hidden />}
+            <span className="bg-primary/10 text-primary flex size-5 items-center justify-center rounded-full text-xs font-semibold">
               {index + 1}
             </span>
-            <div className="text-sm">
-              <p className="flex items-center gap-1.5 font-medium">
-                <Icon className="size-3.5" aria-hidden />
-                {title}
-              </p>
-              <p className="text-muted-foreground mt-0.5">{detail}</p>
-            </div>
+            <Icon className="size-3.5" aria-hidden />
+            <span className="font-medium">{title}</span>
           </li>
         ))}
       </ol>
+      {/* What each step does and changes, folded away until asked for. */}
+      <details className="group/how mt-2">
+        <summary className="text-muted-foreground hover:text-foreground w-fit cursor-pointer text-xs">
+          What each step does
+        </summary>
+        <ol className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {STEPS.map(({ icon: Icon, title, detail }, index) => (
+            <li key={title} className="flex gap-3">
+              <span
+                className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
+                aria-hidden
+              >
+                {index + 1}
+              </span>
+              <div className="text-sm">
+                <p className="flex items-center gap-1.5 font-medium">
+                  <Icon className="size-3.5" aria-hidden />
+                  {title}
+                </p>
+                <p className="text-muted-foreground mt-0.5">{detail}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </details>
     </section>
   );
 }

@@ -1020,3 +1020,10 @@ At Dev's request: an **Ask** button on every page opens a chat about the selecte
 - `src/components/assistant/AssistantChat.tsx`: the chat panel, with suggested questions.
 - Tests: 13 new unit tests (fact sheet, prompt, service) and 1 browser test (`e2e/assistant.spec.ts`).
   228 unit tests pass. The browser suite was not run here: someone was using the shared demo data.
+
+## Compact view (2026-12-19) ✅
+
+At Dev's request (less scrolling): on screens 1024 px and wider the whole app is drawn at 90% (root
+font size; Tailwind's rem sizes scale with it), phones unchanged. The Overview's "How it works" is
+one line, with "What each step does" folded. The Guide has an "On this page" bar that jumps to each
+section. At 1366 × 768 the Overview went from about 3.5 screens to 2.6.

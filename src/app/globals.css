@@ -144,6 +144,15 @@
   html {
     @apply font-sans;
   }
+  /* On laptop and desktop screens everything is drawn at 90% (Tailwind sizes are in rem, so text,
+     spacing and icons all shrink together), like zooming the browser out one step: more of each
+     page fits on the screen with less scrolling. Phones keep full size, for easy reading. A
+     percentage, so a visitor's own browser font setting still counts. */
+  @media (min-width: 64rem) {
+    html {
+      font-size: 90%;
+    }
+  }
 }
 
 /* Roster grid cells: ~2,000 per month view, so their shared styling lives in one class each
