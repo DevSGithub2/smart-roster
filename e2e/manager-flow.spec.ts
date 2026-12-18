@@ -115,7 +115,7 @@ test("F3: a late leave is checked at once, and a rejected save keeps the input",
   await sheet.getByRole("button", { name: "Add", exact: true }).click();
   await expect(sheet.getByRole("alert")).toContainText("The leave ends before it starts.");
   // The server said no: what the manager typed must still be there to correct.
-  await expect(employee.locator("option:checked")).toHaveText("Priya Sharma");
+  await expect(employee).toHaveText("Priya Sharma");
   await expect(start).toHaveValue("2027-01-20");
   await expect(end).toHaveValue("2027-01-19");
 
