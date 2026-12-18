@@ -11,14 +11,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function AdminPage({
   title,
   description,
+  intro,
   children,
 }: {
   title: string;
   description: string;
+  /** Optional static guide shown above the tables; it needs no data, so it appears at once. */
+  intro?: React.ReactNode;
   children: React.ReactNode;
 }): React.ReactElement {
   return (
     <PageShell title={title} description={description}>
+      {intro}
       {/* The sections load their rows from the database; until then a grey skeleton shows. */}
       <Suspense
         fallback={

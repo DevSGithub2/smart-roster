@@ -877,7 +877,10 @@ One set of generic pieces serves every entity, so adding a new kind of record ne
 code:
 
 - Route files like [employees/page.tsx](../src/app/%28dashboard%29/employees/page.tsx) set the title
-  and render a section.
+  and render a section. The Holidays and Leaves pages also pass an `intro`:
+  [DaysOffGuide.tsx](../src/components/admin/DaysOffGuide.tsx), a plain-text box that says which
+  kind of day off to use (weekly off is automatic, a public holiday is company-wide, a leave is for
+  one person) and where each is entered.
 - `sections/` ([TeamSections](../src/components/admin/sections/TeamSections.tsx),
   [RuleSections](../src/components/admin/sections/RuleSections.tsx),
   [TimeOffSections](../src/components/admin/sections/TimeOffSections.tsx)) load the rows and say

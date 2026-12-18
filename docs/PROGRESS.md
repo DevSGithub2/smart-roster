@@ -777,6 +777,23 @@ Docs updated: README (numbers, how it works, Q2/Q5/Q8), ASSUMPTIONS (E9, D5, dem
 DEMO_SCRIPT (numbers, Wed 6 Jan, who to assign), CODE_WALKTHROUGH (sections 2.6–2.7, 3.4–3.6, 4.7–4.10, 5.2,
 every line link remapped), CODE_MAP, CLAUDE.md (data model and conflict types).
 
-Open / next: a one-off "carry over" gap: with no roster for last month, nobody carries days in (so
+Open / next (from the review fixes): a one-off "carry over" gap: with no roster for last month, nobody carries days in (so
 the 1st of the first month ever generated starts at 0); the exact-solver swap (CP-SAT behind the same
 `validateRoster`) is the next step if the heuristic is not enough at 2× size.
+
+## Days-off guide on the Holidays and Leaves pages (2026-12-18) ✅
+
+Dev asked "how do I assign a holiday to my employee?". The app has no per-person holiday on
+purpose (a public holiday is company-wide, ASSUMPTIONS T4; one person's day off is a leave), but the
+screens did not say so.
+
+- `components/admin/DaysOffGuide.tsx`: a plain-text box, "Which kind of day off?", with the five
+  kinds: weekly off (automatic), public holiday (everyone, by brand's calendar), leave (one person,
+  approved only, best before Generate), comp-off (owed for holiday work), unavailable day (one day).
+  Each says who it is for and where it is entered.
+- Shown at the top of **Holidays** and **Leaves & comp-offs** through a new optional `intro` prop on
+  `AdminPage` (outside the Suspense, so it appears at once). Both page descriptions now say
+  "company-wide" vs "one person's time off".
+- Text only: no data, logic or engine change; browser-test selectors unaffected.
+- Checked: format, typecheck, lint, 167/167 unit tests, build; on a local build (read-only)
+  screenshots of both pages at 1440 and 360 px, no sideways scroll, no console errors.
