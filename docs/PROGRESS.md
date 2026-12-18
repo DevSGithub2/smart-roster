@@ -713,7 +713,7 @@ Dev asked for a mark-read feature and chose "per item + Mark all read".
 
 ## Fixes from the code review (2026-12-18) ✅
 
-An external review of commit `60b0c61` listed 7 issues. Dev asked for all of them to be fixed end to
+An external review of commit `e8bcc07` listed 7 issues. Dev asked for all of them to be fixed end to
 end, with tests and clean structure. Decisions taken (and why) are in ASSUMPTIONS E9 and D5.
 
 **1. A solo brand left uncovered because a surplus primary used up capacity** (`assignWork.ts`).
@@ -965,3 +965,10 @@ Dev asked after a review of the AI service's fault tolerance and rate limits.
   checked first (`requireGroqKey`), and a test clicks 7 times without a key.
 - Still per server instance (in memory): a production app would keep the counts in the database.
 - Checks: 211 unit tests, build, 42/42 browser steps; the AI browser test 8/8 in a row.
+
+## Git history: commit messages cleaned (2026-12-18) ✅
+
+At Dev's request, the co-author line was removed from all 60 commit messages and `main` and both tags
+were force-pushed. The code is unchanged (same file tree), but every commit has a new ID: the IDs in
+this file and in `SESSION_HISTORY.md` are updated to match. A local branch, `backup/before-rewrite`,
+keeps the old history and is never pushed. New commits carry no co-author line.
