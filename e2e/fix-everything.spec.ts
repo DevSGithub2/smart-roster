@@ -208,3 +208,22 @@ test("the Guide explains the app and links to every tour stop", async ({ page })
   await page.getByRole("link", { name: "Kora Activewear" }).click();
   await expect(page.getByRole("heading", { name: /Kora Activewear/ }).first()).toBeVisible();
 });
+
+test("Fix all shows its plan first, then clears every error in one go", async ({ page }) => {
+  await resetDemoData(page);
+  await page.goto(OVERVIEW);
+  await expect(page.getByText(/6 to fix:/)).toBeVisible();
+  await page.getByRole("button", { name: "Fix all", exact: true }).click();
+  // The plan: every change in words, and nothing saved yet.
+  const plan = page.getByRole("alertdialog");
+  await expect(plan.getByRole("heading", { name: "Fix all 6 errors?" })).toBeVisible();
+  await expect(plan.getByText(/covers Inkwell Books · CS/).first()).toBeVisible();
+  await expect(plan.getByText(/Nikhil Verma gets the day off/)).toBeVisible();
+  await plan.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByText(/6 to fix:/)).toBeVisible();
+  // Confirmed: all six are fixed and nothing new went red.
+  await page.getByRole("button", { name: "Fix all", exact: true }).click();
+  await page.getByRole("button", { name: "Apply 6 fixes" }).click();
+  await expect(toast(page, "Fixed all 6 errors")).toBeVisible();
+  await expect(page.getByText(/No errors: every required day is covered/)).toBeVisible();
+});

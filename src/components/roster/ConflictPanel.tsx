@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import type { MonthKey } from "@/lib/month";
 import type { ConflictView } from "@/server/services/overviewService";
 import { ConflictItem } from "./ConflictItem";
+import { FixAllButton } from "./FixAllButton";
 import { CONFLICT_LABEL } from "./conflictLabels";
 
 /** Conflicts of the month: errors always visible, warnings (soft rules) folded away (D7, D8). */
@@ -55,7 +56,7 @@ export function ConflictPanel({
           </p>
         ) : (
           <>
-            <ErrorSummary errors={errors} />
+            <ErrorSummary errors={errors} month={month} />
             <ConflictsByDay conflicts={errors} month={month} rosterVersion={rosterVersion} />
           </>
         )}
@@ -114,8 +115,15 @@ function ConflictsByDay({
 }
 
 /** One line before the list: how many errors of each kind, e.g. "6 to fix: 5 × Absence leaves a
- *  gap · 1 × Too many days in a row", so the manager sees the shape of the work at a glance. */
-function ErrorSummary({ errors }: { errors: ConflictView[] }): React.ReactElement {
+ *  gap · 1 × Too many days in a row", so the manager sees the shape of the work at a glance, and
+ *  "Fix all" to clear every one the engine can, after showing the plan. */
+function ErrorSummary({
+  errors,
+  month,
+}: {
+  errors: ConflictView[];
+  month: MonthKey;
+}): React.ReactElement {
   const counts = new Map<string, number>();
   for (const c of errors) {
     const label = CONFLICT_LABEL[c.type];
@@ -132,6 +140,9 @@ function ErrorSummary({ errors }: { errors: ConflictView[] }): React.ReactElemen
           {n} × {label}
         </span>
       ))}
+      <span className="ml-auto">
+        <FixAllButton month={month} />
+      </span>
     </div>
   );
 }

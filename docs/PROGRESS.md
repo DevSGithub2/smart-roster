@@ -1027,3 +1027,23 @@ At Dev's request (less scrolling): on screens 1024 px and wider the whole app is
 font size; Tailwind's rem sizes scale with it), phones unchanged. The Overview's "How it works" is
 one line, with "What each step does" folded. The Guide has an "On this page" bar that jumps to each
 section. At 1366 × 768 the Overview went from about 3.5 screens to 2.6.
+
+## Fix all errors (2026-12-19) ✅
+
+At Dev's request: a **Fix all** button above the Overview's error list.
+
+- `src/lib/scheduler/fixAll.ts` (pure): `planFixAll` takes the earliest open error, tries the
+  engine's own fixes in ranked order (cover candidates, or `suggestDayOff`) on a copy of the
+  roster, and keeps the first that clears it and creates no new error; then the next error. An
+  error with no safe fix is left for the manager.
+- `src/server/services/fixAllService.ts`: `previewFixAll` (read only, the plan in words) and
+  `fixAllErrors` (plans again from fresh data, saves through `editService.applyChanges`, the same
+  path and version check as one hand edit). Two Zod-checked actions in `src/features/roster/`.
+- `src/components/roster/FixAllButton.tsx`: the plan in a dialog ("Fix all 6 errors?"), then
+  "Apply 6 fixes"; the notification bell records it.
+- Demo month: all 6 errors fixed with 7 hand edits, 0 new.
+- Assistant fix found while checking it live: asked who is off on 20 Jan it named 2 of the 6 people
+  not working. Each day in the fact sheet now starts with a complete NOT WORKING list, and the
+  instructions say to copy it in full.
+- Tests: 7 new unit tests (planner, service), 1 new browser test. 235 unit tests pass. The browser
+  suite was not run here: it resets the shared demo data.

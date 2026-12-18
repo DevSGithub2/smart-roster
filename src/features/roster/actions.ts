@@ -24,11 +24,18 @@ import { recordActivity } from "@/server/services/activityService";
 import { findDaysOff, type DayOffView } from "@/server/services/overviewService";
 import { suggestWithAi } from "@/server/services/aiService";
 import {
+  fixAllErrors,
+  previewFixAll,
+  type FixAllPreview,
+  type FixAllResult,
+} from "@/server/services/fixAllService";
+import {
   aiSuggestionSchema,
   assignCoverSchema,
   cellEditSchema,
   dayOffSchema,
   findDaysOffSchema,
+  fixAllSchema,
   monthSchema,
   publishSchema,
 } from "./schema";
@@ -140,6 +147,32 @@ export async function assignCoverAction(input: unknown): Promise<ActionResult<Ed
     const impact = await assignCover(month, rosterVersion, employeeId, date, brandProcessId);
     await recordActivity({ kind: "cover", month, employeeId, brandProcessId, date, impact });
     return impact;
+  });
+}
+
+// "Fix all", step 1: the plan in words, for the manager to read before anything is saved. Read only.
+export async function previewFixAllAction(month: string): Promise<ActionResult<FixAllPreview>> {
+  const parsed = monthSchema.safeParse(month);
+  if (!parsed.success) return invalidInput;
+  return run("plan fixes for", () => previewFixAll(parsed.data), false);
+}
+
+// "Fix all", step 2: the manager confirmed. The plan is made again from today's data and saved as
+// hand edits; a page older than the roster is refused (version check). Recorded for the bell.
+export async function fixAllAction(input: unknown): Promise<ActionResult<FixAllResult>> {
+  const parsed = fixAllSchema.safeParse(input);
+  if (!parsed.success) return invalidInput;
+  const { month, rosterVersion } = parsed.data;
+  return run("fix", async () => {
+    const result = await fixAllErrors(month, rosterVersion);
+    await recordActivity({
+      kind: "fixAll",
+      month,
+      fixed: result.fixed,
+      left: result.left,
+      cells: result.cells,
+    });
+    return result;
   });
 }
 

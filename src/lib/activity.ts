@@ -43,7 +43,8 @@ export type ActivityEvent =
       name: string | null;
       month: MonthKey | null;
     }
-  | { kind: "reset"; month: MonthKey };
+  | { kind: "reset"; month: MonthKey }
+  | { kind: "fixAll"; month: MonthKey; fixed: number; left: number; cells: number };
 
 export type ActivityKind = "generate" | "validate" | "publish" | "edit" | "data" | "reset";
 export type ActivityTone = "info" | "success" | "warning";
@@ -125,6 +126,15 @@ export function describeActivity(event: ActivityEvent): ActivityText {
         tone: event.impact.newConflicts > 0 ? "warning" : "success",
         title: `${event.employee} now covers ${event.brandProcess} on ${formatDay(event.date)}`,
         detail: impactText(event.impact),
+        month: event.month,
+      };
+    // "Fix all": several hand edits in one go; orange if some errors are left for the manager.
+    case "fixAll":
+      return {
+        kind: "edit",
+        tone: event.left > 0 ? "warning" : "success",
+        title: `Fix all: ${count(event.fixed, "error")} fixed · ${formatMonth(event.month)}`,
+        detail: `${count(event.cells, "cell")} changed as hand edits${event.left > 0 ? `; ${count(event.left, "error")} left for you` : "; no errors left"}`,
         month: event.month,
       };
     // A management page change. The roster is not rebuilt; it is re-checked live.

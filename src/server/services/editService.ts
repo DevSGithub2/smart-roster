@@ -8,6 +8,7 @@ import { formatMonth, type MonthKey } from "@/lib/month";
 import { absenceOn, buildAbsences } from "@/lib/scheduler/availability";
 import { formatDay, isInMonth } from "@/lib/scheduler/dates";
 import { conflictKey, diffConflicts, summarize, type RunSummary } from "@/lib/scheduler/summary";
+import { addCover, type CellChange } from "@/lib/scheduler/fixAll";
 import { suggestDayOff } from "@/lib/scheduler/suggestDayOff";
 import type {
   AbsenceReason,
@@ -40,9 +41,6 @@ export type CellEdit = {
   status: EntryStatus;
   brandProcessIds: string[];
 };
-
-/** A cell's new contents: what the manager changes. The rest of the entry is filled in here. */
-type CellChange = Pick<RosterEntry, "employeeId" | "date" | "status" | "brandProcessIds">;
 
 /** Change one employee-day and report the impact. */
 export async function editCell(month: MonthKey, edit: CellEdit): Promise<EditImpact> {
@@ -111,23 +109,6 @@ export async function giveDayOff(
   });
 }
 
-/** One person's cell with a brand-process added to whatever they already cover that day. */
-function addCover(
-  entries: RosterEntry[],
-  employeeId: string,
-  date: ISODate,
-  brandProcessId: string,
-): CellChange {
-  const current = entries.find((e) => e.employeeId === employeeId && e.date === date);
-  const ids = current?.status === "WORK" ? current.brandProcessIds : [];
-  return {
-    employeeId,
-    date,
-    status: "WORK",
-    brandProcessIds: [...new Set([...ids, brandProcessId])].sort(),
-  };
-}
-
 // How each kind of absence reads in "<name> <phrase> on <day>".
 const AWAY_PHRASE: Record<AbsenceReason, string> = {
   LEAVE: "has approved leave",
@@ -153,7 +134,7 @@ function assertNotAway(input: SchedulerInput, employeeId: string, date: ISODate)
  * Loads the roster, works out the changed cells, checks them, saves them one by one (each save is
  * one transaction with its own re-check), and reports the impact of all of them together.
  */
-async function applyChanges(
+export async function applyChanges(
   month: MonthKey,
   rosterVersion: number,
   plan: (input: SchedulerInput, entries: RosterEntry[], before: ValidationResult) => CellChange[],

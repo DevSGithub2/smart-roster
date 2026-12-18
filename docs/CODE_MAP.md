@@ -70,6 +70,12 @@ always gives the same roster for the same input, and is reused unchanged after e
    which works the option out again from fresh data and saves the covers, then the day off
    (`saveManualEdit`, one transaction each).
 
+**Fix all** (`FixAllButton.tsx`) does the same for every error at once: `previewFixAllAction` →
+`fixAllService.previewFixAll` → `lib/scheduler/fixAll.ts` (`planFixAll`: the earliest error's
+first option that clears it and creates nothing new, applied on a copy, then the next error) shows
+the plan; `fixAllAction` → `fixAllService.fixAllErrors` plans again from fresh data and saves it
+through `editService.applyChanges`, the same path as one hand edit.
+
 ## AI suggestion, end to end (optional, Groq)
 
 1. **AI suggestion** (`components/roster/AiSuggestion.tsx`, browser, inside the How to fix box)
@@ -86,7 +92,7 @@ always gives the same roster for the same input, and is reused unchanged after e
 `weeklyOffs.ts` + `weeklyOffRule.ts` + `workRuns.ts` (offs and days in a row) → `assignWork.ts` (who works where) →
 `generate.ts` (runs them in order) → `validate.ts` (finds every conflict) →
 `suggestBackup.ts` (who could fill a gap) → `suggestDayOff.ts` (which day off fixes "too many days
-in a row") → `workload.ts` (each person's share of the month, for the Overview). Helpers: `context.ts`, `plan.ts`, `coverage.ts`,
+in a row") → `fixAll.ts` (plans a fix for every error) → `workload.ts` (each person's share of the month, for the Overview). Helpers: `context.ts`, `plan.ts`, `coverage.ts`,
 `employeeChecks.ts`, `compOffs.ts`, `dates.ts`, `describe.ts`, `summary.ts`.
 
 ## Files without comments (JSON and plain config)

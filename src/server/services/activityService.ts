@@ -30,7 +30,7 @@ type Impact = { newConflicts: number; resolvedConflicts: number };
  * actions stay short.
  */
 export type ActivityInput =
-  | Extract<ActivityEvent, { kind: "generate" | "validate" | "publish" | "reset" }>
+  | Extract<ActivityEvent, { kind: "generate" | "validate" | "publish" | "reset" | "fixAll" }>
   | {
       kind: "edit";
       month: MonthKey;

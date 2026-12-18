@@ -11,7 +11,7 @@ and pods. Built for the Datastraw Tech Internship assessment.
 | **Approach note** | [`docs/APPROACH.md`](docs/APPROACH.md) · assumptions: [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md) |
 
 **At a glance:** 32 employees · 20 brands (16 single-person, 4 multi-person) · 4 pods · 4 processes ·
-5 roster views · 9 conflict types · 228 unit tests · 43 browser test steps · 0 known vulnerabilities.
+5 roster views · 9 conflict types · 235 unit tests · 44 browser test steps · 0 known vulnerabilities.
 
 > The focus is the scheduling problem, not a calendar: the engine never silently produces an invalid
 > roster. Every broken rule is reported, explained in plain English, and comes with who could fix it.
@@ -48,7 +48,7 @@ and pods. Built for the Datastraw Tech Internship assessment.
 | Rules (R2, B1–B7)        | Per brand-process operating calendar (365 days / holidays off / Sundays + holidays off / custom weekdays), min staff, weekday and date overrides; a company-wide limit on days worked in a row                                                                                                                                                            |
 | Availability (R3)        | Weekly-off count + preferred days per employee, leaves (only approved count), comp-offs (using one books the day off), one-off unavailable days, holidays                                                                                                                                                                                                 |
 | Generation (R4, C1–C5)   | Deterministic engine: weekly offs planned around coverage, primaries then listed backups (the least-called backup first, so gaps are shared fairly), capacity and shift respected, comp-offs for holiday work; the Overview's **Fair share of work** card shows each person's days                                                                        |
-| Conflicts (R6, D1–D8)    | 9 conflict types, red errors vs grey notes (soft warnings), plain-English cause, **how to fix** with one-click fixes (Assign cover; Give day off for too many days in a row) and links to the exact page                                                                                                                                                  |
+| Conflicts (R6, D1–D8)    | 9 conflict types, red errors vs grey notes (soft warnings), plain-English cause, **how to fix** with one-click fixes (Assign cover; Give day off for too many days in a row), **Fix all** (every fixable error in one go, shown as a plan before anything is saved) and links to the exact page                                                           |
 | Views (R5, E1–E6)        | Company, pod, brand, process, employee grids with sticky headers, conflict markers and daily coverage rows                                                                                                                                                                                                                                                |
 | Changes (R7, R8, F1–F3)  | Cell edits and "Assign" suggestions are validated with an impact report; any data change is re-checked live; hand edits survive regeneration                                                                                                                                                                                                              |
 | Lifecycle                | Draft → Validate → Publish (confirmation if errors remain); CSV export; reset demo data                                                                                                                                                                                                                                                                   |
@@ -63,7 +63,7 @@ tested on its own and the database is never reached from the browser.
 
 ```mermaid
 flowchart TD
-  UI["Frontend: Next.js pages<br/>Server Components + 31 small Client Components"] --> SA["Backend entry: 14 server actions + 1 route handler (CSV)<br/>every input checked with Zod"]
+  UI["Frontend: Next.js pages<br/>Server Components + 32 small Client Components"] --> SA["Backend entry: 16 server actions + 1 route handler (CSV)<br/>every input checked with Zod"]
   SA --> SV["Services: src/server/services<br/>load the month, call the engine, save results"]
   SV --> EN["Scheduling engine: src/lib/scheduler<br/>pure TypeScript, no I/O"]
   SV --> DB["Data layer: src/server/db<br/>every Supabase query lives here"]
@@ -106,7 +106,7 @@ flowchart TD
   unavailable days), `weeklyOffs` (who is off when), `assignWork` (who works where),
   `validate` (all 9 conflict types), `suggestBackup` and `suggestDayOff` (ranked fixes).
 - **Deterministic:** the same data always gives the same roster. No AI makes scheduling decisions.
-- **One validator for everything:** generation, hand edits, Assign, Give day off, and the re-check
+- **One validator for everything:** generation, hand edits, Assign, Give day off, Fix all, and the re-check
   on every page all call `validateRoster`.
 
 ### Database
@@ -149,7 +149,7 @@ flowchart TD
 | Output       | No `dangerouslySetInnerHTML`; React escapes all text.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Dependencies | `npm audit --omit=dev`: 0 known vulnerabilities.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Code quality | TypeScript `strict`, no `any`; ESLint and Prettier clean; the engine is pure functions with no I/O; every file starts with a short "what / why" header.                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Tests        | 228 Vitest unit tests (engine, validator, views, forms, AI service, assistant) and 41 Playwright browser tests run against a real database.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Tests        | 235 Vitest unit tests (engine, validator, views, forms, AI service, assistant, Fix all) and 42 Playwright browser tests run against a real database.                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 **Known limit (by design for the public demo):** there is no login, so anyone with the link can
 change the demo data; **Reset demo data** restores it. Adding roles is the first item in answer 8.
@@ -295,12 +295,12 @@ npm run dev                  # http://localhost:3000, then press Generate
 ### Browser tests
 
 `npm run test:e2e` builds the app, starts it on port 3100 and clicks through it in Chromium
-(`e2e/`, 41 tests, plus a demo-data reset before and after: 43 steps). It covers:
+(`e2e/`, 42 tests, plus a demo-data reset before and after: 44 steps). It covers:
 
 - **The manager's month:** generate, validate, fix a gap with a suggested backup, edit a cell,
   add and remove a late leave, edit a table row, publish with open errors.
 - **Fixing everything:** follow each error's links to the right page, fix all six demo errors from
-  the Overview (Assign, Give day off), publish a clean roster, fix a late leave, cancel a leave (the person is freed again); the AI suggestion button; search; the Guide.
+  the Overview (Assign, Give day off), then all six at once with Fix all, publish a clean roster, fix a late leave, cancel a leave (the person is freed again); the AI suggestion button; search; the Guide.
 - **Every roster view** (company, pod, brand, process, employee) and the CSV export.
 - **Every page at 360–1440 px**, failing if a page scrolls sideways.
 

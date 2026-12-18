@@ -58,7 +58,7 @@ export async function GuideTour(): Promise<React.ReactElement> {
     {
       title: "A gap, and the fix in one click",
       ids: "F1, D1, D3, D8",
-      look: "Inkwell Books has one person and no backup, so on Tanvi's weekly off nobody covers it. Each red error says why, how to fix it, and who is free. Press Fix it, then Assign.",
+      look: "Inkwell Books has one person and no backup, so on Tanvi's weekly off nobody covers it. Each red error says why, how to fix it, and who is free. Press Fix it, then Assign, or Fix all to clear every error in one go.",
       href: overview,
       go: "See the errors",
     },

@@ -19,8 +19,4 @@ export const CONFLICT_LABEL: Record<ConflictType, string> = {
 };
 
 /** Conflicts about a brand-process day that someone could fill (the rest are about one person). */
-export const COVERAGE_GAP_TYPES: ReadonlySet<ConflictType> = new Set([
-  "NO_COVERAGE",
-  "UNDER_MIN_STAFF",
-  "OFF_OR_LEAVE_ON_REQUIRED_DAY",
-]);
+export { COVERAGE_GAP_TYPES } from "@/lib/scheduler/fixAll";

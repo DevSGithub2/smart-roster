@@ -49,6 +49,9 @@ export const assignCoverSchema = z
   })
   .refine((v) => v.date.startsWith(v.month), { error: "That day is not in the selected month." });
 
+/** "Fix all": the month and the roster version the manager's preview was drawn from. */
+export const fixAllSchema = z.object({ month: monthSchema, rosterVersion });
+
 /** "Give a day off": the fix for too many days in a row or a missing weekly off. */
 export const dayOffSchema = z
   .object({

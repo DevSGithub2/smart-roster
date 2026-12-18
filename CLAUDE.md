@@ -28,12 +28,13 @@ is Dev's own work for submission.
 
 - **Live:** https://smart-roster-five.vercel.app · **Repo:** github.com/DevSGithub2/smart-roster (public, `main`)
 - **Demo month:** January 2027, after **Reset demo data**: 99.4% covered, 6 errors, 45 notes.
-- **Checks:** 228 Vitest unit tests, 41 Playwright tests (43 steps with the demo reset before and
+- **Checks:** 235 Vitest unit tests, 42 Playwright tests (44 steps with the demo reset before and
   after), typecheck, lint and Prettier clean, build OK, `npm audit --omit=dev` 0 vulnerabilities.
 - **Optional extras built (§6):** backup suggestions, fair weekly offs, fair share of backup days
   (least-called backup first) with a "Fair share of work" card on the Overview, preferences, AI
   conflict explanations (Groq, "AI suggestion" button), CSV export, re-check after a change,
-  notification bell, searchable dropdowns, and a Guide section with every rule exactly.
+  notification bell, searchable dropdowns, **Fix all** (every fixable error in one click, plan shown
+  first), a read-only roster assistant (**Ask**), and a Guide section with every rule exactly.
 - **Left for Dev:** record the demo video from `docs/DEMO_SCRIPT.md` (P3); add the video and
   LinkedIn links to `README.md` and `docs/SUBMISSION_EMAIL.md` (P5); send the email (§9); practise
   explaining it (T1) with the Guide page and `docs/VIDEO_SCRIPT.md`.
@@ -440,7 +441,8 @@ by hard rule (D7); over-capacity detection (D2); determinism.
 - Overview: stat cards (employees, brands, coverage %, open errors/warnings) + conflict list.
 - Conflict panel: grouped by date and brand, severity badges, and for every error a **How to fix**
   line with links to the exact page where it is fixed; one-click fixes ("Apply suggestion" for a
-  gap, "Give day off" for too many days in a row), and an **"AI suggestion"** button inside the How
+  gap, "Give day off" for too many days in a row), a **Fix all** button above the list (plans the
+  engine's top fix for each error, re-checking after each, shows the plan, saves only on confirm), and an **"AI suggestion"** button inside the How
   to fix box (Groq explains the problem and recommends among the engine's fixes; labelled as AI,
   never applied by itself). No error is a dead end.
 - Loading skeletons, empty states and error states everywhere. Responsive. Accessible
