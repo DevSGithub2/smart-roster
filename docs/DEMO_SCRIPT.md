@@ -114,7 +114,7 @@ resolved, 2 new".
 
 ### 10. Publish and close · 4:05–4:35
 
-**Click:** **Publish** (top right). **You'll see:** "Publish with 8 open errors?" → **Publish
+**Click:** **Publish** (top right). **You'll see:** "Publish with 9 open errors?" → **Publish
 anyway**.
 
 > Finally, publish. With open errors it asks me to confirm; it never publishes an invalid roster
