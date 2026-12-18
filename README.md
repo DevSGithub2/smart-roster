@@ -4,7 +4,14 @@ A web app that helps an operations manager **generate, validate and manage the m
 a support team working across many D2C brands, processes (CS, ACC, RET, NDR + brand-specific ones)
 and pods. Built for the Datastraw Tech Internship assessment.
 
-**Live app:** https://smart-roster-five.vercel.app (no login; demo month **January 2027**)
+|                   |                                                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| **Live app**      | https://smart-roster-five.vercel.app (no login needed; demo month **January 2027**)                |
+| **Demo video**    | _link added on submission_                                                                         |
+| **Approach note** | [`docs/APPROACH.md`](docs/APPROACH.md) · assumptions: [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md) |
+
+**At a glance:** 32 employees · 20 brands (16 single-person, 4 multi-person) · 4 pods · 4 processes ·
+5 roster views · 9 conflict types · 211 unit tests · 42 browser test steps · 0 known vulnerabilities.
 
 > The focus is the scheduling problem, not a calendar: the engine never silently produces an invalid
 > roster. Every broken rule is reported, explained in plain English, and comes with who could fix it.
@@ -22,7 +29,7 @@ and pods. Built for the Datastraw Tech Internship assessment.
 3. **Fix a gap (F1)**: on the Overview, open _Inkwell Books · CS, Wed 6 Jan_ → _Fix it_ →
    **Assign** the first suggested person. The toast reports "1 resolved, 0 new".
    **Too many days in a row**: under _Nikhil Verma_, open _Fix it: choose a day off_ →
-   **Give day off**: he gets a day off and someone covers his work. Fix all six errors this way and
+   **Give day off**: they get a day off and someone covers that work. Fix all six errors this way and
    **Publish** goes through with no warning.
 4. **Handle a change (F3)**: _Leaves & comp-offs_ → add an approved leave for Priya Sharma on
    20 Jan. Back on the Overview, Lumen Skincare's gaps appear straight away, with suggested backups.
@@ -62,13 +69,46 @@ flowchart TD
 
 - **Engine is pure**: `generateRoster(input) → entries + coverage + conflicts` and
   `validateRoster(input, entries) → coverage + conflicts`. No database or UI code. That makes it
-  deterministic (same input, same roster) and unit-tested (202 tests, including mutation checks) and browser-tested (40 flows in Chromium).
+  deterministic (same input, same roster), unit-tested (211 tests, including mutation checks) and
+  browser-tested (40 flows in Chromium).
 - **One validator for everything**: generation, manual edits, "Apply suggestion", and the live
   re-check on every page load all call the same `validateRoster`.
 - **Server-only data access**: the browser never talks to Supabase. Writes go through Zod-checked
   server actions, and multi-row writes are single SQL transactions (`save_roster_draft`, `publish_roster`,
   `save_manual_edit`). Every roster page carries the roster's **version**, so an edit made from a
   page that someone else has already changed is refused instead of overwriting their work.
+
+## Security and code quality
+
+| Area         | What is in place                                                                                                                                                                                                                                            |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Secrets      | Keys live only in environment variables on the server (`src/server/env.ts`, checked with Zod at startup). Nothing is prefixed `NEXT_PUBLIC_`; `.env.local` is git-ignored and only `.env.example` is committed.                                             |
+| Database     | The browser never talks to Supabase. Row Level Security is on for every table; all queries use supabase-js parameters (no SQL built from strings); multi-row writes are single SQL transactions.                                                            |
+| Input        | Every server action and form validates its input with **Zod** on the server, even when the form already checked it.                                                                                                                                         |
+| Safe edits   | Each roster page carries the roster's version; an edit from an out-of-date page is refused, not silently applied.                                                                                                                                           |
+| AI           | The browser sends only an error's key; the server looks the conflict up and sends Groq only its facts (no user text, no secrets). Answers are cached; per-visitor and site-wide rate limits, a 12 s timeout and one retry. The AI never changes the roster. |
+| Output       | No `dangerouslySetInnerHTML`; React escapes all text.                                                                                                                                                                                                       |
+| Dependencies | `npm audit --omit=dev`: 0 known vulnerabilities.                                                                                                                                                                                                            |
+| Code quality | TypeScript `strict`, no `any`; ESLint and Prettier clean; the engine is pure functions with no I/O; every file starts with a short "what / why" header.                                                                                                     |
+| Tests        | 211 Vitest unit tests (engine, validator, views, forms, AI service) and 40 Playwright browser tests run against a real database.                                                                                                                            |
+
+**Known limit (by design for the public demo):** there is no login, so anyone with the link can
+change the demo data; **Reset demo data** restores it. Adding roles is the first item in answer 8.
+
+## Project structure
+
+```
+src/
+  app/            pages: Overview, Roster views, Guide, Manage pages; api/roster-csv
+  components/     UI: roster grid, conflict panel, forms, layout
+  features/       per-domain Zod schemas, server actions and queries
+  lib/scheduler/  the engine: calendar, generate, validate, suggestBackup (pure, tested)
+  lib/ai/         builds the AI prompt (pure)
+  server/         env, Supabase client and queries, services, Groq call, seed data
+supabase/         SQL migrations (tables, RLS, transactions) and seed
+e2e/              Playwright browser tests
+docs/             approach, assumptions, demo script, code walkthrough, progress log
+```
 
 More detail: [`docs/APPROACH.md`](docs/APPROACH.md) · every assumption: [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md)
 · build log: [`docs/PROGRESS.md`](docs/PROGRESS.md).
@@ -154,8 +194,8 @@ plan: Supabase Auth, a `manager` role that can do everything and a `pod_lead` ro
 own pod, and a role check at the top of every server action (the actions are already the single
 door to the database, so this is one function, not a rewrite). (2) A leave approval
 workflow with notifications. (3) Multiple shifts and half-day leave (today: one day shift,
-full-day leave). (4) "What-if" comparison of two plans before publishing. (5) AI-written conflict
-summaries (Claude API, explanation only, never deciding). (6) Run the browser tests on every push,
+full-day leave). (4) "What-if" comparison of two plans before publishing. (5) Keep the AI rate limits and answer
+cache in the database instead of server memory, so they hold across server copies. (6) Run the browser tests on every push,
 against a separate test database instead of the shared demo.
 
 ## Run locally
@@ -178,7 +218,7 @@ npm run dev                  # http://localhost:3000, then press Generate
 | `SUPABASE_SERVICE_ROLE_KEY` | server (secret) | Secret key; never sent to the browser                                                                    |
 | `SUPABASE_DB_PASSWORD`      | local CLI only  | Lets `supabase db push` apply migrations                                                                 |
 | `GROQ_API_KEY`              | optional        | "AI suggestion" button (free Groq key from console.groq.com); without it the button says it isn't set up |
-| `GROQ_MODEL`                | optional        | Groq chat model (default `llama-3.3-70b-versatile`)                                                      |
+| `GROQ_MODEL`                | optional        | Groq chat model to try first; if the key can't use it, the app picks one it can                          |
 
 | Script              | What it does                                                      |
 | ------------------- | ----------------------------------------------------------------- |
@@ -196,7 +236,7 @@ npm run dev                  # http://localhost:3000, then press Generate
 ### Browser tests
 
 `npm run test:e2e` builds the app, starts it on port 3100 and clicks through it in Chromium
-(`e2e/`, 40 tests). It covers:
+(`e2e/`, 40 tests, plus a demo-data reset before and after: 42 steps). It covers:
 
 - **The manager's month:** generate, validate, fix a gap with a suggested backup, edit a cell,
   add and remove a late leave, edit a table row, publish with open errors.
