@@ -32,7 +32,11 @@ export async function OverviewContent({
       {overview.roster ? (
         <>
           <RosterStatusBanner roster={overview.roster} errors={overview.summary?.errors ?? 0} />
-          <ConflictPanel conflicts={overview.conflicts} month={month} />
+          <ConflictPanel
+            conflicts={overview.conflicts}
+            month={month}
+            rosterVersion={overview.roster.version}
+          />
         </>
       ) : (
         <EmptyState

@@ -60,6 +60,7 @@ export function CellEditForm({
     start(async () => {
       const result = await editCellAction({
         month: options.month,
+        rosterVersion: options.rosterVersion,
         employeeId: target.employeeId,
         date: target.date,
         status,

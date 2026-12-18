@@ -18,6 +18,8 @@ import { CellEditForm, type EditTarget } from "./CellEditForm";
 
 export type EditOptions = {
   month: MonthKey;
+  /** The roster version this page was drawn from; the server refuses an edit if it has moved on. */
+  rosterVersion: number;
   /** Every active brand-process, for "also cover…". */
   brandProcesses: { id: string; label: string }[];
   /** employeeId -> brand-process ids they are assigned to. */

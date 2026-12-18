@@ -19,9 +19,12 @@ import { SeverityBadge } from "./SeverityBadge";
 export function ConflictPanel({
   conflicts,
   month,
+  rosterVersion,
 }: {
   conflicts: ConflictView[];
   month: MonthKey;
+  /** The roster version this page was drawn from; "Assign" sends it back (stale-page check). */
+  rosterVersion: number;
 }): React.ReactElement {
   // Split the list: errors are always shown, warnings are folded inside a <details> element.
   const errors = conflicts.filter((c) => c.severity === "error");
@@ -54,7 +57,7 @@ export function ConflictPanel({
             No errors: every required day is covered and every hard rule is met.
           </p>
         ) : (
-          <ConflictsByDay conflicts={errors} month={month} />
+          <ConflictsByDay conflicts={errors} month={month} rosterVersion={rosterVersion} />
         )}
 
         {warnings.length > 0 && (
@@ -70,7 +73,7 @@ export function ConflictPanel({
               </span>
             </summary>
             <div className="border-t px-3 pb-2">
-              <ConflictsByDay conflicts={warnings} month={month} />
+              <ConflictsByDay conflicts={warnings} month={month} rosterVersion={rosterVersion} />
             </div>
           </details>
         )}
@@ -82,9 +85,11 @@ export function ConflictPanel({
 function ConflictsByDay({
   conflicts,
   month,
+  rosterVersion,
 }: {
   conflicts: ConflictView[];
   month: MonthKey;
+  rosterVersion: number;
 }): React.ReactElement {
   // Conflicts arrive sorted by date, so consecutive grouping keeps the days in order.
   const days = new Map<string, ConflictView[]>();
@@ -99,7 +104,7 @@ function ConflictsByDay({
           </h3>
           <ul className="divide-y">
             {dayConflicts.map((c) => (
-              <ConflictItem key={c.key} conflict={c} month={month} />
+              <ConflictItem key={c.key} conflict={c} month={month} rosterVersion={rosterVersion} />
             ))}
           </ul>
         </section>
@@ -111,9 +116,11 @@ function ConflictsByDay({
 function ConflictItem({
   conflict: c,
   month,
+  rosterVersion,
 }: {
   conflict: ConflictView;
   month: MonthKey;
+  rosterVersion: number;
 }): React.ReactElement {
   // A gap someone could fill shows its cover options; a gap nobody can fill gets the "Needs
   // decision" badge.
@@ -140,7 +147,9 @@ function ConflictItem({
         <span className="text-muted-foreground text-xs">{CONFLICT_LABEL[c.type]}</span>
       </div>
       <p className="text-sm">{c.message}</p>
-      {isGap && c.candidates.length > 0 && <CoverOptions conflict={c} month={month} />}
+      {isGap && c.candidates.length > 0 && (
+        <CoverOptions conflict={c} month={month} rosterVersion={rosterVersion} />
+      )}
     </li>
   );
 }
@@ -149,9 +158,11 @@ function ConflictItem({
 function CoverOptions({
   conflict: c,
   month,
+  rosterVersion,
 }: {
   conflict: ConflictView;
   month: MonthKey;
+  rosterVersion: number;
 }): React.ReactElement {
   return (
     <details className="group/options text-xs">
@@ -164,6 +175,7 @@ function CoverOptions({
           <li key={k.employeeId} className="flex flex-wrap items-center gap-2">
             <AssignCoverButton
               month={month}
+              rosterVersion={rosterVersion}
               employeeId={k.employeeId}
               name={k.name}
               date={c.date}

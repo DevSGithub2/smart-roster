@@ -119,9 +119,9 @@ export async function assignCoverAction(input: unknown): Promise<ActionResult<Ed
   const parsed = assignCoverSchema.safeParse(input);
   if (!parsed.success)
     return { ok: false, error: parsed.error.issues[0]?.message ?? invalidInput.error };
-  const { month, employeeId, date, brandProcessId } = parsed.data;
+  const { month, rosterVersion, employeeId, date, brandProcessId } = parsed.data;
   return run("update", async () => {
-    const impact = await assignCover(month, employeeId, date, brandProcessId);
+    const impact = await assignCover(month, rosterVersion, employeeId, date, brandProcessId);
     await recordActivity({ kind: "cover", month, employeeId, brandProcessId, date, impact });
     return impact;
   });

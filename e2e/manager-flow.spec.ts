@@ -3,6 +3,7 @@
 //       edit a cell (E7), add a late leave (F3), publish.
 // Why:  Proves the whole app works together: browser, server and database.
 
+import type { Locator, Page } from "@playwright/test";
 import { DEMO, expect, test, toast } from "./support";
 
 // The operations manager's month, end to end, against the real database: generate, fix a gap,
@@ -63,6 +64,40 @@ test("E7: editing a cell re-checks the roster and reports the impact", async ({ 
   await expect(cell).toContainText("Off");
 });
 
+test("E7: a page opened before another manager's edit is refused, then works after a reload", async ({
+  page,
+}) => {
+  const cellOn = (target: Page): Locator =>
+    target.locator('tr[data-name="Priya Sharma"] button[data-date="2027-01-06"]');
+  const markOff = async (target: Page): Promise<Locator> => {
+    await cellOn(target).click();
+    const sheet = target.getByRole("dialog");
+    await sheet.getByLabel("Weekly off").check();
+    await sheet.getByRole("button", { name: "Save and re-check" }).click();
+    return sheet;
+  };
+
+  // Two managers open the same roster. The second one saves an edit first.
+  await page.goto(`/roster?month=${DEMO.month}`);
+  const other = await page.context().newPage();
+  await other.goto(`/roster?month=${DEMO.month}`);
+  await markOff(other);
+  await expect(toast(other, "caused new conflicts")).toBeVisible();
+  await other.close();
+
+  // The first manager's page is now out of date: the edit is refused, nothing is overwritten, and
+  // the panel stays open.
+  const sheet = await markOff(page);
+  await expect(toast(page, "changed by someone else")).toBeVisible();
+  await expect(sheet).toBeVisible();
+
+  // After a reload the page carries the new version, so the same edit goes through.
+  await page.reload();
+  await markOff(page);
+  await expect(toast(page, "Priya Sharma · Wed 6 Jan updated")).toBeVisible();
+  await expect(cellOn(page)).toContainText("Off");
+});
+
 test("F3: a late leave is checked at once, and a rejected save keeps the input", async ({
   page,
 }) => {
@@ -101,6 +136,20 @@ test("F3: a late leave is checked at once, and a rejected save keeps the input",
   await expect(
     page.locator('tr[data-name="Priya Sharma"] button[data-date="2027-01-20"]'),
   ).toHaveAttribute("data-status", "LEAVE");
+});
+
+test("F3: a person on approved leave cannot be set to work that day", async ({ page }) => {
+  await page.goto(`/roster?month=${DEMO.month}`);
+  const cell = page.locator('tr[data-name="Priya Sharma"] button[data-date="2027-01-20"]');
+  await expect(cell).toHaveAttribute("data-status", "LEAVE");
+  await cell.click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Working").check();
+  await sheet.getByRole("button", { name: "Save and re-check" }).click();
+  // The server says why, instead of saving an edit that would have no effect.
+  await expect(toast(page, "Priya Sharma has approved leave on Wed 20 Jan")).toBeVisible();
+  await expect(sheet).toBeVisible();
+  await expect(cell).toHaveAttribute("data-status", "LEAVE");
 });
 
 test("F3: removing the leave re-checks the roster again", async ({ page }) => {

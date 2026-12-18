@@ -47,6 +47,8 @@ export type ConflictView = {
 };
 
 export type RosterStatusView = {
+  /** rosters.version: sent back with "Assign", so the server can refuse a stale page. */
+  version: number;
   status: "draft" | "published";
   generatedAt: string;
   publishedAt: string | null;
@@ -89,6 +91,7 @@ export async function getMonthOverview(month: MonthKey): Promise<MonthOverview> 
     month,
     team,
     roster: {
+      version: roster.version,
       status: roster.status,
       generatedAt: roster.generated_at,
       publishedAt: roster.published_at,

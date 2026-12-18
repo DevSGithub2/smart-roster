@@ -71,14 +71,15 @@ export async function getStoredConflictKeys(rosterId: string): Promise<ConflictI
 // -------------------------------------------------------------------------------------------------
 
 // Convert engine objects back to database column names, as JSON for the SQL functions.
-const entriesJson = (entries: RosterEntry[]): Json =>
-  entries.map((e) => ({
-    employee_id: e.employeeId,
-    date: e.date,
-    status: e.status,
-    brand_process_ids: e.brandProcessIds,
-    is_manual_override: e.isManualOverride,
-  }));
+const entryJson = (e: RosterEntry): Json => ({
+  employee_id: e.employeeId,
+  date: e.date,
+  status: e.status,
+  brand_process_ids: e.brandProcessIds,
+  is_manual_override: e.isManualOverride,
+});
+
+const entriesJson = (entries: RosterEntry[]): Json => entries.map(entryJson);
 
 const conflictsJson = (conflicts: Conflict[]): Json =>
   conflicts.map((c) => ({
@@ -137,30 +138,31 @@ export async function publishRoster(
   if (error) throw new Error(`Could not publish the roster: ${error.message}`);
 }
 
-/** A manager's edit of one cell. Marked as a manual override so regeneration keeps it (W2). */
-export async function saveManualEntry(rosterId: string, entry: RosterEntry): Promise<void> {
-  const { error } = await db().from("roster_entries").upsert(
-    {
-      roster_id: rosterId,
-      employee_id: entry.employeeId,
-      date: entry.date,
-      status: entry.status,
-      brand_process_ids: entry.brandProcessIds,
-      is_manual_override: true,
-    },
-    // upsert = update the cell if it exists, insert it if not. The unique key (roster, employee,
-    // date) decides which.
-    { onConflict: "roster_id,employee_id,date" },
-  );
-  if (error) throw new Error(`Could not save the roster cell: ${error.message}`);
-}
+/** An edit was made on a page drawn from an older version of the roster (someone changed it since). */
+export class StaleRosterError extends Error {}
 
-/** Editing a published roster moves it back to draft until it is re-published (W1). */
-export async function markRosterDraft(rosterId: string): Promise<void> {
-  const { error } = await db()
-    .from("rosters")
-    .update({ status: "draft" })
-    .eq("id", rosterId)
-    .eq("status", "published");
-  if (error) throw new Error(`Could not update the roster status: ${error.message}`);
+// PostgreSQL's code for "serialization_failure": save_manual_edit raises it when the roster's version
+// is not the one the page was drawn from.
+const STALE_VERSION_CODE = "40001";
+
+/**
+ * A manager's edit of one cell, saved with the re-checked conflicts and the draft status in ONE
+ * transaction (the SQL function save_manual_edit). The cell is marked as a manual override, so
+ * regeneration keeps it (W2). `expectedVersion` is the roster version the page was drawn from; if
+ * the roster has changed since, nothing is written and StaleRosterError is thrown.
+ */
+export async function saveManualEdit(
+  rosterId: string,
+  expectedVersion: number,
+  entry: RosterEntry,
+  conflicts: Conflict[],
+): Promise<void> {
+  const { error } = await db().rpc("save_manual_edit", {
+    p_roster_id: rosterId,
+    p_expected_version: expectedVersion,
+    p_entry: entryJson(entry),
+    p_conflicts: conflictsJson(conflicts),
+  });
+  if (error?.code === STALE_VERSION_CODE) throw new StaleRosterError(error.message);
+  if (error) throw new Error(`Could not save the roster edit: ${error.message}`);
 }

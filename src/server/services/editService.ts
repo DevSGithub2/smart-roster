@@ -5,18 +5,20 @@
 
 import "server-only";
 import { formatMonth, type MonthKey } from "@/lib/month";
-import { isInMonth } from "@/lib/scheduler/dates";
+import { absenceOn, buildAbsences } from "@/lib/scheduler/availability";
+import { formatDay, isInMonth } from "@/lib/scheduler/dates";
 import { conflictKey, diffConflicts, summarize, type RunSummary } from "@/lib/scheduler/summary";
-import type { EntryStatus, ISODate, RosterEntry, ValidationResult } from "@/lib/scheduler/types";
+import type {
+  AbsenceReason,
+  EntryStatus,
+  ISODate,
+  RosterEntry,
+  SchedulerInput,
+  ValidationResult,
+} from "@/lib/scheduler/types";
 import { validateRoster } from "@/lib/scheduler/validate";
 import { loadSchedulerInput } from "@/server/db/monthData";
-import {
-  getRoster,
-  getRosterEntries,
-  markRosterDraft,
-  replaceConflicts,
-  saveManualEntry,
-} from "@/server/db/rosters";
+import { getRoster, getRosterEntries, saveManualEdit, StaleRosterError } from "@/server/db/rosters";
 import { RosterActionError } from "./rosterService";
 
 // Manual changes to a saved roster (E7, R7, F1–F3). Each edit is validated with the same
@@ -30,6 +32,8 @@ export type EditImpact = RunSummary & {
 };
 
 export type CellEdit = {
+  /** The roster version the page was drawn from; an edit on an older page is refused. */
+  rosterVersion: number;
   employeeId: string;
   date: ISODate;
   status: EntryStatus;
@@ -38,7 +42,7 @@ export type CellEdit = {
 
 /** Change one employee-day and report the impact. */
 export async function editCell(month: MonthKey, edit: CellEdit): Promise<EditImpact> {
-  return applyEdit(month, edit.employeeId, edit.date, () => ({
+  return applyEdit(month, edit.rosterVersion, edit.employeeId, edit.date, () => ({
     status: edit.status,
     // Only a WORK day can cover brand-processes; duplicates are removed and the list is sorted.
     brandProcessIds: edit.status === "WORK" ? [...new Set(edit.brandProcessIds)].sort() : [],
@@ -48,11 +52,12 @@ export async function editCell(month: MonthKey, edit: CellEdit): Promise<EditImp
 /** "Apply suggestion": put a suggested person on the brand-process that has a gap (F1). */
 export async function assignCover(
   month: MonthKey,
+  rosterVersion: number,
   employeeId: string,
   date: ISODate,
   brandProcessId: string,
 ): Promise<EditImpact> {
-  return applyEdit(month, employeeId, date, (current, before) => {
+  return applyEdit(month, rosterVersion, employeeId, date, (current, before) => {
     // The page may be out of date (new leave, another edit), so re-check against today's data: the
     // gap must still be open and the person still one of its suggestions, who are always free to
     // take it without breaking another rule.
@@ -71,8 +76,30 @@ export async function assignCover(
   });
 }
 
+// How each kind of absence reads in "<name> <phrase> on <day>".
+const AWAY_PHRASE: Record<AbsenceReason, string> = {
+  LEAVE: "has approved leave",
+  COMP_OFF: "has an approved comp-off",
+  UNAVAILABLE: "is marked unavailable",
+};
+
+/**
+ * Approved leave, a comp-off or an unavailable day is a hard fact (W2): the roster would show the
+ * person away whatever is saved in the cell. So an edit that sets them to WORK that day is refused
+ * with the reason, instead of being saved and silently having no effect.
+ */
+function assertNotAway(input: SchedulerInput, employeeId: string, date: ISODate): void {
+  const reason = absenceOn(buildAbsences(input), employeeId, date);
+  if (!reason) return;
+  const name = input.employees.find((e) => e.id === employeeId)?.name ?? "That person";
+  throw new RosterActionError(
+    `${name} ${AWAY_PHRASE[reason]} on ${formatDay(date)}, so they cannot be set to work. Change the leave first, under Leaves & comp-offs.`,
+  );
+}
+
 async function applyEdit(
   month: MonthKey,
+  rosterVersion: number,
   employeeId: string,
   date: ISODate,
   change: (
@@ -99,6 +126,7 @@ async function applyEdit(
   // `.with()` returns a new array and leaves the original untouched.
   const index = entries.findIndex((e) => e.employeeId === employeeId && e.date === date);
   const next = change(entries[index], before);
+  if (next.status === "WORK") assertNotAway(input, employeeId, date);
   // Only active brand-processes can be saved. A server action is public, so a hand-made request
   // could send any id; and a cell may still list one paused since the roster was made.
   const activeIds = new Set(input.brandProcesses.filter((bp) => bp.active).map((bp) => bp.id));
@@ -110,12 +138,19 @@ async function applyEdit(
     isManualOverride: true,
   };
   const nextEntries = index >= 0 ? entries.with(index, updated) : [...entries, updated];
-  // Check AGAIN after the change, then save the cell and the new conflicts, and move a published
-  // roster back to draft.
+  // Check AGAIN after the change, then save the cell, the new conflicts and the draft status in one
+  // transaction. If the roster changed since this page was drawn, nothing is saved.
   const after = validateRoster(input, nextEntries);
-  await saveManualEntry(roster.id, updated);
-  await replaceConflicts(roster.id, after.conflicts);
-  await markRosterDraft(roster.id);
+  try {
+    await saveManualEdit(roster.id, rosterVersion, updated, after.conflicts);
+  } catch (error) {
+    if (error instanceof StaleRosterError) {
+      throw new RosterActionError(
+        "The roster was changed by someone else since you opened this page. Reload the page to see the latest roster, then make your change again.",
+      );
+    }
+    throw error;
+  }
 
   // Report the impact: the totals, how many conflicts were fixed or created, and the wording of up
   // to 3 new ones.

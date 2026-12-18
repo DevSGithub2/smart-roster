@@ -19,6 +19,10 @@ export const publishSchema = z.object({
   confirmErrors: z.boolean(),
 });
 
+// The roster version the page was drawn from (rosters.version). The server refuses an edit if the
+// roster has changed since, so two managers cannot overwrite each other unseen.
+const rosterVersion = z.number().int().positive();
+
 // The six statuses a cell may be set to (the same as the database enum).
 const STATUSES = ["WORK", "WEEKLY_OFF", "LEAVE", "COMP_OFF", "HOLIDAY", "UNAVAILABLE"] as const;
 
@@ -26,6 +30,7 @@ const STATUSES = ["WORK", "WEEKLY_OFF", "LEAVE", "COMP_OFF", "HOLIDAY", "UNAVAIL
 export const cellEditSchema = z
   .object({
     month: monthSchema,
+    rosterVersion,
     employeeId: z.uuid(),
     date: z.iso.date(),
     status: z.enum(STATUSES),
@@ -37,6 +42,7 @@ export const cellEditSchema = z
 export const assignCoverSchema = z
   .object({
     month: monthSchema,
+    rosterVersion,
     employeeId: z.uuid(),
     date: z.iso.date(),
     brandProcessId: z.uuid(),

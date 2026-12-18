@@ -15,6 +15,8 @@ import { showImpact } from "./impactText";
 
 type Props = {
   month: MonthKey;
+  /** The roster version the page was drawn from, so a stale page is refused (not overwritten). */
+  rosterVersion: number;
   employeeId: string;
   name: string;
   date: ISODate;

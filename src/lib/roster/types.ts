@@ -19,6 +19,8 @@ export type ProcessInfo = { id: string; code: string; name: string };
 /** Everything a roster view needs for one month (loaded once, then filtered per view). */
 export type RosterMonthData = {
   month: MonthKey;
+  /** The saved roster's version (rosters.version): sent back with an edit, to catch a stale page. */
+  rosterVersion: number;
   input: SchedulerInput;
   pods: PodInfo[];
   processes: ProcessInfo[];

@@ -590,6 +590,7 @@ export type Database = {
           published_at: string | null;
           published_with_errors: boolean;
           status: Database["public"]["Enums"]["roster_status"];
+          version: number;
         };
         ComputedFields: never;
         Insert: {
@@ -599,6 +600,7 @@ export type Database = {
           published_at?: string | null;
           published_with_errors?: boolean;
           status?: Database["public"]["Enums"]["roster_status"];
+          version?: number;
         };
         Update: {
           generated_at?: string;
@@ -607,6 +609,7 @@ export type Database = {
           published_at?: string | null;
           published_with_errors?: boolean;
           status?: Database["public"]["Enums"]["roster_status"];
+          version?: number;
         };
         Relationships: [];
       };
@@ -624,6 +627,10 @@ export type Database = {
         Returns: undefined;
       };
       reset_demo_data: { Args: { payload: Json }; Returns: undefined };
+      save_manual_edit: {
+        Args: { p_conflicts: Json; p_entry: Json; p_expected_version: number; p_roster_id: string };
+        Returns: number;
+      };
       save_roster_draft: {
         Args: { p_conflicts: Json; p_entries: Json; p_month: string };
         Returns: string;

@@ -19,6 +19,7 @@ function demoMonth(): RosterMonthData {
   const leadOf = new Map(seed.pod_leads.map((l) => [l.pod_id, l.employee_id]));
   return {
     month: "2027-01",
+    rosterVersion: 1,
     input,
     pods: seed.pods.map((p) => ({
       id: p.id!,

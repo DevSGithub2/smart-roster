@@ -48,6 +48,7 @@ export async function loadRosterMonth(month: MonthKey): Promise<RosterMonth> {
     exists: true,
     data: {
       month,
+      rosterVersion: roster.version,
       input,
       pods,
       processes,

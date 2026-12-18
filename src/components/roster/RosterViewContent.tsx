@@ -105,6 +105,7 @@ function editOptions(data: RosterMonthData): EditOptions {
   for (const a of data.input.assignments) (assigned[a.employeeId] ??= []).push(a.brandProcessId);
   return {
     month: data.month,
+    rosterVersion: data.rosterVersion,
     brandProcesses: data.input.brandProcesses
       .filter((bp) => bp.active)
       .map((bp) => ({ id: bp.id, label: `${bp.brandName} · ${bp.processCode}` }))
