@@ -11,6 +11,26 @@ demo data** and start again.
 
 ---
 
+## What the PDF asks, and where the video shows it
+
+The brief's §7.3 asks for **"a 3–5 minute walkthrough demonstrating roster generation, different
+brand schedules, conflict detection, and how the application handles a change."** §10 adds that
+reliable scheduling and clear conflict detection matter more than a pretty interface.
+
+| PDF asks for                                                                                                                                           | Scene   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| **Roster generation** (§3C: pick a month, generate; show who works, who is off, coverage)                                                              | 2       |
+| **Different brand schedules** (§3B: 365-day vs holidays off vs Sundays and holidays off; minimum staff on specific days; calendar ≠ employee schedule) | 3       |
+| Views for each stakeholder (§3E: company, pod, brand, process, employee)                                                                               | 3, 4, 8 |
+| **Conflict detection** (§3D: no one available, leave vs coverage, too few people, rules vs preferences, flagged for the manager)                       | 5, 6    |
+| **Handling a change** (§3F: sole person on a brand away → gap flagged with a fix; one of three away → do the others still cover?)                      | 7, 8    |
+| Manual edits validated (§2, §3E)                                                                                                                       | 9       |
+| Never silently publish an invalid roster (§3C)                                                                                                         | 10      |
+| Optional extras (§6: AI explanations, backup suggestions, CSV, new brands without code changes)                                                        | 5, 11   |
+| Explain how it works and why (§5)                                                                                                                      | 2, 11   |
+
+---
+
 ## Before you record (5 minutes)
 
 1. Open <https://smart-roster-five.vercel.app> in a Chrome **guest window** (no bookmarks or
@@ -26,6 +46,8 @@ demo data** and start again.
 
 ## 1 · The problem · 0:00–0:25 · Overview
 
+**Proves:** PDF §1 and §10: the problem, and why correctness comes first.
+
 **Click:** nothing.
 
 **Say:**
@@ -37,7 +59,9 @@ demo data** and start again.
 
 ## 2 · Generate the roster · 0:25–0:55
 
-**Click:** **Generate** (top right).
+**Proves:** PDF §3C and §7.3 "roster generation".
+
+**Click:** point at the month picker (January 2027), then **Generate** (top right).
 
 **You'll see:** "Draft roster for January 2027 generated · 99.4% of required days covered · 6 errors
 · 45 notes".
@@ -52,6 +76,8 @@ demo data** and start again.
 
 ## 3 · Different brand schedules · 0:55–1:30
 
+**Proves:** PDF §3B and §7.3 "different brand schedules".
+
 **Click:** **Roster** (sidebar) → view picker **Brand** → brand **Saffron Kitchen**.
 **Point at:** the _Saffron Kitchen · ACC_ coverage row: the dots on Sundays and on 1, 14 and 26 Jan.
 
@@ -60,12 +86,16 @@ demo data** and start again.
 > A brand's working days are stored separately from each person's schedule. At Saffron Kitchen,
 > customer support runs every day, but abandoned-cart work is closed on Sundays and public holidays.
 > Those dots mean "not needed that day". The coverage row shows a tick when the day is covered.
+> Every brand-process picks one of three calendars: every day, holidays off, or Sundays and
+> holidays off.
 
 **Click:** brand picker → **Orbit Audio**. **Point at:** a Saturday column.
 
 > Orbit Audio needs two people on Saturdays: a minimum for one specific day.
 
 ## 4 · The five views · 1:30–1:50
+
+**Proves:** PDF §3E: company, pod, brand, process and employee views.
 
 **Click:** view picker → **Company** (scroll a little) → **Process** → **CS** → **Employee** → **Priya
 Sharma**.
@@ -77,6 +107,8 @@ Sharma**.
 > 19th.
 
 ## 5 · Conflict detection and a fix · 1:50–2:35
+
+**Proves:** PDF §3D and §7.3 "conflict detection"; §6 AI explanations and backup suggestions.
 
 **Click:** **Overview**. **Point at:** the first error, _Inkwell Books · CS_, Wed 6 Jan. Open its
 **How to fix** box and press **AI suggestion**.
@@ -99,6 +131,8 @@ Sharma**.
 
 ## 6 · Too many days in a row, and notes · 2:35–3:00
 
+**Proves:** PDF §3D: rules vs preferences ("a required client coverage day should take priority over a preferred weekly-off day").
+
 **Click:** under _Nikhil Verma · Too many days in a row_, **Fix it: choose a day off** → **Give day
 off** next to _Sun 3 Jan off_.
 
@@ -116,6 +150,8 @@ off** next to _Sun 3 Jan off_.
 
 ## 7 · Handling a change · 3:00–3:30
 
+**Proves:** PDF §3F and §7.3 "how the application handles a change" (the sole person on a brand is away).
+
 **Click:** **Leaves & comp-offs** → **Add leave** → Employee _Priya Sharma_, From and To _20 Jan
 2027_ → **Add**. Then **Overview**.
 
@@ -126,9 +162,12 @@ _Lumen Skincare_ on Wed 20 Jan.
 
 > Now a change after the roster is made: Priya takes leave on the 20th. I just add the leave. Nothing
 > is rebuilt. The saved roster is re-checked, and because Priya is Lumen Skincare's only person, two
-> gaps appear straight away, each with people who could cover.
+> gaps appear straight away. Each How to fix box lists who could cover, and one click on Assign
+> fixes it, like I showed earlier. If a leave is cancelled, the person is freed again the same way.
 
 ## 8 · One of three people away · 3:30–3:50
+
+**Proves:** PDF §3F: "if one of three employees assigned to a brand is unavailable".
 
 **Click:** **Roster** → **Brand** → **Kora Activewear**. **Point at:** 11–13 Jan.
 
@@ -139,6 +178,8 @@ _Lumen Skincare_ on Wed 20 Jan.
 > and Karan keeps NDR. All three rows stay green.
 
 ## 9 · Edit a cell by hand · 3:50–4:10
+
+**Proves:** PDF §2 and §3E: manual changes, validated.
 
 **Click:** brand picker → **Lumen Skincare** → Priya's cell on **Tue 5** → **Weekly off** → **Save
 and re-check**.
@@ -152,6 +193,8 @@ and re-check**.
 
 ## 10 · Publish · 4:10–4:25
 
+**Proves:** PDF §3C: never silently produce an invalid roster.
+
 **Click:** **Publish** → **Publish anyway**.
 
 **You'll see:** "Publish with 8 open errors?" first.
@@ -162,6 +205,8 @@ and re-check**.
 > silently. Publishing also gives a comp-off to everyone who worked a public holiday.
 
 ## 11 · Everything else, and how it's built · 4:25–5:00
+
+**Proves:** PDF §3A (managing data without code changes), §5 (explain your approach), §6 (CSV export).
 
 **Click:** sidebar **Employees** (type in the search box) → **Coverage rules** → **Guide**.
 

@@ -58,25 +58,78 @@ and pods. Built for the Datastraw Tech Internship assessment.
 
 ## How it works
 
+The app has four layers. Each layer only talks to the one below it, so the scheduling logic can be
+tested on its own and the database is never reached from the browser.
+
 ```mermaid
 flowchart TD
-  UI["Next.js pages<br/>(Server Components + small client parts)"] --> SA["Server actions / route handler<br/>Zod-validated input"]
-  SA --> SV["Services<br/>src/server/services"]
-  SV --> EN["Scheduling engine (pure TS)<br/>src/lib/scheduler<br/>calendar · weekly offs · assignment · validate · suggest"]
-  SV --> DB["Data layer<br/>src/server/db"]
-  DB --> PG[("Supabase Postgres<br/>RLS on, server-only access")]
+  UI["Frontend: Next.js pages<br/>Server Components + 29 small Client Components"] --> SA["Backend entry: 13 server actions + 1 route handler (CSV)<br/>every input checked with Zod"]
+  SA --> SV["Services: src/server/services<br/>load the month, call the engine, save results"]
+  SV --> EN["Scheduling engine: src/lib/scheduler<br/>pure TypeScript, no I/O"]
+  SV --> DB["Data layer: src/server/db<br/>every Supabase query lives here"]
+  SV --> AI["AI: src/server/ai/groq.ts<br/>optional, explains conflicts only"]
+  DB --> PG[("Database: Supabase Postgres<br/>16 tables, RLS on, 5 SQL functions")]
 ```
 
-- **Engine is pure**: `generateRoster(input) → entries + coverage + conflicts` and
-  `validateRoster(input, entries) → coverage + conflicts`. No database or UI code. That makes it
-  deterministic (same input, same roster), unit-tested (211 tests, including mutation checks) and
-  browser-tested (40 flows in Chromium).
-- **One validator for everything**: generation, manual edits, "Apply suggestion", and the live
-  re-check on every page load all call the same `validateRoster`.
-- **Server-only data access**: the browser never talks to Supabase. Writes go through Zod-checked
-  server actions, and multi-row writes are single SQL transactions (`save_roster_draft`, `publish_roster`,
-  `save_manual_edit`). Every roster page carries the roster's **version**, so an edit made from a
-  page that someone else has already changed is refused instead of overwriting their work.
+### Frontend (what you see)
+
+- **Next.js 16 App Router, React 19, TypeScript strict**, styled with **Tailwind CSS 4 + shadcn/ui**
+  and lucide icons, with light and dark mode.
+- Pages are **Server Components**: they load their data on the server and send ready HTML, so the
+  data-heavy roster grids are fast and need no client-side fetching. Only the interactive parts
+  (cell editor, Assign and Give day off buttons, AI suggestion, filters, month picker, notification
+  bell, forms) are **Client Components** (29 of the 79 `.tsx` files).
+- Pages: **Overview** (Generate · Validate · Publish, stats, conflicts with How to fix), **Roster**
+  (company, pod, brand, process, employee views; coverage row per brand-process per day; click a
+  cell to edit), **Guide**, and the **Manage** pages (employees, brands, processes, pods, coverage
+  rules, leaves and comp-offs, holidays), each with search and filters.
+
+### Backend (what runs on the server)
+
+- **Server actions** (`src/features/*/actions.ts`) are the only way to change data: generate,
+  validate, publish, edit a cell, assign cover, give a day off, AI suggestion, save or delete any
+  Manage-page row, company settings, reset demo data, and mark notifications read. Each one checks
+  its input with a **Zod** schema, then calls a service. One **route handler**
+  (`/api/roster-csv`) exports the roster to CSV.
+- **Services** (`src/server/services`) do the work. For example, Generate (`generateMonth`):
+  1. Load the month's data in a few batched reads (`loadSchedulerInput`).
+  2. Run the engine (`generateRoster`), keeping cells the manager edited by hand.
+  3. Save the draft roster and its conflicts in one SQL transaction (`save_roster_draft`).
+- Every time a roster page opens, `getMonthOverview` applies any later data change to the saved
+  roster (a new or cancelled leave, a changed rule) and re-checks it with the same `validateRoster`.
+  That is how changes are handled without rebuilding by hand.
+
+### Scheduling engine (the core)
+
+- Plain TypeScript functions in `src/lib/scheduler`, with no database, network or UI code:
+  `calendar` (which days each brand-process needs cover), `availability` (leave, comp-offs,
+  unavailable days), `weeklyOffs` (who is off when), `assignWork` (who works where),
+  `validate` (all 9 conflict types), `suggestBackup` and `suggestDayOff` (ranked fixes).
+- **Deterministic:** the same data always gives the same roster. No AI makes scheduling decisions.
+- **One validator for everything:** generation, hand edits, Assign, Give day off, and the re-check
+  on every page all call `validateRoster`.
+
+### Database
+
+- **Supabase Postgres**, schema in `supabase/migrations`. **16 tables:** `pods`, `employees`,
+  `brands`, `processes`, `brand_processes` (each brand's process with its own calendar, minimum
+  staff and day rules), `assignments` (who covers which brand-process, primary or backup),
+  `holidays`, `coverage_overrides`, `leaves`, `comp_offs`, `availability`, `rosters`,
+  `roster_entries` (one row per person per day), `conflicts`, `activity_log`, `company_settings`.
+- **5 SQL functions** do multi-row writes as single transactions: `save_roster_draft`,
+  `publish_roster`, `save_manual_edit`, `replace_roster_conflicts`, `reset_demo_data`.
+- Foreign keys, unique constraints (one entry per person per day per roster) and indexes on the
+  roster's hot paths. **Row Level Security is on for every table**; only the server's secret key
+  can read or write.
+- Each roster has a **version** that goes up on every change, so an edit sent from an out-of-date
+  page is refused instead of overwriting someone else's work.
+
+### AI (optional) and hosting
+
+- **AI suggestion** (`src/server/ai/groq.ts`, Groq free tier): explains one conflict and recommends
+  one of the engine's own fixes. It never changes the roster. Details are in the security table below.
+- **Hosting:** the app runs on **Vercel**, with server functions in Mumbai (`bom1`) next to the
+  **Supabase** database. No login is needed for the demo.
 
 ## Security and code quality
 
