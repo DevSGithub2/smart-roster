@@ -50,8 +50,8 @@ Vercel functions run in Mumbai next to the database.
 
 ## Quality
 
-187 unit tests (engine scenarios F1, F2, B1–B5, D1–D8, determinism, the real demo month, views,
-forms, data mapping, fixes). 38 browser tests (Playwright) click through the real app, on a local
+192 unit tests (engine scenarios F1, F2, B1–B5, D1–D8, determinism, the real demo month, views,
+forms, data mapping, fixes). 39 browser tests (Playwright) click through the real app, on a local
 build or the live deployment: the manager's month, fixing every demo error and publishing clean,
 every view, every page at phone widths. Mutation checks
 prove both suites catch real bugs. Strict TypeScript with no `any`.

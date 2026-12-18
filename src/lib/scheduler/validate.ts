@@ -22,7 +22,9 @@ import type {
 /**
  * Approved leave, comp-offs and unavailable days are hard facts. If the roster still shows someone
  * working or on a public holiday on such a day (e.g. leave approved after generation), they are
- * treated as away, so they are neither counted as cover nor suggested as cover.
+ * treated as away, so they are neither counted as cover nor suggested as cover. The reverse holds
+ * too: if the roster shows an absence that no longer exists (the leave was cancelled or rejected
+ * after generation), the person is free again (see `freedStatus`).
  */
 function reconcile(ctx: SchedulerContext, entries: RosterEntry[]): RosterEntry[] {
   return (
@@ -33,6 +35,10 @@ function reconcile(ctx: SchedulerContext, entries: RosterEntry[]): RosterEntry[]
         // Replace any "working" entry on a day of approved absence with that absence.
         const away = ctx.absences.get(e.employeeId)?.get(e.date);
         if (away && !OFF_STATUSES.has(e.status)) return { ...e, status: away, brandProcessIds: [] };
+        // An absence the generator wrote whose leave or unavailable day is gone: free the person.
+        if (!away && !e.isManualOverride && ABSENCE_STATUSES.has(e.status)) {
+          return { ...e, status: freedStatus(ctx, e.date), brandProcessIds: [] };
+        }
         // A saved roster can still list a brand-process that was paused or deleted after it was
         // made. Nobody needs to cover it any more, so it must not count toward the person's daily
         // limit or their shifts (it has no shift, which used to read as a false SHIFT_CLASH).
@@ -42,9 +48,28 @@ function reconcile(ctx: SchedulerContext, entries: RosterEntry[]): RosterEntry[]
   );
 }
 
+// The statuses that come from a leave, comp-off or unavailable-day record.
+const ABSENCE_STATUSES: ReadonlySet<RosterEntry["status"]> = new Set([
+  "LEAVE",
+  "COMP_OFF",
+  "UNAVAILABLE",
+]);
+
 /**
- * The roster as the checker sees it: approved absences win, inactive people and paused or deleted
- * brand-processes drop out. Publishing credits comp-offs from this, so nobody earns one for a
+ * What a day becomes when its absence is cancelled after generation (PDF §3F: "approved leaves may
+ * change"). Nothing is assigned automatically (the manager decides who covers what): on a public
+ * holiday the person is simply off for it, otherwise they are working with nothing assigned, shown
+ * as "• free to cover", so Fix it can suggest them. The checker then reports anything that follows,
+ * e.g. a stretch of too many days in a row, with its usual fix. A cell the manager set by hand is
+ * never touched.
+ */
+function freedStatus(ctx: SchedulerContext, date: string): RosterEntry["status"] {
+  return ctx.holidays.has(date) ? "HOLIDAY" : "WORK";
+}
+
+/**
+ * The roster as the checker sees it: approved absences win, cancelled ones free the person again,
+ * inactive people and paused or deleted brand-processes drop out. Publishing credits comp-offs from this, so nobody earns one for a
  * holiday they are now on leave for.
  */
 export function reconcileRoster(input: SchedulerInput, entries: RosterEntry[]): RosterEntry[] {

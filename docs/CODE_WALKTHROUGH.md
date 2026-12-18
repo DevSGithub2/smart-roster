@@ -497,12 +497,16 @@ gaps; the validator reports them and _suggests_ people, and the manager decides.
 just generated, edited by hand, or generated before a new leave was approved. It never changes the
 roster; it only reports.
 
-1. **`reconcile`** ([27-43](../src/lib/scheduler/validate.ts#L27-L43)): if the saved roster shows
+1. **`reconcile`** ([29-49](../src/lib/scheduler/validate.ts#L29-L49)): if the saved roster shows
    someone working on a day they now have approved leave, treat them as away. This is how a late
-   leave shows up straight away (F3). It also drops people no longer active, and brand-processes
+   leave shows up straight away (F3). The reverse too: if the roster shows a leave, comp-off or
+   unavailable day that is no longer on record (cancelled after generation), the person is free
+   again (`freedStatus`, [66-68](../src/lib/scheduler/validate.ts#L66-L68): a holiday on a public
+   holiday, otherwise working with nothing assigned, "• free to cover"); a cell the manager set by
+   hand is left alone. It also drops people no longer active, and brand-processes
    paused or deleted since the roster was made (they need no cover, so they must not count toward
    anyone's daily limit or shifts). `reconcileRoster`
-   ([49-52](../src/lib/scheduler/validate.ts#L49-L52)) exposes this for Publish (5.1).
+   ([75-77](../src/lib/scheduler/validate.ts#L75-L77)) exposes this for Publish (5.1).
 2. **Coverage** (`computeCoverage` in [coverage.ts](../src/lib/scheduler/coverage.ts#L8-L35)): for
    every required day and brand-process, count who covers it → `MET` / `SHORT` / `UNCOVERED` (C3).
 3. **Coverage conflicts** (`coverageConflicts`, [96-132](../src/lib/scheduler/validate.ts#L96-L132)):
@@ -1025,7 +1029,7 @@ code:
 
 ## 9. Tests
 
-**Unit tests (Vitest)**, run with `npm test`. There are 187 of them, and they finish in about a
+**Unit tests (Vitest)**, run with `npm test`. There are 192 of them, and they finish in about a
 second, because the engine is pure.
 
 | File                                                                                                                                                                                                                                                                       | What it proves                                                                               |

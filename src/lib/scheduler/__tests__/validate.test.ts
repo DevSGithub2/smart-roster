@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 import { earnedCompOffs } from "../compOffs";
 import { weekdayOf } from "../dates";
 import { generateRoster } from "../generate";
+import { conflictKey } from "../summary";
+import { suggestDayOff } from "../suggestDayOff";
 import type { Assignment, Conflict, Leave, RosterEntry, SchedulerInput } from "../types";
 import { reconcileRoster, validateRoster } from "../validate";
 import { brandProcess, employee, JAN_HOLIDAYS, schedulerInput } from "./fixtures";
@@ -419,6 +421,57 @@ describe("validateRoster on the demo dataset (January 2027)", () => {
       conflicts.filter((c) => c.severity === "warning").map((c) => c.type),
     );
     expect(warningTypes).toEqual(new Set(["PREFERENCE_VIOLATED", "MULTI_BRAND_GAP"]));
+  });
+
+  // PDF §3F: "approved leaves may change". The roster was generated with Priya Sharma's leave on
+  // 18–19 Jan; the leave is then deleted. She must show as free again, not stay on leave.
+  describe("an approved leave cancelled after generation", () => {
+    const input = seedSchedulerInput();
+    const { entries } = generateRoster(input);
+    const priya = input.employees.find((e) => e.name === "Priya Sharma")!;
+    const cancelled: SchedulerInput = {
+      ...input,
+      leaves: input.leaves.filter(
+        (l) => !(l.employeeId === priya.id && l.startDate === "2027-01-18"),
+      ),
+    };
+    const day = (list: RosterEntry[], date: string): RosterEntry =>
+      list.find((e) => e.employeeId === priya.id && e.date === date)!;
+
+    it("frees the person: the day becomes free to cover, with nothing assigned", () => {
+      expect(day(entries, "2027-01-18").status).toBe("LEAVE");
+      const now = day(reconcileRoster(cancelled, entries), "2027-01-18");
+      expect(now.status).toBe("WORK");
+      expect(now.brandProcessIds).toEqual([]);
+    });
+
+    it("on a public holiday the freed day is a holiday, not work", () => {
+      const onHoliday = entries.map((e) =>
+        e.employeeId === priya.id && e.date === "2027-01-26"
+          ? { ...e, status: "LEAVE" as const, brandProcessIds: [] }
+          : e,
+      );
+      expect(day(reconcileRoster(cancelled, onHoliday), "2027-01-26").status).toBe("HOLIDAY");
+    });
+
+    it("keeps a leave the manager set by hand", () => {
+      const manual = entries.map((e) =>
+        e.employeeId === priya.id && e.date === "2027-01-18" ? { ...e, isManualOverride: true } : e,
+      );
+      expect(day(reconcileRoster(cancelled, manual), "2027-01-18").status).toBe("LEAVE");
+    });
+
+    // Without the leave Priya works 12 days in a row (12–23 Jan). That is real, so it is flagged as
+    // an error, and the usual fix (a day off with cover) is offered for it.
+    it("reports what follows, with a fix: the stretch is now too long", () => {
+      const before = new Set(validateRoster(input, entries).conflicts.map(conflictKey));
+      const added = validateRoster(cancelled, entries).conflicts.filter(
+        (c) => c.severity === "error" && !before.has(conflictKey(c)),
+      );
+      expect(added.map((c) => c.type)).toEqual(["TOO_MANY_CONSECUTIVE_DAYS"]);
+      expect(added[0].employeeId).toBe(priya.id);
+      expect(suggestDayOff(cancelled, entries, added[0]).length).toBeGreaterThan(0);
+    });
   });
 
   // PDF §3F: "brands may introduce new operating requirements". The saved roster is re-checked

@@ -2,7 +2,8 @@
 // What: Simulates a manager's month from the freshly reset demo: follows the links on each error to
 //       the right page, fixes every red error from the Overview (cover gaps with Assign, Nikhil
 //       Verma's 8 days in a row with Give day off), publishes a clean roster, then absorbs a late
-//       leave and fixes that too. Also checks the search box on the Manage pages and the Guide.
+//       leave and fixes that too, and cancels a leave to check the person is freed again. Also
+//       checks the search box on the Manage pages and the Guide.
 // Why:  Proves no error is a dead end: every one can be fixed in the app, the roster really changes,
 //       and a valid roster publishes without the "Publish anyway" warning.
 
@@ -136,6 +137,29 @@ test("a late leave is flagged at once and fixed from the Overview", async ({ pag
   await assignFirst(page, "Lumen Skincare · ACC needs 1 person on Wed 20 Jan");
   await assignFirst(page, "Lumen Skincare · CS needs 1 person on Wed 20 Jan");
   await expect(page.getByText(/No errors: every required day is covered/)).toBeVisible();
+});
+
+// PDF §3F "approved leaves may change": deleting Priya Sharma's 18–19 Jan leave frees Priya in the
+// saved roster at once (no regeneration), and the long stretch that follows is flagged with its fix
+// (8 days here, 12–19 Jan, because the late leave above already gives Priya 20 Jan off).
+test("a cancelled leave frees the person again and the stretch it causes is flagged", async ({
+  page,
+}) => {
+  await page.goto(`/leaves?month=${DEMO.month}&q=Priya`);
+  await visible(
+    page.getByRole("button", { name: "Remove Priya Sharma's leave from 2027-01-18" }),
+  ).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
+  await expect(toast(page, /./)).toBeVisible();
+
+  await page.goto(`/roster?month=${DEMO.month}`);
+  await waitForContent(page);
+  const cell = page.locator('tr[data-name="Priya Sharma"] button[data-date="2027-01-18"]');
+  await expect(cell).toHaveAttribute("data-status", "WORK");
+
+  await page.goto(OVERVIEW);
+  const stretch = conflict(page, /Priya Sharma works \d+ days in a row/);
+  await expect(stretch.getByText(/Fix it: choose a day off for Priya Sharma/)).toBeVisible();
 });
 
 test("the search box finds rows on a Manage page", async ({ page }) => {

@@ -61,7 +61,7 @@ flowchart TD
 
 - **Engine is pure**: `generateRoster(input) → entries + coverage + conflicts` and
   `validateRoster(input, entries) → coverage + conflicts`. No database or UI code. That makes it
-  deterministic (same input, same roster) and unit-tested (187 tests, including mutation checks) and browser-tested (38 flows in Chromium).
+  deterministic (same input, same roster) and unit-tested (192 tests, including mutation checks) and browser-tested (39 flows in Chromium).
 - **One validator for everything**: generation, manual edits, "Apply suggestion", and the live
   re-check on every page load all call the same `validateRoster`.
 - **Server-only data access**: the browser never talks to Supabase. Writes go through Zod-checked
@@ -99,6 +99,11 @@ validation are separate, an exact solver (CP-SAT) could replace the greedy step 
 (coverage, leave, weekly-off entitlement, days in a row, capacity, shift) are **errors**. Preferences are
 **warnings**, shown on screen as grey **Notes** (only red is an alarm), and each says why the
 preference lost (e.g. "client coverage takes priority").
+Changes after generation (a new leave, a cancelled leave, a brand needing more people, a paused
+brand) are applied to the **saved** roster every time it is shown and re-checked with the same
+function: a new leave turns the person's day into a gap with cover suggestions, a cancelled one
+frees them again, and a raised requirement flags each day that is now short. Nothing is rebuilt by
+hand, and nothing is rewritten without the manager.
 
 **3. How are single-resource and multi-employee brands handled?**
 The same way. A "single-resource brand" is not a special type, just a brand where one person is
@@ -187,12 +192,12 @@ npm run dev                  # http://localhost:3000, then press Generate
 ### Browser tests
 
 `npm run test:e2e` builds the app, starts it on port 3100 and clicks through it in Chromium
-(`e2e/`, 38 tests). It covers:
+(`e2e/`, 39 tests). It covers:
 
 - **The manager's month:** generate, validate, fix a gap with a suggested backup, edit a cell,
   add and remove a late leave, edit a table row, publish with open errors.
 - **Fixing everything:** follow each error's links to the right page, fix all six demo errors from
-  the Overview (Assign, Give day off), publish a clean roster, fix a late leave; search; the Guide.
+  the Overview (Assign, Give day off), publish a clean roster, fix a late leave, cancel a leave (the person is freed again); search; the Guide.
 - **Every roster view** (company, pod, brand, process, employee) and the CSV export.
 - **Every page at 360–1440 px**, failing if a page scrolls sideways.
 

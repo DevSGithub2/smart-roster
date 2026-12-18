@@ -888,3 +888,27 @@ single-resource brands, separate- and shared-process brands, F1 and F2 cases).
 - **Still Dev's:** demo video (P3), LinkedIn link (P5), sending the email. Optional and not built:
   AI explanations of conflicts (bold in the PDF's optional list), plan comparison, approval
   workflow.
+
+## Cancelled leave frees the person; PDF check gaps closed (2026-12-18) ✅
+
+Dev asked to fix every gap from the PDF check except the demo video and the LinkedIn link.
+
+- **Cancelled leave (PDF §3F "approved leaves may change"):** `reconcile` in `validate.ts` now
+  works both ways. A Leave, Comp-off or Unavailable cell the generator wrote whose record is gone
+  (deleted, or no longer approved) frees the person at once, without regenerating: a holiday on a
+  public holiday, otherwise working with nothing assigned ("•", free to cover). Nothing is assigned
+  automatically; a cell the manager set by hand is kept. What follows is checked as usual: deleting
+  Priya Sharma's 18–19 Jan leave makes a 12-day stretch, flagged with the Give day off fix.
+  ASSUMPTIONS L7.
+- **Requirement change after generation:** already worked; a unit test now proves it (previous
+  entry).
+- Tests: 192 unit tests (5 new: cancelled leave ×4, raised requirement), 39 browser tests (new:
+  delete a leave on the Leaves page → the roster cell is free → the Overview flags the stretch with
+  its fix); 41/41 browser steps. `workRunLimit.test.ts` now puts its leave and comp-off on record,
+  as the generator always does.
+- Not built, by choice (optional in the PDF): AI explanations (needs Dev's Anthropic API key in
+  Vercel; Dev to decide), plan comparison and approval workflow (the PDF puts reliability first).
+- Docs: README (Q2 now covers every kind of change; counts), ASSUMPTIONS L7, APPROACH, CODE_WALKTHROUGH
+  4.x reconcile, VIDEO_SCRIPT counts.
+
+**Next step:** Dev records the demo video and adds the LinkedIn and video links.

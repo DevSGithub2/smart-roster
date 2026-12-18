@@ -92,7 +92,27 @@ describe("the validator reports a stretch over the limit", () => {
       HOLIDAY: ["2027-01-20"],
       WEEKLY_OFF: ["2027-01-27"],
     });
-    expect(tooLong(validateRoster(one(), entries).conflicts)).toEqual([]);
+    // The leave and comp-off are on record, as they are when the generator writes them (a saved
+    // absence with no record behind it is treated as cancelled, and the person as working).
+    const input = one({
+      leaves: [
+        {
+          employeeId: "x",
+          startDate: "2027-01-06",
+          endDate: "2027-01-06",
+          type: "planned",
+          status: "approved",
+        },
+        {
+          employeeId: "x",
+          startDate: "2027-01-13",
+          endDate: "2027-01-13",
+          type: "comp_off",
+          status: "approved",
+        },
+      ],
+    });
+    expect(tooLong(validateRoster(input, entries).conflicts)).toEqual([]);
   });
 
   it("uses the limit set for the company", () => {
