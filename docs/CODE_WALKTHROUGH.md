@@ -897,7 +897,10 @@ All five views share one path:
      brand-process.
 5. **Drawing it**: [RosterGrid.tsx](../src/components/roster/RosterGrid.tsx), a server component.
    It's an HTML `<table>`. The name column and date row are `sticky`, so they stay visible while you
-   scroll. Every cell is a `<button>` carrying `data-date`, `data-status`, `data-bps`
+   scroll. Each cell's tooltip text sits in a `data-tip` attribute;
+   [GridTooltip.tsx](../src/components/roster/GridTooltip.tsx) (one small client component for the
+   whole grid) shows it the moment the pointer or keyboard reaches the cell. The browser's own
+   `title` tooltip waited 1–2 seconds, and a page can't shorten that. Every cell is a `<button>` carrying `data-date`, `data-status`, `data-bps`
    ([165-182](../src/components/roster/RosterGrid.tsx#L165-L182)). Sundays, holidays and today are
    shaded (`dayShade`, [224-229](../src/components/roster/RosterGrid.tsx#L224-L229)); a highlighted
    day from a fix link is amber and wins over the others (`shade`, line 31).

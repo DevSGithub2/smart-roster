@@ -8,12 +8,14 @@ import Link from "next/link";
 import type { GridDay, RosterView } from "@/lib/roster/types";
 import { cn } from "@/lib/utils";
 import { GridEditor, type EditOptions, type GridFocus } from "./GridEditor";
+import { GridTooltip } from "./GridTooltip";
 import { CELL_CLASS, COVERAGE_STYLE } from "./statusStyles";
 
 /**
  * The month as a table: one row per employee, one column per day, then a coverage row per
  * brand-process (✓ met · ⚠ short · ✕ uncovered). Sticky names and dates keep it readable when
- * scrolled (CLAUDE.md §12). Server-rendered: tooltips are native titles, so no JS per cell.
+ * scrolled (CLAUDE.md §12). Server-rendered: each cell's detail is a data-tip that GridTooltip
+ * shows at once on hover, so there is still no JS per cell.
  */
 export function RosterGrid({
   view,
@@ -32,97 +34,104 @@ export function RosterGrid({
     day.date === focus?.date ? "bg-amber-200/60 dark:bg-amber-500/20" : dayShade(day);
   return (
     <GridEditor options={editOptions} focus={focus}>
-      <div className="bg-card relative max-h-[72vh] overflow-auto rounded-xl border">
-        <table className="w-full border-separate border-spacing-0 text-xs">
-          {/* A hidden caption that explains the cell codes to screen-reader users. */}
-          <caption className="sr-only">
-            {view.title} roster. Rows are employees, columns are days. Cell codes: a number is how
-            many brand-processes the person covers, Off is a weekly off, L leave, CO comp-off, H
-            public holiday, NA unavailable. Coverage rows: ✓ covered, ⚠ short, ✕ uncovered, · not an
-            operating day.
-          </caption>
-          {/* Header row, sticky to the top. Its first cell is also sticky to the left, so
+      <GridTooltip>
+        <div className="bg-card relative max-h-[72vh] overflow-auto rounded-xl border">
+          <table className="w-full border-separate border-spacing-0 text-xs">
+            {/* A hidden caption that explains the cell codes to screen-reader users. */}
+            <caption className="sr-only">
+              {view.title} roster. Rows are employees, columns are days. Cell codes: a number is how
+              many brand-processes the person covers, Off is a weekly off, L leave, CO comp-off, H
+              public holiday, NA unavailable. Coverage rows: ✓ covered, ⚠ short, ✕ uncovered, · not
+              an operating day.
+            </caption>
+            {/* Header row, sticky to the top. Its first cell is also sticky to the left, so
               "Employee" stays in the corner. */}
-          <thead className="bg-card sticky top-0 z-20">
-            <tr>
-              <th
-                scope="col"
-                className="bg-card sticky left-0 z-30 min-w-48 border-b px-3 text-left"
-              >
-                Employee
-              </th>
-              {view.days.map((d) => (
+            <thead className="bg-card sticky top-0 z-20">
+              <tr>
                 <th
-                  key={d.date}
                   scope="col"
-                  data-day={d.date}
-                  title={d.holiday ?? undefined}
-                  className={cn("min-w-9 border-b px-0 py-1.5 text-center font-normal", shade(d))}
+                  className="bg-card sticky left-0 z-30 min-w-48 border-b px-3 text-left"
                 >
-                  <span className="text-muted-foreground block text-[10px]">{d.weekday}</span>
-                  <span className={cn("block font-semibold", d.isToday && "text-primary")}>
-                    {d.dayOfMonth}
-                  </span>
-                  {d.holiday && <span className="sr-only">, holiday: {d.holiday}</span>}
+                  Employee
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {/* One block of rows per group (a pod, or primaries and backups on a brand view). */}
-            {view.groups.map((group) => (
-              <GroupRows
-                key={group.id}
-                group={group}
-                days={view.days}
-                columns={columns}
-                shade={shade}
-              />
-            ))}
-            <tr>
-              <th
-                scope="row"
-                className="bg-card sticky left-0 border-t px-3 py-1.5 text-left font-medium"
-              >
-                Working
-              </th>
-              {/* Totals row: how many people in this view work each day (E6). */}
-              {view.workingPerDay.map((n, i) => (
-                <td
-                  key={view.days[i].date}
-                  className={cn("border-t text-center tabular-nums", shade(view.days[i]))}
-                >
-                  {n}
-                </td>
-              ))}
-            </tr>
-            {view.coverage.length > 0 && (
-              <SectionRow columns={columns} title="Coverage by brand-process" />
-            )}
-            {/* One coverage row per brand-process: ✓ met, ⚠ short, ✕ uncovered, · closed.
-                Hovering shows who covers it. */}
-            {view.coverage.map((row) => (
-              <tr key={row.id}>
-                <th scope="row" className="bg-card sticky left-0 px-3 py-1 text-left font-normal">
-                  <Link href={row.href} className="hover:underline">
-                    {row.label}
-                  </Link>
-                </th>
-                {row.cells.map((cell, i) => {
-                  const style = COVERAGE_STYLE[cell.state];
-                  return (
-                    <td key={view.days[i].date} className={cn("p-0.5", shade(view.days[i]))}>
-                      <span title={cell.title} className={cn("coverage-cell", style.className)}>
-                        {style.symbol}
-                      </span>
-                    </td>
-                  );
-                })}
+                {view.days.map((d) => (
+                  <th
+                    key={d.date}
+                    scope="col"
+                    data-day={d.date}
+                    data-tip={d.holiday ?? undefined}
+                    className={cn("min-w-9 border-b px-0 py-1.5 text-center font-normal", shade(d))}
+                  >
+                    <span className="text-muted-foreground block text-[10px]">{d.weekday}</span>
+                    <span className={cn("block font-semibold", d.isToday && "text-primary")}>
+                      {d.dayOfMonth}
+                    </span>
+                    {d.holiday && <span className="sr-only">, holiday: {d.holiday}</span>}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {/* One block of rows per group (a pod, or primaries and backups on a brand view). */}
+              {view.groups.map((group) => (
+                <GroupRows
+                  key={group.id}
+                  group={group}
+                  days={view.days}
+                  columns={columns}
+                  shade={shade}
+                />
+              ))}
+              <tr>
+                <th
+                  scope="row"
+                  className="bg-card sticky left-0 border-t px-3 py-1.5 text-left font-medium"
+                >
+                  Working
+                </th>
+                {/* Totals row: how many people in this view work each day (E6). */}
+                {view.workingPerDay.map((n, i) => (
+                  <td
+                    key={view.days[i].date}
+                    className={cn("border-t text-center tabular-nums", shade(view.days[i]))}
+                  >
+                    {n}
+                  </td>
+                ))}
+              </tr>
+              {view.coverage.length > 0 && (
+                <SectionRow columns={columns} title="Coverage by brand-process" />
+              )}
+              {/* One coverage row per brand-process: ✓ met, ⚠ short, ✕ uncovered, · closed.
+                Hovering shows who covers it (data-tip); screen readers get the same text. */}
+              {view.coverage.map((row) => (
+                <tr key={row.id}>
+                  <th scope="row" className="bg-card sticky left-0 px-3 py-1 text-left font-normal">
+                    <Link href={row.href} className="hover:underline">
+                      {row.label}
+                    </Link>
+                  </th>
+                  {row.cells.map((cell, i) => {
+                    const style = COVERAGE_STYLE[cell.state];
+                    return (
+                      <td key={view.days[i].date} className={cn("p-0.5", shade(view.days[i]))}>
+                        <span
+                          role="img"
+                          aria-label={cell.title}
+                          data-tip={cell.title}
+                          className={cn("coverage-cell", style.className)}
+                        >
+                          {style.symbol}
+                        </span>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </GridTooltip>
     </GridEditor>
   );
 }
@@ -164,7 +173,8 @@ function GroupRows({
             <td key={days[i].date} className={cn("p-0.5", shade(days[i]))}>
               <button
                 type="button"
-                title={`${cell.title} · click to edit`}
+                data-tip={`${cell.title} · click to edit`}
+                aria-label={`${cell.title} · click to edit`}
                 data-date={days[i].date}
                 data-status={cell.status}
                 data-bps={

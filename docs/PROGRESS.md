@@ -856,3 +856,15 @@ VIDEO_SCRIPT, CLAUDE.md §12.
 
 **Next step:** record the demo video (P3), add the LinkedIn and video links (P5), send the
 submission email. Optional: Explain with AI.
+
+## Instant roster tooltips (2026-12-18) ✅
+
+Dev: hovering a roster cell took 2–3 seconds to show what the person is doing. The grid used the
+browser's `title` tooltips, whose delay a page cannot change. Now each cell carries its text in
+`data-tip`, and `components/roster/GridTooltip.tsx` (one client wrapper, one listener for the whole
+grid, no JS per cell) shows it at once on hover or keyboard focus, above the cell (below it near the
+top), and hides it on scroll or when the pointer leaves. Cells and coverage symbols got an
+`aria-label` with the same text, so screen readers keep it. Checked: typecheck, lint, 187 unit
+tests, build; in Chromium the tooltip appeared about 90 ms after hovering (screenshot checked);
+browser tests 40/40 (one earlier run had a one-off timeout on a slow database moment; that test then
+passed 5 out of 5).
