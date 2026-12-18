@@ -11,35 +11,42 @@ and pods. Built for the Datastraw Tech Internship assessment.
 
 ## Try it in 3 minutes
 
+0. **New here?** Open **Guide** in the sidebar: the idea in one picture, a 10-stop tour of the
+   demo month with a button to each place, how the engine decides, and a glossary.
 1. **Overview**: January 2027 is already generated: 99.4% of required days covered, 6 errors and
-   45 notes, each explained. Press **Generate** to rebuild it (about 20 ms of engine time).
+   45 notes. Each error says what is wrong, **how to fix it**, and links to the exact page where
+   that is done. Press **Generate** to rebuild it (about 20 ms of engine time).
 2. **Roster**: switch between Company, Pod, Brand, Process and Employee views. Coverage rows show
    ✓ / ⚠ / ✕ per brand-process per day. Try _Brand → Saffron Kitchen_ (CS every day, ACC closed on
    Sundays and holidays) and _Brand → Kora Activewear_ (3 people, separate processes).
 3. **Fix a gap (F1)**: on the Overview, open _Inkwell Books · CS, Wed 6 Jan_ → _Fix it_ →
    **Assign** the first suggested person. The toast reports "1 resolved, 0 new".
+   **Too many days in a row**: under _Nikhil Verma_, open _Fix it: choose a day off_ →
+   **Give day off**: he gets a day off and someone covers his work. Fix all six errors this way and
+   **Publish** goes through with no warning.
 4. **Handle a change (F3)**: _Leaves & comp-offs_ → add an approved leave for Priya Sharma on
    20 Jan. Back on the Overview, Lumen Skincare's gaps appear straight away, with suggested backups.
    No regeneration is needed.
 5. **Edit a cell (E7)**: click any cell in a roster grid, change it, and see what the edit fixed or broke.
-6. **Publish**: with open errors you must confirm "Publish anyway".
+6. **Publish**: with open errors you must confirm "Publish anyway"; with none it publishes at once.
 7. **Change a company rule**: _Coverage rules_ → _Company working-time rule_ sets the most days in a
    row anyone may work (default 6). Lower it and the Overview shows the new errors at once.
 8. **Reset demo data** (Overview) restores everything, including that limit.
 
 ## Features
 
-| Area                    | What you get                                                                                                                                                                                   |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Data (R1, A1–A5, S4)    | Employees, brands, processes, pods + leads, assignments (primary/backup), all editable in the UI with server-side validation; filters above every table                                        |
-| Rules (R2, B1–B7)       | Per brand-process operating calendar (365 days / holidays off / Sundays + holidays off / custom weekdays), min staff, weekday and date overrides; a company-wide limit on days worked in a row |
-| Availability (R3)       | Weekly-off count + preferred days per employee, leaves (only approved count), comp-offs (using one books the day off), one-off unavailable days, holidays                                      |
-| Generation (R4, C1–C5)  | Deterministic engine: weekly offs planned around coverage, primaries then listed backups, capacity and shift respected, comp-offs for holiday work                                             |
-| Conflicts (R6, D1–D8)   | 9 conflict types, red errors vs grey notes (soft warnings), plain-English cause + ranked cover suggestions; "Needs decision" when nobody can cover                                             |
-| Views (R5, E1–E6)       | Company, pod, brand, process, employee grids with sticky headers, conflict markers and daily coverage rows                                                                                     |
-| Changes (R7, R8, F1–F3) | Cell edits and "Assign" suggestions are validated with an impact report; any data change is re-checked live; hand edits survive regeneration                                                   |
-| Lifecycle               | Draft → Validate → Publish (confirmation if errors remain); CSV export; reset demo data                                                                                                        |
-| Notifications           | Bell in the header: history of every action (generated, published, edits, leaves added…) with its effect, unread count and cleared when the list is opened                                     |
+| Area                    | What you get                                                                                                                                                                                             |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data (R1, A1–A5, S4)    | Employees, brands, processes, pods + leads, assignments (primary/backup), all editable in the UI with server-side validation; filters above every table                                                  |
+| Rules (R2, B1–B7)       | Per brand-process operating calendar (365 days / holidays off / Sundays + holidays off / custom weekdays), min staff, weekday and date overrides; a company-wide limit on days worked in a row           |
+| Availability (R3)       | Weekly-off count + preferred days per employee, leaves (only approved count), comp-offs (using one books the day off), one-off unavailable days, holidays                                                |
+| Generation (R4, C1–C5)  | Deterministic engine: weekly offs planned around coverage, primaries then listed backups, capacity and shift respected, comp-offs for holiday work                                                       |
+| Conflicts (R6, D1–D8)   | 9 conflict types, red errors vs grey notes (soft warnings), plain-English cause, **how to fix** with one-click fixes (Assign cover; Give day off for too many days in a row) and links to the exact page |
+| Views (R5, E1–E6)       | Company, pod, brand, process, employee grids with sticky headers, conflict markers and daily coverage rows                                                                                               |
+| Changes (R7, R8, F1–F3) | Cell edits and "Assign" suggestions are validated with an impact report; any data change is re-checked live; hand edits survive regeneration                                                             |
+| Lifecycle               | Draft → Validate → Publish (confirmation if errors remain); CSV export; reset demo data                                                                                                                  |
+| Notifications           | Bell in the header: history of every action (generated, published, edits, leaves added…) with its effect, unread count, mark read one by one or all                                                      |
+| Easy to understand      | **Guide** page (tour of the demo month, how the engine decides, glossary); a **search box** and filters above every Manage table; fix links open the roster on the right day, highlighted                |
 
 ## How it works
 
@@ -54,7 +61,7 @@ flowchart TD
 
 - **Engine is pure**: `generateRoster(input) → entries + coverage + conflicts` and
   `validateRoster(input, entries) → coverage + conflicts`. No database or UI code. That makes it
-  deterministic (same input, same roster) and unit-tested (167 tests, including mutation checks) and browser-tested (30 flows in Chromium).
+  deterministic (same input, same roster) and unit-tested (187 tests, including mutation checks) and browser-tested (38 flows in Chromium).
 - **One validator for everything**: generation, manual edits, "Apply suggestion", and the live
   re-check on every page load all call the same `validateRoster`.
 - **Server-only data access**: the browser never talks to Supabase. Writes go through Zod-checked
@@ -114,7 +121,7 @@ Hard always beats soft: a preferred off day gives way to required coverage, and 
 it. When even the hard rules can't all be met (more coverage needed than people available), the
 engine does not hide it. It keeps every hard employee rule (no one is put to work on leave or
 beyond capacity) and reports the unmet coverage as a typed error: no coverage, understaffed, or
-an absence leaving a gap. Multi-brand impact gets its own conflict (D5). The limit on days in a row is handled the same way: coverage wins, and the stretch is reported as an error (in the demo, Nikhil Verma works 8 days in a row because nobody else can staff his brand before Sun 10 Jan). Publishing with open errors
+an absence leaving a gap. Multi-brand impact gets its own conflict (D5). The limit on days in a row is handled the same way: coverage wins, and the stretch is reported as an error (in the demo, Nikhil Verma works 8 days in a row: Nikhil is the only person on Hearth Candles, which runs Mon–Sat, so the only gap-free day off that week was Sun 10 Jan). The Overview then offers days off that fix it, each with someone covering Nikhil's work that day and each checked by the same validator to clear the error without adding a new one; the manager picks one. Publishing with open errors
 needs explicit confirmation and is marked "published with errors".
 
 **6. What is automated and what is left to humans?**
@@ -180,10 +187,12 @@ npm run dev                  # http://localhost:3000, then press Generate
 ### Browser tests
 
 `npm run test:e2e` builds the app, starts it on port 3100 and clicks through it in Chromium
-(`e2e/`, 27 tests). It covers:
+(`e2e/`, 38 tests). It covers:
 
 - **The manager's month:** generate, validate, fix a gap with a suggested backup, edit a cell,
   add and remove a late leave, edit a table row, publish with open errors.
+- **Fixing everything:** follow each error's links to the right page, fix all six demo errors from
+  the Overview (Assign, Give day off), publish a clean roster, fix a late leave; search; the Guide.
 - **Every roster view** (company, pod, brand, process, employee) and the CSV export.
 - **Every page at 360–1440 px**, failing if a page scrolls sideways.
 

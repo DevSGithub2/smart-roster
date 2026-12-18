@@ -797,3 +797,62 @@ screens did not say so.
 - Text only: no data, logic or engine change; browser-test selectors unaffected.
 - Checked: format, typecheck, lint, 167/167 unit tests, build; on a local build (read-only)
   screenshots of both pages at 1440 and 360 px, no sideways scroll, no console errors.
+
+## Every error has a fix: Give day off, fix links, search, Guide page (2026-12-18) ✅
+
+Dev asked: make every feature easy to reach; simulate the Overview's errors, fix them and check
+that the roster follows; make the UI understandable to anyone using it or explaining it; add a
+search bar to every Manage page; and let each error on the Overview lead to the exact page where it
+is fixed, so the roster can be published properly.
+
+**Built**
+
+- **Give day off** (`lib/scheduler/suggestDayOff.ts`, engine, pure): the fix for "too many days in
+  a row" and "weekly off missing". It tries each working day of the stretch (or week) on a copy,
+  adds the best cover for the person's work that day (same ranking as `suggestCover`), and keeps a
+  day only if `validateRoster` shows the error gone and **no new error**. Up to 3 options.
+  `editService.giveDayOff` works the option out again from fresh data, then saves the covers first
+  and the day off last, one transaction each: `saveManualEdit` now returns the new roster version,
+  so the saves chain. Every edit now goes through `applyChanges` (was `applyEdit`).
+- **How to fix + links** on every conflict (`lib/roster/conflictGuide.ts`, pure): one sentence of
+  advice plus links to the exact page: the brand's roster on that day, highlighted (`?day=`); the
+  person's roster with the cell open (`&edit=`); the Leaves page searched for the person (`?q=`);
+  Coverage rules searched for the brand, to add a backup; the company days-in-a-row limit
+  (`#company-rules`). `ConflictItem.tsx` was split out of `ConflictPanel.tsx`; `DayOffFinder.tsx`
+  loads the options when opened and `GiveDayOffButton.tsx` applies one.
+- **Search** on every Manage table (`FilteredTable.tsx`, `matchesSearch` in `lib/tableFilter.ts`,
+  `lib/nodeText.ts`): it searches what the row shows (names, not ids), every word in any order,
+  ignoring case and accents, with "Showing X of Y", Clear and a no-match row; `?q=` fills it from
+  a link.
+- **Guide page** (`/guide`, sidebar under Plan; "New here? Take the 5-minute tour" on the
+  Overview): the idea in one picture, a 10-stop tour of the demo month with requirement IDs and a
+  button to each place, how the engine decides (automatic vs the manager), and a glossary of every
+  word and symbol.
+
+**Simulated and fixed on the demo month:** all 6 errors fixed from the Overview alone (Assign cover
+for Inkwell Books · CS on 6, 13, 20 and 26 Jan and Quill Stationery · CS on 22 Jan; Give day off for
+Nikhil Verma) → "No errors", 946 of 946 covered, and Publish went through with no confirmation.
+Then a late leave (Priya Sharma, 20 Jan) → 2 new gaps → assigned → no errors again. Nikhil's
+stretch was not unavoidable after all: the generator only places the weekly offs a week owes (the
+3-day week of 1–3 Jan owes none, E4) and only uses listed people (D1). A manager can give an extra
+Sun 3 Jan off, with Farhan Qureshi (the listed backup) covering Copper Cookware · CS.
+
+**Performance finding:** the first version worked out the day-off options for every such error on
+every Overview load: about 0.1 s at the default limit of 6, but 10–17 s with the limit set to 4, 3
+or 2 (88–141 errors). The options are now worked out only when the manager opens "Fix it: choose a
+day off".
+
+**Checks:** format, typecheck, lint, 187 unit tests (20 new), build. Browser tests: 40/40 steps on
+the first version; after the on-demand change, one full run had a failure because someone pressed
+"Reset demo data" on the live site mid-run (activity log, 13:53 UTC), not a code fault, and
+`fix-everything.spec.ts` then passed 10/10. Screenshots at 1440 and 390 px, no console errors.
+
+**Checklist IDs strengthened:** C5 and D8 (each error says what to do and links there), R7/E7, R8/F3
+(the late-leave fix flow), A5/S4 (search on Manage tables), E6, T1 (the Guide helps explain it).
+
+Docs updated: README, ASSUMPTIONS (W9, E9 demo row), APPROACH, CODE_WALKTHROUGH (4.11b, 5.2, 5.3,
+6.1, 6.2, 7.4b, 7.5–7.8, 9, 10; line links remapped), CODE_MAP, DEMO_SCRIPT (optional scene 6b),
+VIDEO_SCRIPT, CLAUDE.md §12.
+
+**Next step:** record the demo video (P3), add the LinkedIn and video links (P5), send the
+submission email. Optional: Explain with AI.

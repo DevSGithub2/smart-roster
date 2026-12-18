@@ -61,9 +61,9 @@ What happens when the manager presses **Generate**:
 1. **Browser.** The button lives in
    [RosterActions.tsx](../src/components/layout/RosterActions.tsx#L55-L72). It calls
    `generateRosterAction(month)`.
-2. **Server action.** [features/roster/actions.ts:51-61](../src/features/roster/actions.ts#L51-L61)
+2. **Server action.** [features/roster/actions.ts:63-73](../src/features/roster/actions.ts#L63-L73)
    checks the month with Zod, then calls the service inside `run()`, which catches errors and
-   refreshes every page afterwards ([lines 30-43](../src/features/roster/actions.ts#L30-L43)).
+   refreshes every page afterwards ([lines 38-55](../src/features/roster/actions.ts#L38-L55)).
 3. **Service.** [rosterService.ts:40-54](../src/server/services/rosterService.ts#L40-L54):
    - loads the month's data and the existing roster **at the same time** (`Promise.all`);
    - keeps any cells the manager edited by hand (`lockedEntries`);
@@ -276,11 +276,13 @@ It's pure (no database calls), so it has its own unit tests.
   paged; optionally only from one date, for last month's tail), `getStoredConflictKeys`
   ([57-72](../src/server/db/rosters.ts#L57-L72): the last saved conflicts, used to count "new /
   resolved").
-- **Writes** ([lines 74-174](../src/server/db/rosters.ts#L74-L174)): `saveDraftRoster`,
+- **Writes** ([lines 74-175](../src/server/db/rosters.ts#L74-L175)): `saveDraftRoster`,
   `replaceConflicts` and `publishRoster` each call one SQL function from §2.4.
-  `saveManualEdit` ([159-173](../src/server/db/rosters.ts#L159-L173)) saves one edited cell with
+  `saveManualEdit` ([160-175](../src/server/db/rosters.ts#L160-L175)) saves one edited cell with
   `is_manual_override: true` so regeneration keeps it, replaces the conflicts, and moves a published
-  roster back to draft, **all in one transaction** (`save_manual_edit`). The caller passes the roster
+  roster back to draft, **all in one transaction** (`save_manual_edit`). It returns the roster's new
+  version, so a fix that changes several cells ("Give day off", §5.2) can save them one after
+  another. The caller passes the roster
   `version` its page was drawn from; if someone changed the roster since, the database refuses, and
   this file turns that into `StaleRosterError`
   ([147](../src/server/db/rosters.ts#L147)) so the manager is told to reload instead of overwriting.
@@ -552,6 +554,32 @@ Ties go to whoever isn't working a holiday, then whoever is least busy. At most 
 This is **F1**: "help the manager find a possible resolution". The manager clicks one; nothing is
 applied automatically.
 
+### 4.11b Fixing "too many days in a row": [suggestDayOff.ts](../src/lib/scheduler/suggestDayOff.ts)
+
+A coverage gap's fix is "someone covers it" (4.11). A rest-rule error (`TOO_MANY_CONSECUTIVE_DAYS`
+or `WEEKLY_OFF_MISSING`) is about one person, so its fix is "give them a day off, and let someone
+else do their work that day". `suggestDayOff`
+([38-72](../src/lib/scheduler/suggestDayOff.ts#L38-L72)) finds those days:
+
+1. **Which days could help** (`candidateDays`, [75-98](../src/lib/scheduler/suggestDayOff.ts#L75-L98)):
+   the working days of the stretch that is too long (or of the week missing its off).
+2. **Try each day on a copy** (`tryDayOff`, [104-139](../src/lib/scheduler/suggestDayOff.ts#L104-L139)):
+   the person is set to a weekly off; for each brand-process they covered that still needs someone,
+   the best person from `suggestCover` (4.11) takes it, worked out on the copy so earlier picks count
+   against capacity. If one has nobody, that day is dropped.
+3. **Prove it with the real checker**: the whole changed copy is run through `validateRoster`. A day
+   is kept only if the error is gone **and no new error appears**. So a "Give day off" button never
+   swaps one problem for another.
+4. The best 3 are kept: fewest people moved first, then the earliest day.
+
+In the demo, Nikhil Verma works Sat 2 – Sat 9 Jan (8 days, limit 6). The engine offers Sun 3 Jan
+(Farhan Qureshi, the listed backup, covers Copper Cookware · CS), Mon 4 or Tue 5 Jan (Divya Menon
+takes Hearth Candles · CS, which has no listed backup). Why didn't the generator do this itself? It
+only places the weekly offs a week owes: the 3-day stub week Fri 1 – Sun 3 Jan owes none
+(ASSUMPTIONS E4), and in the week of 4–10 Jan Nikhil is the only person on Hearth Candles · CS
+(Mon–Sat), so Sun 10 was the only day off that left no gap. An extra day off, or work for someone
+not listed on a brand (decision D1), is the manager's call, so it is offered, not applied.
+
 ### 4.12 Small helpers
 
 - [describe.ts](../src/lib/scheduler/describe.ts): shared wording ("Lumen Skincare · CS",
@@ -605,34 +633,52 @@ Folder: [`src/server/services/`](../src/server/services). A service runs the ste
 
 ### 5.2 [editService.ts](../src/server/services/editService.ts): manual changes (E7, R7, F1)
 
-Both edits go through `applyEdit` ([100-166](../src/server/services/editService.ts#L100-L166)):
+Every change goes through `applyChanges` ([156-225](../src/server/services/editService.ts#L156-L225)):
 
-1. check the date is in the month, the roster exists and the person is active (lines 110-121);
-2. load the month and the saved entries, and validate **before** the change (line 124);
-3. make the change and mark it `isManualOverride: true`, keeping only active brand-processes (a
-   hand-made request can't save made-up ids) (lines 127-139). Setting someone to **work** on a day
-   they have approved leave, a comp-off or an unavailable day is refused with a clear message
-   (`assertNotAway`, [91](../src/server/services/editService.ts#L91)), instead of being saved and
-   then silently ignored;
-4. validate **after** (line 143);
-5. save the cell, the conflicts and the draft status in **one transaction**, passing the roster
-   `version` the page was drawn from. If someone else changed the roster meanwhile, nothing is saved
-   and the manager is told to reload (lines 144-153, `StaleRosterError`);
-6. return the difference: how many conflicts it fixed, how many it created, and the first 3 new
-   messages (lines 155-165), so the manager sees the impact of the edit.
+1. load the roster, the month and the saved entries, and validate **before** the change
+   (lines 161-168);
+2. ask the caller which cells change (line 169): one for a cell edit or "Assign", several for "Give
+   day off";
+3. check every changed cell: the date is in the month, the person is active, only active
+   brand-processes are kept (a hand-made request can't save made-up ids), and it is marked
+   `isManualOverride: true` (lines 171-187). Setting someone to **work** on a day they have approved
+   leave, a comp-off or an unavailable day is refused with a clear message (`assertNotAway`,
+   [143](../src/server/services/editService.ts#L143)), instead of being saved and then silently
+   ignored;
+4. save each cell with the conflicts of the roster as it stands after it, in **one transaction per
+   cell**, passing the roster `version` the page was drawn from; each save returns the next version
+   for the following one. If someone else changed the roster meanwhile, nothing is saved and the
+   manager is told to reload (lines 189-212, `StaleRosterError`);
+5. return the difference: how many conflicts it fixed, how many it created, and the first 3 new
+   messages (lines 214-224), so the manager sees the impact.
 
-- `editCell` ([44-50](../src/server/services/editService.ts#L44-L50)): set one person's day.
-- `assignCover` ([53-77](../src/server/services/editService.ts#L53-L77)): "Apply suggestion". It
+- `editCell` ([48-58](../src/server/services/editService.ts#L48-L58)): set one person's day.
+- `assignCover` ([61-83](../src/server/services/editService.ts#L61-L83)): "Apply suggestion". It
   re-checks that the gap is still open and the person is still a valid suggestion (the page could
   be out of date if someone added a leave in the meantime).
+- `giveDayOff` ([90-112](../src/server/services/editService.ts#L90-L112)): the fix for "too many
+  days in a row". It works the options out again from today's data (4.11b), so a stale page can't
+  apply one that no longer holds, then saves the **covers first and the day off last**: if saving
+  ever stopped half way, the roster would only have extra cover, never a new gap.
 
 ### 5.3 [overviewService.ts](../src/server/services/overviewService.ts): the Overview page
 
-`getMonthOverview` ([69-104](../src/server/services/overviewService.ts#L69-L104)) counts the team,
+`getMonthOverview` ([87-122](../src/server/services/overviewService.ts#L87-L122)) counts the team,
 loads the roster and **re-validates it live** on every page load. That's why a newly added leave
 appears on the Overview immediately, without pressing anything (R8, F3). `describeConflicts`
-([107-142](../src/server/services/overviewService.ts#L107-L142)) swaps ids for names, so the page
-needs no lookups of its own.
+([125-177](../src/server/services/overviewService.ts#L125-L177)) swaps ids for names, so the page
+needs no lookups of its own, and adds **how to fix** each conflict from
+[lib/roster/conflictGuide.ts](../src/lib/roster/conflictGuide.ts) (pure, unit-tested): one sentence
+of advice and links to the exact page where it is fixed, e.g. "See Quill Stationery on this day"
+(the brand's roster with that day highlighted), "See Sneha Iyer's time off" (the Leaves page,
+already searched for Sneha), "Add a permanent backup for Inkwell Books" (Coverage rules, searched for
+the brand) or "Change the days-in-a-row limit".
+
+`findDaysOff` ([184-227](../src/server/services/overviewService.ts#L184-L227)) answers "Fix it:
+choose a day off" **only when the manager opens it**. Each option re-runs the full checker, which
+takes about 0.1 s for one error; doing it for every error on every page load would take 17 s if the
+limit were lowered to 2 (141 such errors in the demo month). It also groups the cover by person
+("Divya Menon covers Hearth Candles · CS and Copper Cookware · CS").
 
 ### 5.4 [rosterViewService.ts](../src/server/services/rosterViewService.ts): the roster views
 
@@ -673,7 +719,7 @@ The file starts with `"use server"`: these functions run on the server, but the 
 them. **Treat them like public API endpoints**: anyone could call them with anything.
 
 Each action follows the same three steps (e.g. `editCellAction`,
-[96-115](../src/features/roster/actions.ts#L96-L115)):
+[108-127](../src/features/roster/actions.ts#L108-L127)):
 
 1. **Check the input** with a Zod schema (`safeParse` never throws; it returns success or the
    error).
@@ -681,9 +727,12 @@ Each action follows the same three steps (e.g. `editCellAction`,
    `recordActivity` (see 5.6).
 3. **Return a plain result**: `{ ok: true, data }` or `{ ok: false, error: "friendly text" }`.
 
-`run()` ([30-43](../src/features/roster/actions.ts#L30-L43)) is shared: on success it calls
+`run()` ([38-55](../src/features/roster/actions.ts#L38-L55)) is shared: on success it calls
 `revalidatePath("/", "layout")`, which tells Next.js to refresh every page (they all show the
 roster). On failure it logs the real error on the server and shows the manager a friendly one.
+`giveDayOffAction` ([144-154](../src/features/roster/actions.ts#L144-L154)) is recorded in the bell
+like a cell edit. `findDaysOffAction` ([158-164](../src/features/roster/actions.ts#L158-L164)) only
+reads, so it passes `refresh = false`: nothing changed, so no page needs refreshing.
 
 ### 6.2 Roster input rules: [features/roster/schema.ts](../src/features/roster/schema.ts)
 
@@ -692,6 +741,8 @@ roster). On failure it logs the real error on the server and shows the manager a
   date, an allowed status, at most 20 brand-processes, and the date must be inside the month
   (`.refine`).
 - `assignCoverSchema`: the same idea for "Apply suggestion".
+- `dayOffSchema` and `findDaysOffSchema` ([53-70](../src/features/roster/schema.ts#L53-L70)): "Give
+  day off" and "choose a day off"; the error type must be one of the two rest-rule errors.
 
 ### 6.3 Management actions: [features/admin/actions.ts](../src/features/admin/actions.ts)
 
@@ -794,7 +845,8 @@ A client component (it needs clicks).
 that reads the month, calls `getMonthOverview`, then shows:
 
 - [HowItWorks](../src/components/overview/HowItWorks.tsx): the 4 steps (set up, Generate, fix red
-  errors, Publish) in plain words, shown before any data loads;
+  errors, Publish) in plain words, shown before any data loads, with a "New here? Take the 5-minute
+  tour" link to the Guide page (7.4b);
 - [StatCards](../src/components/overview/StatCards.tsx): employees, brands, coverage %, errors and
   warnings;
 - [RosterStatusBanner](../src/components/overview/RosterStatusBanner.tsx): draft or published, what
@@ -803,6 +855,19 @@ that reads the month, calls `getMonthOverview`, then shows:
 - [ConflictPanel](../src/components/roster/ConflictPanel.tsx): see 7.6;
 - or, with no roster yet, an [EmptyState](../src/components/layout/EmptyState.tsx) telling you to
   press Generate.
+
+### 7.4b Guide page: [guide/page.tsx](../src/app/%28dashboard%29/guide/page.tsx)
+
+A page for anyone seeing the app for the first time (a reviewer, a new manager, or you in the demo
+video), reached from the sidebar and from the Overview:
+
+- [GuideBasics.tsx](../src/components/guide/GuideBasics.tsx): the idea in one picture (when clients
+  need people → the engine ← when people can work), how the roster is made in 5 steps, what is
+  automatic and what the manager decides, and a glossary of every word and symbol (cell codes and
+  coverage symbols drawn with the grid's own colours). Text only, so it shows at once.
+- [GuideTour.tsx](../src/components/guide/GuideTour.tsx): a 10-stop tour of the demo month, each
+  with what to look for, the requirement IDs it answers, and a button to the exact page. Brand and
+  person links are looked up by name in the database, so they still work after a reset.
 
 ### 7.5 The roster views and the grid
 
@@ -813,9 +878,12 @@ All five views share one path:
    URL is a variable".
 2. [RosterPage.tsx](../src/components/roster/RosterPage.tsx): the frame, with a skeleton while
    loading.
-3. [RosterViewContent.tsx](../src/components/roster/RosterViewContent.tsx#L26-L82): loads the month
+3. [RosterViewContent.tsx](../src/components/roster/RosterViewContent.tsx#L28-L94): loads the month
    (`loadRosterMonth`), shows an empty state if there's no roster, otherwise builds the view and
-   draws the CSV button, the colour key (Legend, right above the grid) and the grid.
+   draws the CSV button, the colour key (Legend, right above the grid) and the grid. A fix link can
+   add `?day=2027-01-06` (that day is highlighted) and `&edit=<employee id>` (that person's cell
+   opens for editing); `focusFrom` ([131-139](../src/components/roster/RosterViewContent.tsx#L131-L139))
+   ignores anything that isn't a real date in the month.
 4. **Building the view** (pure functions, unit-tested):
    - [scope.ts `resolveScope`](../src/lib/roster/scope.ts#L23-L120) decides **who and what** the
      view shows. Company: everyone, grouped by pod. Pod: its team and its brands. Brand: its
@@ -830,8 +898,9 @@ All five views share one path:
 5. **Drawing it**: [RosterGrid.tsx](../src/components/roster/RosterGrid.tsx), a server component.
    It's an HTML `<table>`. The name column and date row are `sticky`, so they stay visible while you
    scroll. Every cell is a `<button>` carrying `data-date`, `data-status`, `data-bps`
-   ([153-170](../src/components/roster/RosterGrid.tsx#L153-L170)). Sundays, holidays and today are
-   shaded (`dayShade`, [212-217](../src/components/roster/RosterGrid.tsx#L212-L217)).
+   ([165-182](../src/components/roster/RosterGrid.tsx#L165-L182)). Sundays, holidays and today are
+   shaded (`dayShade`, [224-229](../src/components/roster/RosterGrid.tsx#L224-L229)); a highlighted
+   day from a fix link is amber and wins over the others (`shade`, line 31).
 
 ### 7.6 Editing a cell (E7)
 
@@ -839,9 +908,11 @@ A neat trick that keeps the page fast:
 
 - [GridEditor.tsx](../src/components/roster/GridEditor.tsx) is a **client** component wrapped around
   the **server-rendered** grid. Instead of giving 1,000 cells a click handler each, it puts **one**
-  `onClick` on the wrapper ([43-56](../src/components/roster/GridEditor.tsx#L43-L56)). When you
+  `onClick` on the wrapper ([79-86](../src/components/roster/GridEditor.tsx#L79-L86)). When you
   click, it finds which button was clicked (`closest("button[data-date]")`), reads the cell's
-  `data-*` values, and opens a side panel.
+  `data-*` values, and opens a side panel. When the page was opened from a fix link, a `useEffect`
+  ([66-77](../src/components/roster/GridEditor.tsx#L66-L77)) scrolls the highlighted day into the
+  middle of the grid and, with `edit=`, opens that person's cell straight away.
 - [CellEditForm.tsx](../src/components/roster/CellEditForm.tsx): pick a status, and for WORK tick
   which brand-processes to cover (assigned ones are listed; others under "Also cover…").
   **Save and re-check** calls `editCellAction`
@@ -849,7 +920,7 @@ A neat trick that keeps the page fast:
 - [impactText.ts](../src/components/roster/impactText.ts) shows the result: what it fixed, what it
   broke, and the first new problems in words (R7).
 
-### 7.7 Conflicts and "Apply suggestion" (D7, D8, F1)
+### 7.7 Conflicts and how to fix them (D7, D8, F1)
 
 [ConflictPanel.tsx](../src/components/roster/ConflictPanel.tsx):
 
@@ -857,17 +928,25 @@ A neat trick that keeps the page fast:
   is broken; grey notes (severity "warning" in the engine) = an employee's wish wasn't met, the
   roster is still valid. Only red is an alarm.
 - Errors are always shown; warnings are folded inside a `<details>`
-  ([64-80](../src/components/roster/ConflictPanel.tsx#L64-L80)) with the note "preferences overridden
-  to keep clients covered". That's the hard-vs-soft distinction (D7) made visible.
-- Conflicts are grouped by day ([95-97](../src/components/roster/ConflictPanel.tsx#L95-L97)).
-- A gap with no candidates gets a red **Needs decision** badge
-  ([126-140](../src/components/roster/ConflictPanel.tsx#L126-L140)): "clearly flagged for the
+  ([60-76](../src/components/roster/ConflictPanel.tsx#L60-L76)) with the note "for information; the
+  roster is still valid". That's the hard-vs-soft distinction (D7) made visible.
+- Conflicts are grouped by day ([91-93](../src/components/roster/ConflictPanel.tsx#L91-L93)).
+
+Each conflict is a [ConflictItem.tsx](../src/components/roster/ConflictItem.tsx): what is wrong, then
+a **How to fix** box, so no error is a dead end:
+
+- A gap with no candidates gets a red **Needs decision** badge (line 25): "clearly flagged for the
   manager" (D8).
 - A gap with candidates gets "Fix it: choose who covers", listing each person, the reason
-  ("Floater in the same pod") and spare capacity
-  ([158-195](../src/components/roster/ConflictPanel.tsx#L158-L195)).
-- [AssignCoverButton.tsx](../src/components/roster/AssignCoverButton.tsx) calls `assignCoverAction`,
+  ("Floater in the same pod") and spare capacity (`CoverOptions`,
+  [97-126](../src/components/roster/ConflictItem.tsx#L97-L126)).
+  [AssignCoverButton.tsx](../src/components/roster/AssignCoverButton.tsx) calls `assignCoverAction`,
   then shows the impact. One click, but the manager chose who.
+- "Too many days in a row" gets "Fix it: choose a day off for …":
+  [DayOffFinder.tsx](../src/components/roster/DayOffFinder.tsx) asks the server for the options the
+  first time it is opened (5.3), and [GiveDayOffButton.tsx](../src/components/roster/GiveDayOffButton.tsx)
+  applies one.
+- Below them, the links from `conflictGuide` (5.3) to the page where the fix is done.
 - [SeverityBadge.tsx](../src/components/roster/SeverityBadge.tsx) always pairs the colour with an
   icon and a word, so colour-blind users can tell them apart.
 
@@ -888,15 +967,19 @@ code:
   weekly off and capacity 4, [TeamSections.tsx:37-43](../src/components/admin/sections/TeamSections.tsx#L37-L43)),
   and the **filters** above the table (employees by pod and role,
   [TeamSections.tsx:33-36](../src/components/admin/sections/TeamSections.tsx#L33-L36)).
-- [AdminSection.tsx](../src/components/admin/AdminSection.tsx#L39-L138) draws the table with
+- [AdminSection.tsx](../src/components/admin/AdminSection.tsx#L40-L143) draws the table with
   **Add**, **Edit** and **Remove**. It binds the entity and row id into the server action
-  (`saveEntityAction.bind(null, entity, row.id)`, line 123).
-- **Filters** ("All pods ▾" above a table). [lib/tableFilter.ts](../src/lib/tableFilter.ts) is the
-  pure, unit-tested logic: each dropdown's choices come from the table's own rows (so a choice
-  never shows an empty table), and a row is shown when it matches every dropdown. AdminSection
-  works the choices out on the server, and
+  (`saveEntityAction.bind(null, entity, row.id)`, line 128).
+- **Search and filters** (a search box and "All pods ▾" above every table).
+  [lib/tableFilter.ts](../src/lib/tableFilter.ts) is the pure, unit-tested logic: each dropdown's
+  choices come from the table's own rows (so a choice never shows an empty table), a row is shown
+  when it matches every dropdown, and `matchesSearch` finds every typed word in any order, ignoring
+  case and accents. The search reads what the manager **sees** in the row (names, not ids):
+  AdminSection takes each cell's text with [lib/nodeText.ts](../src/lib/nodeText.ts). AdminSection
+  works the choices and texts out on the server, and
   [FilteredTable.tsx](../src/components/admin/FilteredTable.tsx) (in the browser) shows the
-  matching rows at once, with "Showing 8 of 32" and **Clear**. Nothing is reloaded and nothing is
+  matching rows at once, with "Showing 8 of 32" and **Clear**. A link can fill the search box in
+  advance with `?q=` (the Overview's "Add a permanent backup for Inkwell Books" does). Nothing is reloaded and nothing is
   saved: it only hides rows. Every dropdown list opens the same way
   ([layout/listBelow.ts](../src/components/layout/listBelow.ts)): below its box, the same width.
 - [EntitySheet.tsx](../src/components/admin/EntitySheet.tsx) opens the form in a side panel.
@@ -939,7 +1022,7 @@ code:
 
 ## 9. Tests
 
-**Unit tests (Vitest)**, run with `npm test`. There are 107 of them, and they finish in about a
+**Unit tests (Vitest)**, run with `npm test`. There are 187 of them, and they finish in about a
 second, because the engine is pure.
 
 | File                                                                                                                                                                                                                                                                       | What it proves                                                                               |
@@ -948,6 +1031,8 @@ second, because the engine is pure.
 | [availability.test.ts](../src/lib/scheduler/__tests__/availability.test.ts)                                                                                                                                                                                                | Only approved leave counts; leaves across months                                             |
 | [generate.test.ts](../src/lib/scheduler/__tests__/generate.test.ts)                                                                                                                                                                                                        | F1, F2, weekly offs, preference vs coverage (D7), capacity, determinism, the real demo month |
 | [validate.test.ts](../src/lib/scheduler/__tests__/validate.test.ts)                                                                                                                                                                                                        | Every conflict type, suggestions, late leave                                                 |
+| [suggestDayOff.test.ts](../src/lib/scheduler/__tests__/suggestDayOff.test.ts)                                                                                                                                                                                              | Every "Give day off" option clears the error and adds none (checked by the validator)        |
+| [conflictGuide.test.ts](../src/lib/roster/conflictGuide.test.ts), [overviewService.test.ts](../src/server/services/overviewService.test.ts)                                                                                                                                | Every conflict has advice and links to the right page; the day-off list on the demo month    |
 | [summary.test.ts](../src/lib/scheduler/__tests__/summary.test.ts)                                                                                                                                                                                                          | Coverage % never shows 100% with a gap; new/resolved counts                                  |
 | [buildRosterView.test.ts](../src/lib/roster/buildRosterView.test.ts)                                                                                                                                                                                                       | The five views and the CSV                                                                   |
 | [buildSeed.test.ts](../src/server/seed/buildSeed.test.ts)                                                                                                                                                                                                                  | The demo data still matches the brief (30+ people, 80/20 split…)                             |
@@ -958,8 +1043,10 @@ states only what matters to it.
 
 **Browser tests (Playwright)**, run with `npm run test:e2e`. A real Chromium clicks through the
 real app and database: [manager-flow.spec.ts](../e2e/manager-flow.spec.ts) (generate → fix a gap →
-edit a cell → late leave → publish), [views.spec.ts](../e2e/views.spec.ts) (every view, CSV, dark
-mode), [layout.spec.ts](../e2e/layout.spec.ts) (every page fits 360–1440 px). They reset the demo
+edit a cell → late leave → publish), [fix-everything.spec.ts](../e2e/fix-everything.spec.ts) (follow
+each error's links, fix all 6 errors from the Overview, publish a clean roster, fix a late leave,
+search, the Guide), [views.spec.ts](../e2e/views.spec.ts) (every view, CSV, dark mode),
+[layout.spec.ts](../e2e/layout.spec.ts) (every page fits 360–1440 px). They reset the demo
 before and after, so don't run them while a reviewer is using the site.
 
 ---
@@ -977,7 +1064,9 @@ before and after, so don't run them while a reviewer is using the site.
    100,000 against 500 for missing a preferred day, so coverage always wins.
 4. **What if the only person on a brand is on leave?** Listed backups are assigned automatically.
    If none is free, the gap is an error naming who's away, with ranked suggestions; if nobody
-   fits, it's flagged "Needs decision".
+   fits, it's flagged "Needs decision". Every error also says how to fix it and links to the page
+   where that is done; a "too many days in a row" error offers days off with cover, each proven by
+   the validator to fix it without a new error.
 5. **Why not auto-assign anyone free?** Putting someone on a brand they don't know is a business
    decision. The engine suggests; the manager decides with one click.
 6. **What happens when a leave is added after generation?** Every page re-validates the saved

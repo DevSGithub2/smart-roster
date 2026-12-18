@@ -79,6 +79,18 @@ not met_.
 > Notes (grey) are soft rules, mostly preferences: the roster is still valid. Nisha prefers Saturdays off, but Orbit needs two people on Saturdays,
 > so the client requirement wins, and the broken preference is recorded, not hidden.
 
+### 6b. Optional, if you have time: too many days in a row · about 20 s
+
+**Click:** on the Overview, under _Nikhil Verma · Too many days in a row_, **Fix it: choose a day
+off for Nikhil Verma** → **Give day off** next to _Sun 3 Jan off_.
+**You'll see:** "Nikhil Verma now has Sun 3 Jan off · 1 conflict resolved, 0 new".
+
+> Nikhil works eight days in a row. The fix is a day off with someone covering that work: here
+> Farhan, the listed backup for Copper Cookware. Each option was checked by the same validator to
+> clear the error without creating a new one.
+
+If you show this, the publish dialog in scene 10 says **8** open errors instead of 9.
+
 ### 7. Handle a change · 2:40–3:15
 
 **Click:** **Leaves & comp-offs** (sidebar) → **Add leave** → Employee _Priya Sharma_, From and To

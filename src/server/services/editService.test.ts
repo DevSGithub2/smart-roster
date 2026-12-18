@@ -1,15 +1,17 @@
 // [TEST · service]
 // What: Tests of the manual-edit service with the database layer replaced by stand-ins, on the real
-//       demo roster: an edit on an approved-leave day is refused, a stale page is refused, and a good
-//       edit is saved with the version the page was drawn from.
+//       demo roster: an edit on an approved-leave day is refused, a stale page is refused, a good
+//       edit is saved with the version the page was drawn from, and "give a day off" saves the
+//       covers first and the day off last, each with the version the save before it returned.
 // Why:  The two rules live in the service, not in the SQL or the engine, so they need their own tests.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { generateRoster } from "@/lib/scheduler/generate";
+import { suggestDayOff } from "@/lib/scheduler/suggestDayOff";
 import type { RosterEntry } from "@/lib/scheduler/types";
 import { seedSchedulerInput } from "@/lib/scheduler/__tests__/seedInput";
 import { StaleRosterError } from "@/server/db/rosters";
-import { editCell } from "./editService";
+import { editCell, giveDayOff } from "./editService";
 import { RosterActionError } from "./rosterService";
 
 // The database layer is replaced: reads return the demo month, and the one write is a stand-in that
@@ -18,7 +20,8 @@ const input = seedSchedulerInput();
 const entries = generateRoster(input).entries;
 type SaveCall = [rosterId: string, expectedVersion: number, entry: RosterEntry, conflicts: unknown];
 const saves: SaveCall[] = [];
-let saveOutcome: () => Promise<void> = async () => undefined;
+// The stand-in save returns the next version, as the SQL function does.
+let saveOutcome: (expectedVersion: number) => Promise<number> = async (v) => v + 1;
 vi.mock("@/server/db/monthData", () => ({ loadSchedulerInput: async () => input }));
 vi.mock("@/server/db/rosters", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/server/db/rosters")>()),
@@ -26,7 +29,7 @@ vi.mock("@/server/db/rosters", async (importOriginal) => ({
   getRosterEntries: async () => entries,
   saveManualEdit: (...call: SaveCall) => {
     saves.push(call);
-    return saveOutcome();
+    return saveOutcome(call[1]);
   },
 }));
 
@@ -37,7 +40,7 @@ const workDay = "2027-01-12";
 
 beforeEach(() => {
   saves.length = 0;
-  saveOutcome = async () => undefined;
+  saveOutcome = async (v) => v + 1;
 });
 
 describe("editCell", () => {
@@ -115,5 +118,38 @@ describe("editCell", () => {
         brandProcessIds: [],
       }),
     ).rejects.toThrow("connection lost");
+  });
+});
+
+describe("giveDayOff", () => {
+  // The demo's days-in-a-row error (Nikhil Verma, Sat 2 – Sat 9 Jan).
+  const stretch = generateRoster(input).conflicts.find(
+    (c) => c.type === "TOO_MANY_CONSECUTIVE_DAYS",
+  )!;
+  const nikhil = stretch.employeeId!;
+  // The engine's first suggested day off for Nikhil.
+  const firstOption = suggestDayOff(input, entries, stretch)[0];
+
+  it("saves the covers first and the day off last, chaining the versions, and clears the error", async () => {
+    const impact = await giveDayOff("2027-01", 7, nikhil, firstOption.date);
+    const last = saves.at(-1)!;
+    expect(last[2]).toMatchObject({
+      employeeId: nikhil,
+      date: firstOption.date,
+      status: "WEEKLY_OFF",
+    });
+    expect(saves).toHaveLength(firstOption.covers.length + 1);
+    expect(saves.slice(0, -1).every(([, , cell]) => cell.status === "WORK")).toBe(true);
+    expect(saves.map(([, version]) => version)).toEqual(saves.map((_, i) => 7 + i));
+    expect(impact.resolvedConflicts).toBeGreaterThanOrEqual(1);
+    expect(impact.newConflicts).toBe(0);
+  });
+
+  it("refuses a day that would not fix anything, and saves nothing", async () => {
+    // Sun 10 Jan is already Nikhil's weekly off, so it is not an option.
+    await expect(giveDayOff("2027-01", 7, nikhil, "2027-01-10")).rejects.toThrow(
+      "no longer fixes the problem",
+    );
+    expect(saves).toHaveLength(0);
   });
 });

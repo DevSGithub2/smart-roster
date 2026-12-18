@@ -1,9 +1,19 @@
 // [TEST · unit (Vitest)]
-// What: Checks the filter dropdowns of the Manage tables: the choices offered and the rows shown.
+// What: Checks the search box and filter dropdowns of the Manage tables: the choices offered and
+//       the rows shown.
 // Why:  A filter that hides the wrong rows would make the manager think data is missing.
 
 import { describe, expect, it } from "vitest";
-import { ALL, activeChoices, buildFilters, rowMatches, type FilterSpec } from "./tableFilter";
+import { createElement } from "react";
+import { nodeText } from "./nodeText";
+import {
+  ALL,
+  activeChoices,
+  buildFilters,
+  matchesSearch,
+  rowMatches,
+  type FilterSpec,
+} from "./tableFilter";
 
 type Row = { name: string; pod: string; brands: string[]; month: string };
 const rows: Row[] = [
@@ -61,5 +71,29 @@ describe("activeChoices and rowMatches", () => {
   it("treats a choice that is no longer offered as 'all'", () => {
     expect(activeChoices(filters, { pod: "deleted-pod" })[0]).toBe(ALL);
     expect(shown({ pod: "deleted-pod" })).toEqual(["Priya", "Arjun", "Meera"]);
+  });
+});
+
+describe("matchesSearch", () => {
+  const row = "Inkwell Books · CS 365 days Tanvi Kulkarni";
+
+  it("matches every typed word in any order, ignoring case", () => {
+    expect(matchesSearch(row, "inkwell")).toBe(true);
+    expect(matchesSearch(row, "cs INKWELL")).toBe(true);
+    expect(matchesSearch(row, "inkwell acc")).toBe(false);
+  });
+
+  it("matches everything when nothing is typed, and ignores accents", () => {
+    expect(matchesSearch(row, "   ")).toBe(true);
+    expect(matchesSearch("Zoë Fernandes", "zoe")).toBe(true);
+  });
+});
+
+describe("nodeText", () => {
+  it("reads the text of strings, numbers and nested elements, skipping empty values", () => {
+    const cell = createElement("span", null, "Pod ", createElement("strong", null, "Alpha"), null);
+    expect(nodeText(cell)).toBe("Pod  Alpha");
+    expect(nodeText([3, false, "days"])).toBe("3 days");
+    expect(nodeText(undefined)).toBe("");
   });
 });

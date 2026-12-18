@@ -2,9 +2,18 @@
 // What: A short "How it works" guide at the top of the Overview: the manager's 4 steps, set up ->
 //       Generate -> fix errors -> Publish, and what each one changes.
 // Why:  So a first-time user (or a reviewer) knows what to do and what each button does, without
-//       anyone explaining it. It is plain text: no data, no clicks.
+//       anyone explaining it. Plain text, plus a link to the Guide page's 5-minute tour.
 
-import { CalendarCog, ClipboardList, Send, Wrench, type LucideIcon } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarCog,
+  ClipboardList,
+  Send,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
+import Link from "next/link";
 
 // The four steps, in order. `title` is the action, `detail` says what it does and changes.
 const STEPS: { icon: LucideIcon; title: string; detail: string }[] = [
@@ -23,7 +32,7 @@ const STEPS: { icon: LucideIcon; title: string; detail: string }[] = [
     icon: Wrench,
     title: "Fix red errors",
     detail:
-      "Each red error is a day a client isn't covered. Assign one of the suggested people, or edit a cell on the Roster page.",
+      "Each red error says what is wrong and how to fix it: one click assigns a suggested person or gives a day off, or a link opens the right page.",
   },
   {
     icon: Send,
@@ -37,9 +46,21 @@ const STEPS: { icon: LucideIcon; title: string; detail: string }[] = [
 export function HowItWorks(): React.ReactElement {
   return (
     <section aria-labelledby="how-it-works" className="bg-card rounded-xl border px-4 py-3">
-      <h2 id="how-it-works" className="text-sm font-medium">
-        How it works
-      </h2>
+      {/* Title on the left; on the right, the way into the Guide for anyone seeing the app for the
+          first time. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="how-it-works" className="text-sm font-medium">
+          How it works
+        </h2>
+        <Link
+          href="/guide"
+          className="text-primary inline-flex items-center gap-1.5 text-sm font-medium hover:underline"
+        >
+          <BookOpen className="size-4" aria-hidden />
+          New here? Take the 5-minute tour
+          <ArrowRight className="size-3.5" aria-hidden />
+        </Link>
+      </div>
       {/* An ordered list, so screen readers announce "1 of 4"; 4 columns on wide screens, stacked
           on phones. */}
       <ol className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

@@ -13,8 +13,9 @@ import { EntitySheet } from "../EntitySheet";
 /** The company-wide working-time rule, with its current value and an Edit button. */
 export async function CompanyRulesCard(): Promise<React.ReactElement> {
   const { maxConsecutiveWorkDays } = await getCompanySettings();
+  // id: the Overview's "Change the days-in-a-row limit" link jumps here (/rules#company-rules).
   return (
-    <Card>
+    <Card id="company-rules" className="scroll-mt-20">
       <CardHeader>
         <CardTitle>
           <h2>Company working-time rule</h2>

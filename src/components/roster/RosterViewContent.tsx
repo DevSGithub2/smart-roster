@@ -1,18 +1,20 @@
 // [FRONTEND · server component]
 // What: Loads the roster for the month and scope (company, pod, brand, process or employee) and
-//       draws the grid, legend, CSV button and conflict panel.
+//       draws the grid, legend and CSV button. A link can ask for one day to be highlighted
+//       (?day=2027-01-06) and one person's cell on it opened for editing (&edit=<employee id>).
 // Why:  The shared body of every roster view (E1–E6).
 
 import { CalendarDays, Download } from "lucide-react";
 import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { Button } from "@/components/ui/button";
-import { formatMonth, parseMonth } from "@/lib/month";
+import { formatMonth, parseMonth, type MonthKey } from "@/lib/month";
 import { buildRosterView } from "@/lib/roster/buildRosterView";
 import type { RosterMonthData, RosterScope } from "@/lib/roster/types";
+import { formatDay, isInMonth } from "@/lib/scheduler/dates";
 import { loadRosterMonth } from "@/server/services/rosterViewService";
 import { EmployeeSummaryCard } from "./EmployeeSummaryCard";
-import type { EditOptions } from "./GridEditor";
+import type { EditOptions, GridFocus } from "./GridEditor";
 import { Legend } from "./Legend";
 import { RosterGrid } from "./RosterGrid";
 import { RosterViewPicker, type PickerOptions } from "./RosterViewPicker";
@@ -53,6 +55,7 @@ export async function RosterViewContent({
   // 404 page.
   const view = buildRosterView(loaded.data, scope);
   if (!view) notFound();
+  const focus = focusFrom(params, month);
 
   return (
     <>
@@ -76,7 +79,16 @@ export async function RosterViewContent({
           grid it explains, and the grid (clickable through GridEditor). */}
       {view.employeeSummary && <EmployeeSummaryCard summary={view.employeeSummary} />}
       <Legend />
-      <RosterGrid view={view} editOptions={editOptions(loaded.data)} />
+      {/* Arrived from a "See … on this day" link: say which day is highlighted. */}
+      {focus && (
+        <p className="text-sm" role="status">
+          <span className="rounded bg-amber-200/70 px-1.5 py-0.5 font-medium dark:bg-amber-500/30">
+            {formatDay(focus.date)}
+          </span>{" "}
+          is highlighted in the grid{focus.employeeId ? ", with the cell open for editing" : ""}.
+        </p>
+      )}
+      <RosterGrid view={view} editOptions={editOptions(loaded.data)} focus={focus} />
     </>
   );
 }
@@ -112,4 +124,16 @@ function editOptions(data: RosterMonthData): EditOptions {
       .sort((a, b) => a.label.localeCompare(b.label)),
     assigned,
   };
+}
+
+// The day to highlight (?day=) and the person whose cell to open (&edit=), ignored unless the day is
+// a real date in this month (the URL can hold anything).
+function focusFrom(
+  params: Record<string, string | string[] | undefined>,
+  month: MonthKey,
+): GridFocus | null {
+  const day = typeof params.day === "string" ? params.day : null;
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !isInMonth(day, month)) return null;
+  const edit = typeof params.edit === "string" ? params.edit : null;
+  return { date: day, employeeId: edit };
 }

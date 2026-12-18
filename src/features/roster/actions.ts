@@ -1,6 +1,6 @@
 // [BRIDGE · server actions (browser -> server)]
 // What: The functions the roster buttons call: generate, validate, publish, edit a cell, assign
-//       cover. They run on the server.
+//       cover, give a day off, find the days off that fix an error. They run on the server.
 // Why:  This is the door from the browser into the backend. Each one checks its input with Zod,
 //       calls a service, records the result in the activity log (notification bell), and
 //       refreshes the pages.
@@ -17,9 +17,17 @@ import {
   type PublishOutcome,
   type ValidateSummary,
 } from "@/server/services/rosterService";
-import { editCell, assignCover, type EditImpact } from "@/server/services/editService";
+import { assignCover, editCell, giveDayOff, type EditImpact } from "@/server/services/editService";
 import { recordActivity } from "@/server/services/activityService";
-import { assignCoverSchema, cellEditSchema, monthSchema, publishSchema } from "./schema";
+import { findDaysOff, type DayOffView } from "@/server/services/overviewService";
+import {
+  assignCoverSchema,
+  cellEditSchema,
+  dayOffSchema,
+  findDaysOffSchema,
+  monthSchema,
+  publishSchema,
+} from "./schema";
 
 // Server actions behind the header's Generate / Validate / Publish buttons. Each one validates its
 // input, calls the service, refreshes every page (all views read the roster), and returns a
@@ -27,13 +35,17 @@ import { assignCoverSchema, cellEditSchema, monthSchema, publishSchema } from ".
 
 export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
-// Shared wrapper for every action: do the work, refresh all pages on success, and turn any failure
-// into a friendly message. RosterActionError messages are safe to show; anything else is logged on
-// the server and replaced with a general sentence.
-async function run<T>(label: string, work: () => Promise<T>): Promise<ActionResult<T>> {
+// Shared wrapper for every action: do the work, refresh all pages on success (unless the action
+// only reads), and turn any failure into a friendly message. RosterActionError messages are safe to
+// show; anything else is logged on the server and replaced with a general sentence.
+async function run<T>(
+  label: string,
+  work: () => Promise<T>,
+  refresh = true,
+): Promise<ActionResult<T>> {
   try {
     const data = await work();
-    revalidatePath("/", "layout");
+    if (refresh) revalidatePath("/", "layout");
     return { ok: true, data };
   } catch (error) {
     if (error instanceof RosterActionError) return { ok: false, error: error.message };
@@ -125,4 +137,28 @@ export async function assignCoverAction(input: unknown): Promise<ActionResult<Ed
     await recordActivity({ kind: "cover", month, employeeId, brandProcessId, date, impact });
     return impact;
   });
+}
+
+// Give someone a day off, with the engine's chosen people covering their work: the one-click fix
+// for "too many days in a row" or "weekly off missing". Recorded like a cell edit (set to weekly off).
+export async function giveDayOffAction(input: unknown): Promise<ActionResult<EditImpact>> {
+  const parsed = dayOffSchema.safeParse(input);
+  if (!parsed.success)
+    return { ok: false, error: parsed.error.issues[0]?.message ?? invalidInput.error };
+  const { month, rosterVersion, employeeId, date } = parsed.data;
+  return run("update", async () => {
+    const impact = await giveDayOff(month, rosterVersion, employeeId, date);
+    await recordActivity({ kind: "edit", month, employeeId, date, status: "WEEKLY_OFF", impact });
+    return impact;
+  });
+}
+
+// The days off that would fix a rest-rule error, each with who covers the work (read only: nothing
+// is saved, recorded or refreshed). Asked for when the manager opens "Fix it: choose a day off".
+export async function findDaysOffAction(input: unknown): Promise<ActionResult<DayOffView[]>> {
+  const parsed = findDaysOffSchema.safeParse(input);
+  if (!parsed.success)
+    return { ok: false, error: parsed.error.issues[0]?.message ?? invalidInput.error };
+  const { month, employeeId, type, date } = parsed.data;
+  return run("check", () => findDaysOff(month, employeeId, type, date), false);
 }

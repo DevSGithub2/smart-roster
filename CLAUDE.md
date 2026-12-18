@@ -383,9 +383,12 @@ by hard rule (D7); over-capacity detection (D2); determinism.
 
 ## 12. UI / design — professional and modern
 
-- SaaS dashboard: left sidebar (Overview, Roster views, Employees, Brands, Processes, Pods,
+- SaaS dashboard: left sidebar (Overview, Roster views, Guide, Employees, Brands, Processes, Pods,
   Rules, Leaves & Comp-offs, Holidays), top header with month picker and
-  **Generate · Validate · Publish** actions.
+  **Generate · Validate · Publish** actions. Every Manage table has a search box and filters.
+- Understandable to anyone (Dev's request, 18 Dec 2026): the **Guide** page explains the idea, a
+  tour of the demo month, how the engine decides and every word and symbol. Keep it current when a
+  feature changes.
 - Neutral base (zinc/slate) + one accent colour; consistent Tailwind spacing; rounded-xl cards,
   subtle borders, light shadows; dark mode via shadcn theme. Font: Inter or Geist.
 - Status colours (always with a label/icon too): WORK green · WEEKLY_OFF gray · LEAVE amber ·
@@ -395,8 +398,10 @@ by hard rule (D7); over-capacity detection (D2); determinism.
   Sundays/holidays shaded, a **coverage row per brand-process** showing ✓ / ⚠ / ✕ per day,
   tooltips with details, click a cell to edit (then auto re-validate).
 - Overview: stat cards (employees, brands, coverage %, open errors/warnings) + conflict list.
-- Conflict panel: grouped by date and brand, severity badges, "Apply suggestion",
-  optional "Explain with AI".
+- Conflict panel: grouped by date and brand, severity badges, and for every error a **How to fix**
+  line with links to the exact page where it is fixed; one-click fixes ("Apply suggestion" for a
+  gap, "Give day off" for too many days in a row), optional "Explain with AI". No error is a dead
+  end.
 - Loading skeletons, empty states and error states everywhere. Responsive. Accessible
   (semantic HTML, keyboard nav, focus rings, aria labels, AA contrast).
 

@@ -7,7 +7,7 @@
 import Link from "next/link";
 import type { GridDay, RosterView } from "@/lib/roster/types";
 import { cn } from "@/lib/utils";
-import { GridEditor, type EditOptions } from "./GridEditor";
+import { GridEditor, type EditOptions, type GridFocus } from "./GridEditor";
 import { CELL_CLASS, COVERAGE_STYLE } from "./statusStyles";
 
 /**
@@ -18,14 +18,20 @@ import { CELL_CLASS, COVERAGE_STYLE } from "./statusStyles";
 export function RosterGrid({
   view,
   editOptions,
+  focus = null,
 }: {
   view: RosterView;
   editOptions: EditOptions;
+  /** A day to highlight (and maybe a cell to open), from a link on the Overview. */
+  focus?: GridFocus | null;
 }): React.ReactElement {
   // Total columns = one per day + the name column (section rows span all of them).
   const columns = view.days.length + 1;
+  // Shading of a day's column: the highlighted day wins over today, holidays and Sundays.
+  const shade = (day: GridDay): string | undefined =>
+    day.date === focus?.date ? "bg-amber-200/60 dark:bg-amber-500/20" : dayShade(day);
   return (
-    <GridEditor options={editOptions}>
+    <GridEditor options={editOptions} focus={focus}>
       <div className="bg-card relative max-h-[72vh] overflow-auto rounded-xl border">
         <table className="w-full border-separate border-spacing-0 text-xs">
           {/* A hidden caption that explains the cell codes to screen-reader users. */}
@@ -49,11 +55,9 @@ export function RosterGrid({
                 <th
                   key={d.date}
                   scope="col"
+                  data-day={d.date}
                   title={d.holiday ?? undefined}
-                  className={cn(
-                    "min-w-9 border-b px-0 py-1.5 text-center font-normal",
-                    dayShade(d),
-                  )}
+                  className={cn("min-w-9 border-b px-0 py-1.5 text-center font-normal", shade(d))}
                 >
                   <span className="text-muted-foreground block text-[10px]">{d.weekday}</span>
                   <span className={cn("block font-semibold", d.isToday && "text-primary")}>
@@ -67,7 +71,13 @@ export function RosterGrid({
           <tbody>
             {/* One block of rows per group (a pod, or primaries and backups on a brand view). */}
             {view.groups.map((group) => (
-              <GroupRows key={group.id} group={group} days={view.days} columns={columns} />
+              <GroupRows
+                key={group.id}
+                group={group}
+                days={view.days}
+                columns={columns}
+                shade={shade}
+              />
             ))}
             <tr>
               <th
@@ -80,7 +90,7 @@ export function RosterGrid({
               {view.workingPerDay.map((n, i) => (
                 <td
                   key={view.days[i].date}
-                  className={cn("border-t text-center tabular-nums", dayShade(view.days[i]))}
+                  className={cn("border-t text-center tabular-nums", shade(view.days[i]))}
                 >
                   {n}
                 </td>
@@ -101,7 +111,7 @@ export function RosterGrid({
                 {row.cells.map((cell, i) => {
                   const style = COVERAGE_STYLE[cell.state];
                   return (
-                    <td key={view.days[i].date} className={cn("p-0.5", dayShade(view.days[i]))}>
+                    <td key={view.days[i].date} className={cn("p-0.5", shade(view.days[i]))}>
                       <span title={cell.title} className={cn("coverage-cell", style.className)}>
                         {style.symbol}
                       </span>
@@ -123,10 +133,12 @@ function GroupRows({
   group,
   days,
   columns,
+  shade,
 }: {
   group: RosterView["groups"][number];
   days: GridDay[];
   columns: number;
+  shade: (day: GridDay) => string | undefined;
 }): React.ReactElement {
   return (
     <>
@@ -149,7 +161,7 @@ function GroupRows({
           {/* One button per day. data-date, data-status and data-bps carry the cell's data for
               the editor; a red ring marks an error, a grey ring a note, a dotted underline a manual edit. */}
           {row.cells.map((cell, i) => (
-            <td key={days[i].date} className={cn("p-0.5", dayShade(days[i]))}>
+            <td key={days[i].date} className={cn("p-0.5", shade(days[i]))}>
               <button
                 type="button"
                 title={`${cell.title} · click to edit`}

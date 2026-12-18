@@ -61,7 +61,8 @@ is in [DEMO_SCRIPT.md](DEMO_SCRIPT.md). Set up the same way (guest Chrome window
 > After an external review I added a rule: nobody works more than six days in a row. Weekly offs are
 > counted per week, which on its own allows twelve days straight. The limit is a setting the manager
 > can change here. The generator plans around it, but coverage still wins, so in the demo one person
-> does end up over the limit. That's flagged as an error instead of being hidden. I also made edits
+> does end up over the limit. That's flagged as an error instead of being hidden, with a fix: days
+> they could take off, each with someone covering their work, checked so nothing new breaks. I also made edits
 > safe for two managers: each page carries the roster's version, so a stale edit is refused rather
 > than overwriting someone's work.
 
@@ -74,7 +75,7 @@ is in [DEMO_SCRIPT.md](DEMO_SCRIPT.md). Set up the same way (guest Chrome window
 
 ## 4:30 · Quality, scale and what's next (stay on screen)
 
-> The engine is pure functions with no database code, so it's covered by 167 unit tests, and 30
+> The engine is pure functions with no database code, so it's covered by 187 unit tests, and 38
 > browser flows run against the live app. Doubling the team still takes well under a second, and reads
 > are batched per month. With one more week I'd add logins with manager and pod-lead roles, a leave
 > approval flow, and an exact solver behind the same validator. Thanks for watching.

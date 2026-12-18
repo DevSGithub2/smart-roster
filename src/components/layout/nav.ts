@@ -3,6 +3,7 @@
 // Why:  One list for both menus, so adding a page means one line here.
 
 import {
+  BookOpen,
   Building2,
   CalendarDays,
   CalendarOff,
@@ -25,6 +26,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: "/", label: "Overview", icon: LayoutDashboard },
       { href: "/roster", label: "Roster", icon: CalendarDays },
+      { href: "/guide", label: "Guide", icon: BookOpen },
     ],
   },
   {

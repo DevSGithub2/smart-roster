@@ -59,12 +59,24 @@ always gives the same roster for the same input, and is reused unchanged after e
    - `server/db/rosters.ts` saves the draft through one SQL function (one transaction).
 4. The pages refresh; `RosterGrid` and `ConflictPanel` show the result.
 
+## One fix, end to end (Give day off)
+
+1. `components/roster/ConflictItem.tsx` shows the error with its "How to fix" box and links
+   (`lib/roster/conflictGuide.ts`).
+2. Opening "Fix it: choose a day off" (`DayOffFinder.tsx`, browser) calls `findDaysOffAction`
+   → `overviewService.findDaysOff` → `lib/scheduler/suggestDayOff.ts` (engine: tries each day on a
+   copy and keeps it only if `validateRoster` shows the error gone and nothing new).
+3. **Give day off** (`GiveDayOffButton.tsx`) calls `giveDayOffAction` → `editService.giveDayOff`,
+   which works the option out again from fresh data and saves the covers, then the day off
+   (`saveManualEdit`, one transaction each).
+
 ## The scheduling engine in reading order
 
 `types.ts` → `calendar.ts` (when is cover needed) → `availability.ts` (who is away) →
 `weeklyOffs.ts` + `weeklyOffRule.ts` + `workRuns.ts` (offs and days in a row) → `assignWork.ts` (who works where) →
 `generate.ts` (runs them in order) → `validate.ts` (finds every conflict) →
-`suggestBackup.ts` (who could fill a gap). Helpers: `context.ts`, `plan.ts`, `coverage.ts`,
+`suggestBackup.ts` (who could fill a gap) → `suggestDayOff.ts` (which day off fixes "too many days
+in a row"). Helpers: `context.ts`, `plan.ts`, `coverage.ts`,
 `employeeChecks.ts`, `compOffs.ts`, `dates.ts`, `describe.ts`, `summary.ts`.
 
 ## Files without comments (JSON and plain config)

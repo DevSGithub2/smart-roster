@@ -1,6 +1,6 @@
 // [FRONTEND · server component]
 // What: A titled table of one kind of record (employees, brands…) with Add, Edit and Remove
-//       buttons, and filter dropdowns above it (e.g. "All pods ▾").
+//       buttons, and a search box and filter dropdowns above it (e.g. "All pods ▾").
 // Why:  One generic table for every entity, so adding a new entity needs no new UI code (A5, S4).
 
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import {
   type FieldOption,
   type FormValues,
 } from "@/features/admin/fields";
+import { nodeText } from "@/lib/nodeText";
 import { buildFilters, type FilterSpec } from "@/lib/tableFilter";
 import { DeleteButton } from "./DeleteButton";
 import { EntitySheet } from "./EntitySheet";
@@ -87,7 +88,9 @@ export function AdminSection<R extends { id: string }>({
           // header and every row are drawn here on the server and handed over ready-made.
           <FilteredTable
             label={title}
+            noun={noun}
             filters={filtered.filters}
+            columns={columns.length + 1}
             head={
               <thead>
                 <tr className="text-muted-foreground border-b text-left text-xs">
@@ -103,10 +106,12 @@ export function AdminSection<R extends { id: string }>({
               </thead>
             }
             // One table row per record: its columns, then Edit and Remove, each with the row id
-            // bound into the action; plus the row's values for the filters.
+            // bound into the action; plus the row's values for the filters, and its visible text
+            // (label + every cell) for the search box.
             rows={rows.map((row, i) => ({
               id: row.id,
               values: filtered.values[i],
+              text: [rowLabel(row), ...columns.map((c) => nodeText(c.cell(row)))].join(" "),
               node: (
                 <tr className="hover:bg-muted/40 border-b last:border-0">
                   {columns.map((c) => (

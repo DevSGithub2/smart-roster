@@ -154,15 +154,16 @@ const STALE_VERSION_CODE = "40001";
  * A manager's edit of one cell, saved with the re-checked conflicts and the draft status in ONE
  * transaction (the SQL function save_manual_edit). The cell is marked as a manual override, so
  * regeneration keeps it (W2). `expectedVersion` is the roster version the page was drawn from; if
- * the roster has changed since, nothing is written and StaleRosterError is thrown.
+ * the roster has changed since, nothing is written and StaleRosterError is thrown. Returns the new
+ * version, so a fix that changes several cells can save them one after another.
  */
 export async function saveManualEdit(
   rosterId: string,
   expectedVersion: number,
   entry: RosterEntry,
   conflicts: Conflict[],
-): Promise<void> {
-  const { error } = await db().rpc("save_manual_edit", {
+): Promise<number> {
+  const { data, error } = await db().rpc("save_manual_edit", {
     p_roster_id: rosterId,
     p_expected_version: expectedVersion,
     p_entry: entryJson(entry),
@@ -170,4 +171,5 @@ export async function saveManualEdit(
   });
   if (error?.code === STALE_VERSION_CODE) throw new StaleRosterError(error.message);
   if (error) throw new Error(`Could not save the roster edit: ${error.message}`);
+  return data;
 }

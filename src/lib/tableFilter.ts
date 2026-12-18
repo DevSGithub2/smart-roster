@@ -1,6 +1,6 @@
 // [SHARED HELPER]
-// What: The logic of the filter dropdowns above the Manage tables: which choices each dropdown
-//       offers, and which rows stay visible for the choices picked.
+// What: The logic of the search box and filter dropdowns above the Manage tables: which choices
+//       each dropdown offers, and which rows stay visible for the words typed and choices picked.
 // Why:  Long tables (36 coverage rules, 67 assignments) are easier to work with when the manager
 //       can show one brand, pod or employee at a time. Pure functions, so they are easy to test;
 //       the server builds the choices and the browser does the filtering, with no page reload.
@@ -66,4 +66,21 @@ export function activeChoices(filters: TableFilter[], picked: Record<string, str
 /** True when a row matches every dropdown (each one "all", or one of the row's values). */
 export function rowMatches(rowValues: string[][], active: string[]): boolean {
   return active.every((choice, i) => choice === ALL || (rowValues[i] ?? []).includes(choice));
+}
+
+/**
+ * True when every word typed appears somewhere in the row's text, ignoring case and accents, in any
+ * order ("inkwell cs" finds "Inkwell Books · CS"). An empty search matches every row.
+ */
+export function matchesSearch(rowText: string, query: string): boolean {
+  const fold = (text: string): string =>
+    text
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+  const haystack = fold(rowText);
+  return fold(query)
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => haystack.includes(word));
 }

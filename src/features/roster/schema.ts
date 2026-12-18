@@ -1,6 +1,6 @@
 // [BRIDGE · input validation (Zod)]
 // What: Zod rules for the roster actions' inputs: the month, a publish request, a cell edit, an
-//       assign-cover request.
+//       assign-cover request, a give-a-day-off request, a find-days-off request.
 // Why:  Never trust what the browser sends (CLAUDE.md §10).
 
 import { z } from "zod";
@@ -46,5 +46,25 @@ export const assignCoverSchema = z
     employeeId: z.uuid(),
     date: z.iso.date(),
     brandProcessId: z.uuid(),
+  })
+  .refine((v) => v.date.startsWith(v.month), { error: "That day is not in the selected month." });
+
+/** "Give a day off": the fix for too many days in a row or a missing weekly off. */
+export const dayOffSchema = z
+  .object({
+    month: monthSchema,
+    rosterVersion,
+    employeeId: z.uuid(),
+    date: z.iso.date(),
+  })
+  .refine((v) => v.date.startsWith(v.month), { error: "That day is not in the selected month." });
+
+/** "Fix it: choose a day off": which error to find days off for (read only, changes nothing). */
+export const findDaysOffSchema = z
+  .object({
+    month: monthSchema,
+    employeeId: z.uuid(),
+    type: z.enum(["TOO_MANY_CONSECUTIVE_DAYS", "WEEKLY_OFF_MISSING"]),
+    date: z.iso.date(),
   })
   .refine((v) => v.date.startsWith(v.month), { error: "That day is not in the selected month." });

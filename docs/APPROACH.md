@@ -22,7 +22,9 @@ why**, instead of a calendar that hides gaps.
 3. **One validator** (`validateRoster`) used for generation, manual edits, "Apply suggestion" and the
    live re-check on every page. It emits typed conflicts (no coverage, understaffed, absence gap,
    over capacity, shift clash, multi-brand gap, weekly off missing, preference not met) with
-   severity, a plain-English message and ranked cover candidates.
+   severity, a plain-English message and ranked cover candidates. On the Overview every conflict
+   also says **how to fix it**, with one-click fixes (assign cover; for too many days in a row, a
+   day off with cover, proven by the validator to add no new error) and links to the exact page.
 4. **Human in control.** The engine generates, validates and suggests. The manager edits, assigns
    suggested cover, regenerates (hand edits are kept) and publishes, with confirmation if errors
    remain.
@@ -48,7 +50,8 @@ Vercel functions run in Mumbai next to the database.
 
 ## Quality
 
-107 unit tests (engine scenarios F1, F2, B1–B5, D1–D8, determinism, the real demo month, views,
-forms, data mapping). 27 browser tests (Playwright) click through the real app, on a local build or
-the live deployment: the manager's month, every view, every page at phone widths. Mutation checks
+187 unit tests (engine scenarios F1, F2, B1–B5, D1–D8, determinism, the real demo month, views,
+forms, data mapping, fixes). 38 browser tests (Playwright) click through the real app, on a local
+build or the live deployment: the manager's month, fixing every demo error and publishing clean,
+every view, every page at phone widths. Mutation checks
 prove both suites catch real bugs. Strict TypeScript with no `any`.
