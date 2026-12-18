@@ -249,7 +249,7 @@
       .say b {
         color: var(--accent);
       }
-      @media (max-width: 760px) {
+      @media screen and (max-width: 760px) {
         .flow,
         .steps,
         .rules,
@@ -261,6 +261,10 @@
         .arrow {
           transform: rotate(90deg);
         }
+      }
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
       }
       @media print {
         body {
