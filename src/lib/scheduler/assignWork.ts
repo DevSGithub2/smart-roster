@@ -5,10 +5,13 @@
 //   3. primaries with spare capacity join their own brand-processes as extra hands.
 // Within pass 1 and 2 the SCARCEST brand-process goes first (fewest free people for what it needs),
 // so a person who could cover two brand-processes is not used up on the one that had other options.
+// Fair share (PDF §6): among backups of the same kind (floaters, then agents, then pod leads), the one
+// called in the fewest days so far this month is asked first, so one floater does not carry every
+// gap. Ties go by id, so the same input still gives the same roster.
 // Gaps that remain are left as gaps. Validation flags them and suggests fixes; nobody is assigned
 // to work they weren't set up for.
 
-import { restLimitOf, type SchedulerContext } from "./context";
+import { BACKUP_ORDER, restLimitOf, type SchedulerContext } from "./context";
 import { monthDays } from "./dates";
 import type { RosterPlan } from "./plan";
 import type { BrandProcess, Employee, ISODate } from "./types";
@@ -71,21 +74,47 @@ function scarcestFirst(
   return [...slack.keys()].sort((a, b) => slack.get(a)! - slack.get(b)! || a.localeCompare(b));
 }
 
-/** Passes 1 and 2: ask the pool, scarcest brand-process first, until each reaches its minimum. */
+/** person id -> days they have been called in as a backup so far this month. */
+type BackupCalls = Map<string, number>;
+
+/**
+ * The order to ask a pool in. Primaries keep their order. Backups: kind first (floaters, agents, pod
+ * leads), then whoever has been called in the fewest days so far, then id. The sort is stable and the
+ * list starts sorted by id, so ties keep the id order.
+ */
+function askOrder(people: Employee[], calls: BackupCalls | undefined): Employee[] {
+  if (!calls) return people;
+  return [...people].sort(
+    (a, b) =>
+      BACKUP_ORDER[a.role] - BACKUP_ORDER[b.role] ||
+      (calls.get(a.id) ?? 0) - (calls.get(b.id) ?? 0),
+  );
+}
+
+/**
+ * Passes 1 and 2: ask the pool, scarcest brand-process first, until each reaches its minimum. For the
+ * backup pass, `calls` is given: it decides who is asked first and counts each new call-in day.
+ */
 function fillToMinimum(
   ctx: SchedulerContext,
   plan: RosterPlan,
   date: ISODate,
   needed: Needed,
   pool: Pool,
+  calls?: BackupCalls,
 ): void {
   for (const bpId of scarcestFirst(ctx, plan, date, needed)) {
     const bp = ctx.brandProcessById.get(bpId)!;
     let covered = coveredBy(ctx, plan, bpId, date);
-    for (const person of pool.get(bpId) ?? []) {
+    for (const person of askOrder(pool.get(bpId) ?? [], calls)) {
       if (covered >= needed.get(bpId)!) break;
       if (canCover(ctx, plan, person, bp, date)) {
+        // Someone already called in today for another brand counts once per day, not per brand.
+        const calledToday = plan
+          .workload(person.id, date)
+          .some((id) => ctx.backupOf.get(person.id)?.includes(id));
         plan.assign(person.id, date, bpId);
+        if (calls && !calledToday) calls.set(person.id, (calls.get(person.id) ?? 0) + 1);
         covered++;
       }
     }
@@ -108,6 +137,8 @@ function addExtraPrimaries(
 }
 
 export function assignWork(ctx: SchedulerContext, plan: RosterPlan): void {
+  // Backup call-in days so far, so the next gap goes to whoever has covered least (fair share).
+  const backupCalls: BackupCalls = new Map();
   // Go through the month one day at a time. `needed` = the brand-processes that need cover today,
   // and how many people each.
   for (const date of monthDays(ctx.input.month)) {
@@ -115,7 +146,7 @@ export function assignWork(ctx: SchedulerContext, plan: RosterPlan): void {
     // Minimums first (primaries, then backups), so extra hands never use up someone another
     // brand-process needs; extras last.
     fillToMinimum(ctx, plan, date, needed, ctx.primaries);
-    fillToMinimum(ctx, plan, date, needed, ctx.backups);
+    fillToMinimum(ctx, plan, date, needed, ctx.backups, backupCalls);
     addExtraPrimaries(ctx, plan, date, needed);
   }
 }

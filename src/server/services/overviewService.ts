@@ -22,6 +22,7 @@ import type {
   Severity,
 } from "@/lib/scheduler/types";
 import { reconcileRoster, validateRoster } from "@/lib/scheduler/validate";
+import { workloadOf, type WorkloadSummary } from "@/lib/scheduler/workload";
 import { loadSchedulerInput } from "@/server/db/monthData";
 import { getRoster, getRosterEntries, getStoredConflictKeys } from "@/server/db/rosters";
 import { RosterActionError } from "./rosterService";
@@ -82,6 +83,8 @@ export type MonthOverview = {
   roster: RosterStatusView | null;
   summary: RunSummary | null;
   conflicts: ConflictView[];
+  /** Each person's share of the month's work (PDF §6 fair distribution). */
+  workload: WorkloadSummary | null;
 };
 
 export async function getMonthOverview(month: MonthKey): Promise<MonthOverview> {
@@ -97,7 +100,7 @@ export async function getMonthOverview(month: MonthKey): Promise<MonthOverview> 
     brandProcesses: activeBps.length,
   };
   // No roster yet: the page shows the counts and an empty state.
-  if (!roster) return { month, team, roster: null, summary: null, conflicts: [] };
+  if (!roster) return { month, team, roster: null, summary: null, conflicts: [], workload: null };
 
   const [entries, saved] = await Promise.all([
     getRosterEntries(roster.id),
@@ -118,6 +121,7 @@ export async function getMonthOverview(month: MonthKey): Promise<MonthOverview> 
     },
     summary: summarize(coverage, conflicts),
     conflicts: describeConflicts(input, entries, conflicts),
+    workload: workloadOf(input, entries),
   };
 }
 

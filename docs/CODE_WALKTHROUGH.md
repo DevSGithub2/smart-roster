@@ -468,21 +468,24 @@ works out those carried-in days from last month's roster.
 
 ### 4.9 Assigning work: [assignWork.ts](../src/lib/scheduler/assignWork.ts)
 
-Day by day ([assignWork, 110-121](../src/lib/scheduler/assignWork.ts#L110-L121)), three passes:
+Day by day ([assignWork, 139-152](../src/lib/scheduler/assignWork.ts#L139-L152)), three passes:
 
 - **Pass 1, primaries**: each brand-process still short is filled from its own primaries, up to the
   minimum staff.
 - **Pass 2, backups**: where it is still short, its _listed_ backups step in, but only up to the
-  shortfall.
+  shortfall. **Fair share**: floaters are asked first, then agents, then pod leads, and within each
+  group whoever has been called in the fewest days so far this month goes first
+  ([askOrder, 85-92](../src/lib/scheduler/assignWork.ts#L85-L92)). A person called in for two
+  brands on one day counts once. Ties go by id, so the roster stays deterministic.
 - **Pass 3, extra hands**: primaries with spare capacity join their own brand-processes beyond the
   minimum.
 
 In passes 1 and 2 the **scarcest brand-process goes first**
-([scarcestFirst, 56-72](../src/lib/scheduler/assignWork.ts#L56-L72)): the one with the fewest free
+([scarcestFirst, 59-75](../src/lib/scheduler/assignWork.ts#L59-L75)): the one with the fewest free
 people compared with how many it is missing. Without that, a person who could cover two
 brand-processes was used up on the one that had other options, and the other was left empty.
 
-`canCover` ([17-37](../src/lib/scheduler/assignWork.ts#L17-L37)) is the hard-rule gate. Someone can
+`canCover` ([20-40](../src/lib/scheduler/assignWork.ts#L20-L40)) is the hard-rule gate. Someone can
 take a brand-process only if they're not off or locked, the holiday rule allows it (including the
 limit on days in a row), they have capacity left, and it's the **same shift** as their other work
 that day (D2).
@@ -881,6 +884,11 @@ that reads the month, calls `getMonthOverview`, then shows:
   that means (draft = not final; published = official, nothing emailed), and what changed since the
   last check;
 - [ConflictPanel](../src/components/roster/ConflictPanel.tsx): see 7.6;
+- [WorkloadCard](../src/components/overview/WorkloadCard.tsx): **Fair share of work**: the spread of
+  work days and backup call-ins in one line, and a folded table of each person's days (worked,
+  weekly offs, away, holidays off and worked, backup days, longest run; a run over the limit is
+  red). The numbers come from the pure
+  [workload.ts](../src/lib/scheduler/workload.ts), called by `getMonthOverview`;
 - or, with no roster yet, an [EmptyState](../src/components/layout/EmptyState.tsx) telling you to
   press Generate.
 
@@ -893,6 +901,12 @@ video), reached from the sidebar and from the Overview:
   need people → the engine ← when people can work), how the roster is made in 5 steps, what is
   automatic and what the manager decides, and a glossary of every word and symbol (cell codes and
   coverage symbols drawn with the grid's own colours). Text only, so it shows at once.
+- [GuideRules.tsx](../src/components/guide/GuideRules.tsx): **The rules, precisely**: every rule
+  that must hold and every preference, each with its exact value, the page where it is changed and
+  what shows when it can't be met; then the cost ladder that decides which rule wins a clash.
+- [GuideChanges.tsx](../src/components/guide/GuideChanges.tsx): **Sharing work fairly** (the five
+  ways the engine spreads work) and **When something changes** (each change after generation, what
+  the app does by itself, and what the manager does).
 - [GuideTour.tsx](../src/components/guide/GuideTour.tsx): a 10-stop tour of the demo month, each
   with what to look for, the requirement IDs it answers, and a button to the exact page. Brand and
   person links are looked up by name in the database, so they still work after a reset.

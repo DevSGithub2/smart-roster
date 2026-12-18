@@ -79,7 +79,7 @@ const ENGINE_STEPS = [
   ],
   [
     "Who works where",
-    "Day by day, the hardest-to-staff work first: the main (primary) people, then the listed backups, never more than a person can handle in a day.",
+    "Day by day, the hardest-to-staff work first: the main (primary) people, then the listed backups (whoever has covered least goes first), never more than a person can handle in a day.",
   ],
   [
     "Check everything",

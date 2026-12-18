@@ -28,10 +28,12 @@ is Dev's own work for submission.
 
 - **Live:** https://smart-roster-five.vercel.app · **Repo:** github.com/DevSGithub2/smart-roster (public, `main`)
 - **Demo month:** January 2027, after **Reset demo data**: 99.4% covered, 6 errors, 45 notes.
-- **Checks:** 211 Vitest unit tests, 40 Playwright tests (42 steps with the demo reset before and
+- **Checks:** 215 Vitest unit tests, 40 Playwright tests (42 steps with the demo reset before and
   after), typecheck, lint and Prettier clean, build OK, `npm audit --omit=dev` 0 vulnerabilities.
-- **Optional extras built (§6):** backup suggestions, fair weekly offs, preferences, AI conflict
-  explanations (Groq, "AI suggestion" button), CSV export, re-check after a change, notification bell.
+- **Optional extras built (§6):** backup suggestions, fair weekly offs, fair share of backup days
+  (least-called backup first) with a "Fair share of work" card on the Overview, preferences, AI
+  conflict explanations (Groq, "AI suggestion" button), CSV export, re-check after a change,
+  notification bell, searchable dropdowns, and a Guide section with every rule exactly.
 - **Left for Dev:** record the demo video from `docs/DEMO_SCRIPT.md` (P3); add the video and
   LinkedIn links to `README.md` and `docs/SUBMISSION_EMAIL.md` (P5); send the email (§9); practise
   explaining it (T1) with the Guide page and `docs/VIDEO_SCRIPT.md`.

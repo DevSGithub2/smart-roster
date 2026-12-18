@@ -198,3 +198,49 @@ describe("most constrained person plans first", () => {
     expect(generateRoster(shuffled)).toEqual(generateRoster(base));
   });
 });
+
+describe("fair share of backup work (PDF §6)", () => {
+  it("two floaters backing up the same brand take turns instead of one doing every day", () => {
+    // The owner is on leave for 10 days of a 365-day brand. f1 and f2 are both its backups and have
+    // no weekly offs, so either could cover every day: the old order always asked f1 first.
+    const roster = generateRoster(
+      schedulerInput({
+        employees: [
+          employee({ id: "owner" }),
+          employee({ id: "f1", role: "floater", weeklyOffCount: 0 }),
+          employee({ id: "f2", role: "floater", weeklyOffCount: 0 }),
+        ],
+        brandProcesses: [brandProcess({ id: "bp", calendarRule: "ALL_DAYS" })],
+        assignments: [primary("owner", "bp"), backup("f1", "bp"), backup("f2", "bp")],
+        leaves: [leave("owner", "2027-01-04", "2027-01-13")],
+      }),
+    );
+    const daysOn = (id: string): number =>
+      roster.entries.filter((e) => e.employeeId === id && e.brandProcessIds.includes("bp")).length;
+    // Every leave day is covered by exactly one floater, and the days are split evenly.
+    expect(gaps(roster).filter((g) => g >= "2027-01-04" && g <= "2027-01-13")).toEqual([]);
+    expect(Math.abs(daysOn("f1") - daysOn("f2"))).toBeLessThanOrEqual(1);
+    expect(daysOn("f1")).toBeGreaterThan(0);
+    expect(daysOn("f2")).toBeGreaterThan(0);
+  });
+
+  it("a floater is still asked before an agent, however many days the floater has covered", () => {
+    // Fair share only reorders backups of the same kind: the kind order (floaters first) stays.
+    const roster = generateRoster(
+      schedulerInput({
+        employees: [
+          employee({ id: "owner" }),
+          employee({ id: "a-agent", role: "agent", weeklyOffCount: 0 }),
+          employee({ id: "z-floater", role: "floater", weeklyOffCount: 0 }),
+        ],
+        brandProcesses: [brandProcess({ id: "bp", calendarRule: "ALL_DAYS" })],
+        assignments: [primary("owner", "bp"), backup("a-agent", "bp"), backup("z-floater", "bp")],
+        leaves: [leave("owner", "2027-01-04", "2027-01-13")],
+      }),
+    );
+    for (const day of ["2027-01-04", "2027-01-08", "2027-01-13"]) {
+      expect(entry(roster, "z-floater", day).brandProcessIds).toEqual(["bp"]);
+      expect(entry(roster, "a-agent", day).brandProcessIds).toEqual([]);
+    }
+  });
+});

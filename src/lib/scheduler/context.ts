@@ -28,7 +28,7 @@ export type SchedulerContext = {
 };
 
 // Floaters exist to cover gaps, so they are asked first. Pod leads oversee the pod, so last.
-const BACKUP_ORDER = { floater: 0, agent: 1, pod_lead: 2 } as const;
+export const BACKUP_ORDER = { floater: 0, agent: 1, pod_lead: 2 } as const;
 
 // Sort helper: order things by id, so loops always visit them in the same order.
 const byId = <T extends { id: string }>(a: T, b: T): number => a.id.localeCompare(b.id);

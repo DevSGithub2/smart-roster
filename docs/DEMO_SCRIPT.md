@@ -39,7 +39,8 @@ don't have to memorise it). If a number on screen differs, press **Reset demo da
 > the number of offs is a hard rule, and the day is chosen by cost. A gap with nobody to cover costs
 > most, then a stretch past the six-days-in-a-row limit, then a missed preference, then needing a
 > backup. So client coverage beats the limit, and the limit beats a preferred day. Finally it
-> assigns people: main people first, then listed backups, the scarcest brand first.
+> assigns people: main people first, then listed backups, the scarcest brand first, and the backup
+> called in least goes first, so the work is shared fairly. The Fair share of work card shows it.
 
 ## 3 · Different brand schedules and views · 1:05–1:40
 
@@ -92,7 +93,7 @@ Verma · Too many days in a row_, **Give day off**.
 > The front end is Next.js 16 and React with Tailwind and shadcn. Pages are built on the server, and
 > only interactive parts run in the browser. Every change goes through a server action that checks
 > its input with Zod, then a service that loads the month, calls the engine, and saves. The engine
-> is pure functions with no database or UI code, which is why it's deterministic and testable: 211
+> is pure functions with no database or UI code, which is why it's deterministic and testable: 215
 > unit tests and 40 browser tests. The data lives in Supabase Postgres with row-level security on
 > all 16 tables, and the browser never talks to it directly. Edits carry a version, so a stale edit
 > is refused. Publishing with errors needs confirmation, so an invalid roster is never silent.

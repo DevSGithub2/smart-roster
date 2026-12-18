@@ -982,3 +982,23 @@ keeps the old history and is never pushed. New commits carry no co-author line.
   tables with RLS, no `any`, `npm audit` 0 vulnerabilities), a project structure map, current numbers.
 - CLAUDE.md: a "Current state" section (what is done, what is left for Dev, standing rules) and §6
   marked done. AGENTS.md points to CLAUDE.md.
+
+## Fair share, rule book and searchable dropdowns (2026-12-18) ✅
+
+Dev asked for a full check against the PDF screenshots and for the rules, fairness and change
+handling to be precise and visible. Two Claude sessions shared the work (no file overlap).
+
+- **Fair share of backup days (§6):** `assignWork.ts` asks backups of the same kind (floaters, then
+  agents, then pod leads) in order of fewest call-in days so far this month, ties by id
+  (ASSUMPTIONS E10). Demo month unchanged: 99.4%, 6 errors, 45 notes.
+- **Fair share of work card (Overview):** pure `lib/scheduler/workload.ts` + `WorkloadCard.tsx`:
+  work-day spread, backup spread, holidays worked, and a folded per-person table (worked, weekly
+  offs, away, holidays off/worked, backup days, longest run with days carried in; over the limit in
+  red).
+- **Guide:** new `GuideRules.tsx` (every hard rule and preference with its exact value, where to
+  change it, what shows if broken; the cost ladder that decides a clash) and `GuideChanges.tsx`
+  (five ways work is shared fairly; nine kinds of change and what the app and the manager do).
+- **Searchable dropdowns** (other session, commit 31492a1): `SearchSelect.tsx` in the Manage forms,
+  the cell editor and the view picker.
+- Tests: 215 Vitest (4 new: rotation, kind order, workload counts, demo spread).
+- Next: Dev records the video, adds the video and LinkedIn links, sends the email.

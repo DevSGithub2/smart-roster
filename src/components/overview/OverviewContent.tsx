@@ -1,6 +1,6 @@
 // [FRONTEND · server component]
 // What: Loads the month's overview from the server (overviewService) and shows the status banner,
-//       stat cards and conflict panel.
+//       stat cards, conflict panel and the fair share of work.
 // Why:  Keeps data loading out of the page file, and lets it load behind a skeleton.
 
 import { CalendarDays } from "lucide-react";
@@ -10,6 +10,7 @@ import { formatMonth, parseMonth } from "@/lib/month";
 import { getMonthOverview } from "@/server/services/overviewService";
 import { RosterStatusBanner } from "./RosterStatusBanner";
 import { StatCards } from "./StatCards";
+import { WorkloadCard } from "./WorkloadCard";
 
 type OverviewContentProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -26,8 +27,8 @@ export async function OverviewContent({
 
   return (
     <>
-      {/* The stat cards always show; the status banner and the conflict list only once a roster
-          exists. */}
+      {/* The stat cards always show; the status banner, the conflict list and the work spread only
+          once a roster exists. */}
       <StatCards {...overview} />
       {overview.roster ? (
         <>
@@ -37,6 +38,7 @@ export async function OverviewContent({
             month={month}
             rosterVersion={overview.roster.version}
           />
+          {overview.workload && <WorkloadCard workload={overview.workload} month={month} />}
         </>
       ) : (
         <EmptyState
