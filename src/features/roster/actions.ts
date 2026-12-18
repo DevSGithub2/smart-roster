@@ -1,6 +1,7 @@
 // [BRIDGE · server actions (browser -> server)]
 // What: The functions the roster buttons call: generate, validate, publish, edit a cell, assign
-//       cover, give a day off, find the days off that fix an error. They run on the server.
+//       cover, give a day off, find the days off that fix an error, ask the AI about an error.
+//       They run on the server.
 // Why:  This is the door from the browser into the backend. Each one checks its input with Zod,
 //       calls a service, records the result in the activity log (notification bell), and
 //       refreshes the pages.
@@ -20,7 +21,9 @@ import {
 import { assignCover, editCell, giveDayOff, type EditImpact } from "@/server/services/editService";
 import { recordActivity } from "@/server/services/activityService";
 import { findDaysOff, type DayOffView } from "@/server/services/overviewService";
+import { suggestWithAi } from "@/server/services/aiService";
 import {
+  aiSuggestionSchema,
   assignCoverSchema,
   cellEditSchema,
   dayOffSchema,
@@ -161,4 +164,13 @@ export async function findDaysOffAction(input: unknown): Promise<ActionResult<Da
     return { ok: false, error: parsed.error.issues[0]?.message ?? invalidInput.error };
   const { month, employeeId, type, date } = parsed.data;
   return run("check", () => findDaysOff(month, employeeId, type, date), false);
+}
+
+// "AI suggestion" for one conflict (optional, PDF §6): read only, so nothing is refreshed. The AI
+// explains and recommends; it never changes the roster.
+export async function aiSuggestionAction(input: unknown): Promise<ActionResult<string>> {
+  const parsed = aiSuggestionSchema.safeParse(input);
+  if (!parsed.success) return invalidInput;
+  const { month, key } = parsed.data;
+  return run("get an AI suggestion for", () => suggestWithAi(month, key), false);
 }

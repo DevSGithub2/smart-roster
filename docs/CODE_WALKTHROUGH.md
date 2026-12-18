@@ -684,6 +684,25 @@ takes about 0.1 s for one error; doing it for every error on every page load wou
 limit were lowered to 2 (141 such errors in the demo month). It also groups the cover by person
 ("Divya Menon covers Hearth Candles · CS and Copper Cookware · CS").
 
+### 5.3b [aiService.ts](../src/server/services/aiService.ts): AI suggestion (optional, Groq)
+
+The "AI suggestion" button (7.7) sends only the conflict's `key`. `suggestWithAi` re-checks the
+month with `getMonthOverview`, finds that conflict (or says "it has changed or is fixed"), and:
+
+1. returns the answer it already has for that conflict, if any (a cache in memory, so a second click
+   costs no AI call);
+2. checks the rate limit: 10 AI calls a minute per server instance
+   ([lib/rateLimit.ts](../src/lib/rateLimit.ts)), to protect Groq's free quota;
+3. builds the prompt with [lib/ai/explainConflict.ts](../src/lib/ai/explainConflict.ts) (pure,
+   tested): instructions ("use only the facts given, recommend one of the options, plain text") and
+   the conflict's facts, each field capped, at most 5 cover options;
+4. calls Groq through [server/ai/groq.ts](../src/server/ai/groq.ts): plain `fetch` to its
+   OpenAI-compatible endpoint with the server-only `GROQ_API_KEY`, a 15-second timeout, and a
+   friendly sentence for every failure (no key, quota used up, no answer).
+
+Why this shape: the AI sees only facts the server looked up itself (nothing a user typed), it can't
+change anything, and the engine stays the only thing that decides the roster (CLAUDE.md §4).
+
 ### 5.4 [rosterViewService.ts](../src/server/services/rosterViewService.ts): the roster views
 
 `loadRosterMonth` ([28-61](../src/server/services/rosterViewService.ts#L28-L61)): one batched load
@@ -953,6 +972,9 @@ a **How to fix** box, so no error is a dead end:
   [DayOffFinder.tsx](../src/components/roster/DayOffFinder.tsx) asks the server for the options the
   first time it is opened (5.3), and [GiveDayOffButton.tsx](../src/components/roster/GiveDayOffButton.tsx)
   applies one.
+- **AI suggestion** ([AiSuggestion.tsx](../src/components/roster/AiSuggestion.tsx)): asks the
+  server (5.3b) when pressed and shows the answer in a box labelled "AI suggestion", with a line
+  saying it was written by AI and can be wrong. Plain text only (React escapes it).
 - Below them, the links from `conflictGuide` (5.3) to the page where the fix is done.
 - [SeverityBadge.tsx](../src/components/roster/SeverityBadge.tsx) always pairs the colour with an
   icon and a word, so colour-blind users can tell them apart.
@@ -1029,7 +1051,7 @@ code:
 
 ## 9. Tests
 
-**Unit tests (Vitest)**, run with `npm test`. There are 192 of them, and they finish in about a
+**Unit tests (Vitest)**, run with `npm test`. There are 202 of them, and they finish in about a
 second, because the engine is pure.
 
 | File                                                                                                                                                                                                                                                                       | What it proves                                                                               |

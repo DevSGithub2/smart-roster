@@ -68,3 +68,12 @@ export const findDaysOffSchema = z
     date: z.iso.date(),
   })
   .refine((v) => v.date.startsWith(v.month), { error: "That day is not in the selected month." });
+
+/**
+ * "AI suggestion": which conflict to explain. Only its key travels from the browser (the server
+ * looks the conflict up itself), capped in length like every other input (CLAUDE.md §10).
+ */
+export const aiSuggestionSchema = z.object({
+  month: monthSchema,
+  key: z.string().min(1).max(300),
+});

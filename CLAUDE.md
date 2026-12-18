@@ -191,19 +191,19 @@ demo video and interview.
 
 ## 4. Tech stack (fixed — matches Datastraw's own stack from the JD)
 
-| Layer           | Choice                                                                             |
-| --------------- | ---------------------------------------------------------------------------------- |
-| Framework       | **Next.js (App Router) + TypeScript (strict)**                                     |
-| UI              | **Tailwind CSS + shadcn/ui** + lucide-react icons                                  |
-| Database        | **Supabase (PostgreSQL)**, SQL migrations in `supabase/migrations`                 |
-| DB access       | `@supabase/supabase-js`, server-side only                                          |
-| Validation      | **Zod** for every API input and form                                               |
-| Scheduling      | **Plain TypeScript pure functions** — deterministic, no LLM, no scheduling library |
-| AI (optional)   | **Claude API** — only to _explain_ conflicts, never to decide the roster           |
-| Tests           | **Vitest** for the scheduler and validator; **Playwright** browser tests in `e2e/` |
-| Hosting         | **Vercel** (app) + Supabase cloud (DB)                                             |
-| Package manager | pnpm (npm is acceptable if pnpm isn't installed — keep one lockfile)               |
-| Runtime         | Node.js 20+ ; latest stable Next.js App Router                                     |
+| Layer           | Choice                                                                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Framework       | **Next.js (App Router) + TypeScript (strict)**                                                                                                         |
+| UI              | **Tailwind CSS + shadcn/ui** + lucide-react icons                                                                                                      |
+| Database        | **Supabase (PostgreSQL)**, SQL migrations in `supabase/migrations`                                                                                     |
+| DB access       | `@supabase/supabase-js`, server-side only                                                                                                              |
+| Validation      | **Zod** for every API input and form                                                                                                                   |
+| Scheduling      | **Plain TypeScript pure functions** — deterministic, no LLM, no scheduling library                                                                     |
+| AI (optional)   | **Groq API** (free tier; Dev's choice, 18 Dec 2026, instead of the Claude API to avoid cost) — only to _explain_ conflicts, never to decide the roster |
+| Tests           | **Vitest** for the scheduler and validator; **Playwright** browser tests in `e2e/`                                                                     |
+| Hosting         | **Vercel** (app) + Supabase cloud (DB)                                                                                                                 |
+| Package manager | pnpm (npm is acceptable if pnpm isn't installed — keep one lockfile)                                                                                   |
+| Runtime         | Node.js 20+ ; latest stable Next.js App Router                                                                                                         |
 
 No other frameworks, ORMs, state libraries or UI kits without asking.
 
@@ -269,7 +269,7 @@ src/
   lib/
     scheduler/                 # types.ts calendar.ts generate.ts validate.ts suggestBackup.ts
       __tests__/
-    ai/explainConflict.ts
+    ai/explainConflict.ts      # builds the AI prompt (pure); the Groq call is in server/ai/
   server/
     db/                        # supabase server client + typed queries
     services/                  # rosterService.ts etc.
@@ -361,12 +361,14 @@ by hard rule (D7); over-capacity detection (D2); determinism.
 ## 10. Security
 
 - Secrets only in env vars. Commit `.env.example`; never commit `.env*.local`.
-- `SUPABASE_SERVICE_ROLE_KEY` and `ANTHROPIC_API_KEY` are server-only — never imported in client
+- `SUPABASE_SERVICE_ROLE_KEY` and `GROQ_API_KEY` are server-only — never imported in client
   components, never prefixed `NEXT_PUBLIC_`.
 - Row Level Security enabled on every table; data accessed from the server.
 - Zod validation on the server for every input, even if the form validates.
 - supabase-js parameterised queries only; never build SQL from strings.
-- AI endpoint: input size cap, simple rate limit, send only the conflict context (no secrets).
+- AI endpoint: input size cap, simple rate limit, send only the conflict context (no secrets). The
+  server works out the conflict itself from the database (the browser sends only its key), so no
+  user text reaches the prompt. Answers are cached per conflict so repeat clicks cost nothing.
 - No `dangerouslySetInnerHTML`.
 - Public demo: either no auth with a "Reset demo data" action, or a demo account documented in
   the README — keep the app testable without setup (P1).
@@ -400,8 +402,9 @@ by hard rule (D7); over-capacity detection (D2); determinism.
 - Overview: stat cards (employees, brands, coverage %, open errors/warnings) + conflict list.
 - Conflict panel: grouped by date and brand, severity badges, and for every error a **How to fix**
   line with links to the exact page where it is fixed; one-click fixes ("Apply suggestion" for a
-  gap, "Give day off" for too many days in a row), optional "Explain with AI". No error is a dead
-  end.
+  gap, "Give day off" for too many days in a row), and an **"AI suggestion"** button inside the How
+  to fix box (Groq explains the problem and recommends among the engine's fixes; labelled as AI,
+  never applied by itself). No error is a dead end.
 - Loading skeletons, empty states and error states everywhere. Responsive. Accessible
   (semantic HTML, keyboard nav, focus rings, aria labels, AA contrast).
 

@@ -35,18 +35,19 @@ and pods. Built for the Datastraw Tech Internship assessment.
 
 ## Features
 
-| Area                    | What you get                                                                                                                                                                                             |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Data (R1, A1–A5, S4)    | Employees, brands, processes, pods + leads, assignments (primary/backup), all editable in the UI with server-side validation; filters above every table                                                  |
-| Rules (R2, B1–B7)       | Per brand-process operating calendar (365 days / holidays off / Sundays + holidays off / custom weekdays), min staff, weekday and date overrides; a company-wide limit on days worked in a row           |
-| Availability (R3)       | Weekly-off count + preferred days per employee, leaves (only approved count), comp-offs (using one books the day off), one-off unavailable days, holidays                                                |
-| Generation (R4, C1–C5)  | Deterministic engine: weekly offs planned around coverage, primaries then listed backups, capacity and shift respected, comp-offs for holiday work                                                       |
-| Conflicts (R6, D1–D8)   | 9 conflict types, red errors vs grey notes (soft warnings), plain-English cause, **how to fix** with one-click fixes (Assign cover; Give day off for too many days in a row) and links to the exact page |
-| Views (R5, E1–E6)       | Company, pod, brand, process, employee grids with sticky headers, conflict markers and daily coverage rows                                                                                               |
-| Changes (R7, R8, F1–F3) | Cell edits and "Assign" suggestions are validated with an impact report; any data change is re-checked live; hand edits survive regeneration                                                             |
-| Lifecycle               | Draft → Validate → Publish (confirmation if errors remain); CSV export; reset demo data                                                                                                                  |
-| Notifications           | Bell in the header: history of every action (generated, published, edits, leaves added…) with its effect, unread count, mark read one by one or all                                                      |
-| Easy to understand      | **Guide** page (tour of the demo month, how the engine decides, glossary); a **search box** and filters above every Manage table; fix links open the roster on the right day, highlighted                |
+| Area                     | What you get                                                                                                                                                                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data (R1, A1–A5, S4)     | Employees, brands, processes, pods + leads, assignments (primary/backup), all editable in the UI with server-side validation; filters above every table                                                                                                                   |
+| Rules (R2, B1–B7)        | Per brand-process operating calendar (365 days / holidays off / Sundays + holidays off / custom weekdays), min staff, weekday and date overrides; a company-wide limit on days worked in a row                                                                            |
+| Availability (R3)        | Weekly-off count + preferred days per employee, leaves (only approved count), comp-offs (using one books the day off), one-off unavailable days, holidays                                                                                                                 |
+| Generation (R4, C1–C5)   | Deterministic engine: weekly offs planned around coverage, primaries then listed backups, capacity and shift respected, comp-offs for holiday work                                                                                                                        |
+| Conflicts (R6, D1–D8)    | 9 conflict types, red errors vs grey notes (soft warnings), plain-English cause, **how to fix** with one-click fixes (Assign cover; Give day off for too many days in a row) and links to the exact page                                                                  |
+| Views (R5, E1–E6)        | Company, pod, brand, process, employee grids with sticky headers, conflict markers and daily coverage rows                                                                                                                                                                |
+| Changes (R7, R8, F1–F3)  | Cell edits and "Assign" suggestions are validated with an impact report; any data change is re-checked live; hand edits survive regeneration                                                                                                                              |
+| Lifecycle                | Draft → Validate → Publish (confirmation if errors remain); CSV export; reset demo data                                                                                                                                                                                   |
+| Notifications            | Bell in the header: history of every action (generated, published, edits, leaves added…) with its effect, unread count, mark read one by one or all                                                                                                                       |
+| AI suggestion (optional) | A button in every error's How to fix box: Groq (free tier) explains the problem and recommends one of the engine's fixes, labelled as AI. The server looks the conflict up itself, sends only its facts, caches answers and limits calls; the AI never changes the roster |
+| Easy to understand       | **Guide** page (tour of the demo month, how the engine decides, glossary); a **search box** and filters above every Manage table; fix links open the roster on the right day, highlighted                                                                                 |
 
 ## How it works
 
@@ -61,7 +62,7 @@ flowchart TD
 
 - **Engine is pure**: `generateRoster(input) → entries + coverage + conflicts` and
   `validateRoster(input, entries) → coverage + conflicts`. No database or UI code. That makes it
-  deterministic (same input, same roster) and unit-tested (192 tests, including mutation checks) and browser-tested (39 flows in Chromium).
+  deterministic (same input, same roster) and unit-tested (202 tests, including mutation checks) and browser-tested (40 flows in Chromium).
 - **One validator for everything**: generation, manual edits, "Apply suggestion", and the live
   re-check on every page load all call the same `validateRoster`.
 - **Server-only data access**: the browser never talks to Supabase. Writes go through Zod-checked
@@ -135,7 +136,9 @@ backups, validation, suggestions, comp-off credit for holiday work, and re-check
 change. _Human:_ pulling in people who aren't listed backups (cross-pod moves change someone's
 workload, so it's a manager call), approving leave, accepting or fixing a gap, choosing when to
 regenerate, and publishing. A data change is re-checked and shown, but it never silently rewrites
-a roster the team may already be following.
+a roster the team may already be following. The optional **AI suggestion** (Groq) only explains a
+conflict and recommends one of the engine's fixes; the engine stays deterministic, and the manager
+still presses the button that applies a fix.
 
 **7. What would change if the number of teams and brands doubled?**
 Little in the design. The engine is O(days × brand-processes × assignees) and runs in about 20 ms
@@ -169,12 +172,13 @@ npm run db:seed              # load the demo dataset (replaces all data)
 npm run dev                  # http://localhost:3000, then press Generate
 ```
 
-| Variable                    | Where           | Purpose                                     |
-| --------------------------- | --------------- | ------------------------------------------- |
-| `SUPABASE_URL`              | server          | Project URL                                 |
-| `SUPABASE_SERVICE_ROLE_KEY` | server (secret) | Secret key; never sent to the browser       |
-| `SUPABASE_DB_PASSWORD`      | local CLI only  | Lets `supabase db push` apply migrations    |
-| `ANTHROPIC_API_KEY`         | optional        | Reserved for AI explanations (not used yet) |
+| Variable                    | Where           | Purpose                                                                                                  |
+| --------------------------- | --------------- | -------------------------------------------------------------------------------------------------------- |
+| `SUPABASE_URL`              | server          | Project URL                                                                                              |
+| `SUPABASE_SERVICE_ROLE_KEY` | server (secret) | Secret key; never sent to the browser                                                                    |
+| `SUPABASE_DB_PASSWORD`      | local CLI only  | Lets `supabase db push` apply migrations                                                                 |
+| `GROQ_API_KEY`              | optional        | "AI suggestion" button (free Groq key from console.groq.com); without it the button says it isn't set up |
+| `GROQ_MODEL`                | optional        | Groq chat model (default `llama-3.3-70b-versatile`)                                                      |
 
 | Script              | What it does                                                      |
 | ------------------- | ----------------------------------------------------------------- |
@@ -192,12 +196,12 @@ npm run dev                  # http://localhost:3000, then press Generate
 ### Browser tests
 
 `npm run test:e2e` builds the app, starts it on port 3100 and clicks through it in Chromium
-(`e2e/`, 39 tests). It covers:
+(`e2e/`, 40 tests). It covers:
 
 - **The manager's month:** generate, validate, fix a gap with a suggested backup, edit a cell,
   add and remove a late leave, edit a table row, publish with open errors.
 - **Fixing everything:** follow each error's links to the right page, fix all six demo errors from
-  the Overview (Assign, Give day off), publish a clean roster, fix a late leave, cancel a leave (the person is freed again); search; the Guide.
+  the Overview (Assign, Give day off), publish a clean roster, fix a late leave, cancel a leave (the person is freed again); the AI suggestion button; search; the Guide.
 - **Every roster view** (company, pod, brand, process, employee) and the CSV export.
 - **Every page at 360–1440 px**, failing if a page scrolls sideways.
 

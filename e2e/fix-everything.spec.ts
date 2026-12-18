@@ -69,6 +69,21 @@ test("each error says how to fix it and links to the right page", async ({ page 
   ).toBeVisible();
 });
 
+// The optional AI help sits in each error's How to fix box. Without GROQ_API_KEY (a local run) it
+// says it isn't set up; with it, Groq's answer appears, labelled as AI. Either way it changes
+// nothing in the roster.
+test("each error has an AI suggestion button that answers or says why not", async ({ page }) => {
+  await page.goto(OVERVIEW);
+  const first = conflict(page, "Inkwell Books · CS needs 1 person on Wed 6 Jan");
+  await first.getByRole("button", { name: "AI suggestion" }).click();
+  await expect(
+    first
+      .getByRole("region", { name: "AI suggestion" })
+      .or(first.getByText(/not set up yet|quota is used up|did not answer|returned an error/)),
+  ).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/6 errors/).first()).toBeVisible();
+});
+
 test("every error on the Overview can be fixed from the Overview", async ({ page }) => {
   await page.goto(OVERVIEW);
   await expect(page.getByText(DEMO.cleanCoverage).first()).toBeVisible();

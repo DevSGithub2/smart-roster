@@ -1,7 +1,7 @@
 // [FRONTEND · server component]
 // What: One conflict in the Overview list: what is wrong, a "How to fix" box with the one-click
-//       fixes (people who can cover, or a day off found on demand), and links to the page where it
-//       can be fixed.
+//       fixes (people who can cover, or a day off found on demand), an "AI suggestion" button, and
+//       links to the page where it can be fixed.
 // Why:  C5, D8: every error says what needs attention AND how to resolve it, so a manager (or a
 //       reviewer seeing the app for the first time) never meets a dead end.
 
@@ -10,6 +10,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import type { MonthKey } from "@/lib/month";
 import type { ConflictView } from "@/server/services/overviewService";
+import { AiSuggestion } from "./AiSuggestion";
 import { AssignCoverButton } from "./AssignCoverButton";
 import { COVERAGE_GAP_TYPES, CONFLICT_LABEL } from "./conflictLabels";
 import { DAY_OFF_FIXABLE } from "@/lib/scheduler/suggestDayOff";
@@ -71,6 +72,8 @@ export function ConflictItem({ conflict: c, month, rosterVersion }: Props): Reac
             date={c.date}
           />
         )}
+        {/* Optional AI help (PDF §6): explains the problem and recommends one of the fixes above. */}
+        {isError && <AiSuggestion month={month} conflictKey={c.key} />}
         {c.links.length > 0 && (
           <nav aria-label={`Pages to fix: ${c.brandProcess ?? c.employee}`}>
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">

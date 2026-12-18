@@ -912,3 +912,27 @@ Dev asked to fix every gap from the PDF check except the demo video and the Link
   4.x reconcile, VIDEO_SCRIPT counts.
 
 **Next step:** Dev records the demo video and adds the LinkedIn and video links.
+
+## AI suggestion with Groq (2026-12-18) ✅
+
+Dev chose Groq (free tier) over the Claude API to avoid cost; CLAUDE.md §4, §6, §10 and §12 were
+updated first. PDF §6 optional "AI-assisted explanations of scheduling conflicts".
+
+- **AI suggestion** button in every error's How to fix box (`components/roster/AiSuggestion.tsx`).
+  The answer appears in a box labelled "AI suggestion", with a line saying it was written by AI and
+  can be wrong; the engine's fixes above it stay the checked ones.
+- The browser sends only the conflict's key (`aiSuggestionSchema`, max 300 chars).
+  `server/services/aiService.ts` re-checks the month, finds the conflict, and sends Groq only its
+  facts, built by `lib/ai/explainConflict.ts` (pure; each field capped; at most 5 cover options).
+  Answers are cached per conflict; 10 AI calls a minute per server instance (`lib/rateLimit.ts`).
+- `server/ai/groq.ts`: plain fetch to Groq's OpenAI-compatible endpoint, server-only `GROQ_API_KEY`,
+  optional `GROQ_MODEL` (default `llama-3.3-70b-versatile`), 15-second timeout, a plain sentence
+  for every failure (no key, quota used up, no answer). `ANTHROPIC_API_KEY` removed from the env.
+- Tests: 202 unit tests (10 new: prompt, caps, cleaning, rate limit; service with Groq stubbed:
+  only that conflict's facts sent, cache, no key, quota, stale key). Browser tests 40 (42/42 steps):
+  the button answers or says why not. The real Groq answer could not be tested here (no key):
+  check it once on the live site after adding the key.
+- Built on branch `feat/explain-with-ai`; restore point tag `v1.1-before-ai`.
+
+**Dev to do:** Vercel → Project → Settings → Environment Variables → add `GROQ_API_KEY`
+(Production), then redeploy; press AI suggestion on the Overview to check.

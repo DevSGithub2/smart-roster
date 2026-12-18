@@ -75,7 +75,7 @@ is in [DEMO_SCRIPT.md](DEMO_SCRIPT.md). Set up the same way (guest Chrome window
 
 ## 4:30 · Quality, scale and what's next (stay on screen)
 
-> The engine is pure functions with no database code, so it's covered by 192 unit tests, and 39
+> The engine is pure functions with no database code, so it's covered by 202 unit tests, and 40
 > browser flows run against the live app. Doubling the team still takes well under a second, and reads
 > are batched per month. With one more week I'd add logins with manager and pod-lead roles, a leave
 > approval flow, and an exact solver behind the same validator. Thanks for watching.

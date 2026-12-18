@@ -91,6 +91,9 @@ off for Nikhil Verma** → **Give day off** next to _Sun 3 Jan off_.
 
 If you show this, the publish dialog in scene 10 says **8** open errors instead of 9.
 
+Optional too: press **AI suggestion** in any error's How to fix box (needs `GROQ_API_KEY` in
+Vercel). The AI explains the problem and recommends one of the engine's fixes; it changes nothing.
+
 ### 7. Handle a change · 2:40–3:15
 
 **Click:** **Leaves & comp-offs** (sidebar) → **Add leave** → Employee _Priya Sharma_, From and To

@@ -178,6 +178,10 @@ const WORDS: [string, string][] = [
     "Red error: a client uncovered or a hard rule broken; fix it before publishing. Grey note: a wish not met; the roster is still valid.",
   ],
   [
+    "AI suggestion",
+    "A button in each error's How to fix box. An AI (Groq) explains the problem and recommends one of the engine's fixes. Advice only: it never changes the roster.",
+  ],
+  [
     "Draft · published",
     "Draft: being prepared, change freely. Published: the official roster. Any later edit makes it a draft again.",
   ],

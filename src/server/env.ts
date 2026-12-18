@@ -1,18 +1,19 @@
 // [BACKEND · secrets]
-// What: Reads and checks the secret environment variables (Supabase URL and key).
+// What: Reads and checks the secret environment variables (Supabase URL and key, optional Groq key).
 // Why:  Secrets stay on the server (import 'server-only' blocks them from the browser), and a
 //       missing key fails with a clear message.
 
 import "server-only";
 import { z } from "zod";
 
-// The shape we expect: a valid URL, a key of at least 20 characters, and an optional Anthropic key
-// (not used yet).
+// The shape we expect: a valid URL, a key of at least 20 characters, and the optional Groq key and
+// model for "AI suggestion" (without a key the button explains how to set it up).
 // Server-only environment variables. Never prefix these with NEXT_PUBLIC_ (CLAUDE.md §10).
 const serverEnvSchema = z.object({
   SUPABASE_URL: z.url(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
-  ANTHROPIC_API_KEY: z.string().optional(),
+  GROQ_API_KEY: z.string().optional(),
+  GROQ_MODEL: z.string().optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

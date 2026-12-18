@@ -70,6 +70,16 @@ always gives the same roster for the same input, and is reused unchanged after e
    which works the option out again from fresh data and saves the covers, then the day off
    (`saveManualEdit`, one transaction each).
 
+## AI suggestion, end to end (optional, Groq)
+
+1. **AI suggestion** (`components/roster/AiSuggestion.tsx`, browser, inside the How to fix box)
+   calls `aiSuggestionAction` with only the conflict's key (`features/roster/actions.ts`, Zod).
+2. `server/services/aiService.ts` re-checks the month (`getMonthOverview`), finds the conflict,
+   returns a cached answer if it has one, checks the rate limit (`lib/rateLimit.ts`), and builds
+   the prompt from the conflict's facts (`lib/ai/explainConflict.ts`, pure).
+3. `server/ai/groq.ts` sends it to Groq with the server-only `GROQ_API_KEY` and turns any failure
+   into a plain sentence. The answer is shown as text, labelled as AI; nothing in the roster changes.
+
 ## The scheduling engine in reading order
 
 `types.ts` → `calendar.ts` (when is cover needed) → `availability.ts` (who is away) →
