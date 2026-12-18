@@ -1,148 +1,206 @@
-# Demo video script (about 4½ minutes)
+# Demo video script (5 minutes)
 
-The brief asks for 3–5 minutes showing **roster generation, different brand schedules, conflict
-detection and handling a change**. Every click and number below was checked on the live app; if
-what you see differs, someone has changed the demo data, so press **Reset demo data** and restart.
+**This is the script to record.** The brief (§7) asks for a 3–5 minute video showing **roster
+generation, different brand schedules, conflict detection and handling a change**. This script shows
+all four, plus every other feature, in about 5 minutes.
 
-## Before you record
+How to read it: each scene has **Click** (what to do), **You'll see** (what appears), and **Say**
+(the words, in plain English). Say the words in your own way; you don't have to memorise them. The
+numbers were checked on the live app. If yours differ, someone changed the demo data: press **Reset
+demo data** and start again.
 
-1. Open <https://smart-roster-five.vercel.app> in a Chrome **guest window** (no personal bookmarks
-   or account picture). Hide the bookmarks bar (Cmd+Shift+B), zoom 100% (Cmd+0), and make the window
-   fill the screen. Close other tabs.
-2. On the Overview, press **Reset demo data**, then confirm. Stay on **January 2027**.
-3. Turn on **Do Not Disturb** so no notifications appear.
-4. Press **Cmd+Shift+5** → _Record Entire Screen_ → _Options_: Microphone = your Mac's microphone,
-   tick _Show Mouse Clicks_. Do one practice run first, then **Reset demo data** again.
-5. Speak slower than feels natural, and move the mouse to whatever you are talking about.
+---
 
-## Scenes
+## Before you record (5 minutes)
 
-### 1. Intro · 0:00–0:20 · Overview
+1. Open <https://smart-roster-five.vercel.app> in a Chrome **guest window** (no bookmarks or
+   account picture). Zoom 100% (Cmd+0) and make the window fill the screen.
+2. On the Overview, press **Reset demo data** and confirm. Keep the month on **January 2027**.
+3. Turn on **Do Not Disturb**.
+4. Press **Cmd+Shift+5** → _Record Entire Screen_ → _Options_: microphone on, tick _Show Mouse
+   Clicks_.
+5. Do one practice run, then press **Reset demo data** again before the real take.
+6. Speak slowly, and point the mouse at whatever you are talking about.
 
-**Click:** nothing yet.
+---
 
-> Hi, I'm Dev. This is my Smart Roster Management System for Datastraw. The demo has 32 people,
-> 20 brands and 4 pods. The goal isn't a calendar: it's a roster that's valid, and when that's
-> impossible, a clear list of what needs attention.
+## 1 · The problem · 0:00–0:25 · Overview
 
-### 2. Generate · 0:20–0:50
+**Click:** nothing.
+
+**Say:**
+
+> Hi, I'm Dev. This is my Smart Roster Management System. A manager has 32 people, 20 brands and 4
+> pods. Every brand has its own working days, and 80% of brands have only one person. So the real
+> problem isn't drawing a calendar. It's making a roster that is valid, and when that's impossible,
+> showing exactly what needs attention. The system never hides a problem.
+
+## 2 · Generate the roster · 0:25–0:55
 
 **Click:** **Generate** (top right).
-**You'll see:** "Draft roster for January 2027 generated · 99.4% of required days covered ·
-6 errors · 45 notes".
 
-> Generate runs the scheduling engine: plain TypeScript, deterministic, no AI deciding. It plans
-> everyone's weekly offs around the days their brands need them, assigns the primary people, then
-> pre-approved backups. 99.4% of required days are covered. Six errors and forty-five notes
-> remain, and it tells me exactly what they are. It also keeps everyone to at most six days in a row,
-> a company rule the manager can change.
+**You'll see:** "Draft roster for January 2027 generated · 99.4% of required days covered · 6 errors
+· 45 notes".
 
-### 3. Different brand schedules · 0:50–1:35
+**Say:**
 
-**Click:** **Roster** (sidebar) → view picker **Brand view** → brand picker **Saffron Kitchen**.
-**Point at:** the _Saffron Kitchen · ACC_ coverage row: dots on Sundays and on the holidays
-(1, 14 and 26 Jan). Then Manoj's **CS** cell on Thu 14.
+> Generate runs my scheduling engine. It's plain TypeScript with fixed rules, so the same data always
+> gives the same roster. No AI makes decisions. It gives everyone their weekly offs, avoiding the days
+> their brand needs them, then assigns the main people, then the listed backups. 99.4% of required
+> days are covered. Red errors are hard rules that are broken. Grey notes are just preferences that
+> weren't met.
 
-> Each brand-process has its own operating calendar, kept separate from each person's working
-> schedule. At Saffron Kitchen, customer support runs every day, but abandoned-cart conversions are
-> closed on Sundays and public holidays: those are the dots. On the 14th, a holiday, Manoj has no
-> ACC work, so Manoj covers CS while Ayesha is off.
+## 3 · Different brand schedules · 0:55–1:30
+
+**Click:** **Roster** (sidebar) → view picker **Brand** → brand **Saffron Kitchen**.
+**Point at:** the _Saffron Kitchen · ACC_ coverage row: the dots on Sundays and on 1, 14 and 26 Jan.
+
+**Say:**
+
+> A brand's working days are stored separately from each person's schedule. At Saffron Kitchen,
+> customer support runs every day, but abandoned-cart work is closed on Sundays and public holidays.
+> Those dots mean "not needed that day". The coverage row shows a tick when the day is covered.
 
 **Click:** brand picker → **Orbit Audio**. **Point at:** a Saturday column.
 
-> Orbit Audio needs both of its people on Saturdays: a minimum for a specific day.
+> Orbit Audio needs two people on Saturdays: a minimum for one specific day.
 
-### 4. Conflict detection · 1:35–2:00
+## 4 · The five views · 1:30–1:50
 
-**Click:** **Overview** (sidebar). **Point at:** the first error, _Inkwell Books · CS_, Wed 6 Jan.
+**Click:** view picker → **Company** (scroll a little) → **Process** → **CS** → **Employee** → **Priya
+Sharma**.
 
-> Errors are hard rules: required coverage, leave, capacity. Inkwell Books has one person, Tanvi,
-> runs 365 days, and has no backup on purpose. So on Tanvi's weekly off nobody covers it, and the
-> system says why and who could.
+**Say:**
 
-### 5. Fix a gap · 2:00–2:25
+> The same roster can be seen five ways: the whole company, each pod lead's team, each brand, each
+> process, and each person. Here's Priya: working days, weekly offs, and leave on the 18th and
+> 19th.
 
-**Click:** under the Inkwell error, **Fix it: choose who covers (5 options)** → **Assign** next to
-_Lakshmi Pillai_ (the pod lead, ranked first).
-**You'll see:** "Lakshmi Pillai now covers Inkwell Books · CS · 1 conflict resolved, 0 new", and
-coverage becomes 942 of 946.
+## 5 · Conflict detection and a fix · 1:50–2:35
 
-> Fix it lists cover options, ranked: a floater in the same pod first, then people already doing CS
-> for another brand, with their spare capacity. Assigning Lakshmi re-checks the roster instantly:
-> one conflict resolved, nothing new.
+**Click:** **Overview**. **Point at:** the first error, _Inkwell Books · CS_, Wed 6 Jan. Open its
+**How to fix** box and press **AI suggestion**.
 
-### 6. Rules beat preferences · 2:25–2:40
+**You'll see:** a purple box with a short AI explanation recommending a person.
 
-**Click:** **45 notes** (below the errors) to open them. **Point at:** _Nisha Thakur · Preference
-not met_.
+**Say:**
 
-> Notes (grey) are soft rules, mostly preferences: the roster is still valid. Nisha prefers Saturdays off, but Orbit needs two people on Saturdays,
-> so the client requirement wins, and the broken preference is recorded, not hidden.
+> Here's the first error. Inkwell Books has one person, Tanvi, works 365 days a year, and has no
+> backup. On Tanvi's weekly off, nobody covers it. Every error says why it happened and how to fix
+> it, with links to the right page. The AI suggestion explains it in plain words, but it's only
+> advice. It never changes the roster.
 
-### 6b. Optional, if you have time: too many days in a row · about 20 s
+**Click:** **Fix it: choose who covers** → **Assign** next to _Lakshmi Pillai_.
 
-**Click:** on the Overview, under _Nikhil Verma · Too many days in a row_, **Fix it: choose a day
-off for Nikhil Verma** → **Give day off** next to _Sun 3 Jan off_.
+**You'll see:** "Lakshmi Pillai now covers Inkwell Books · CS · 1 conflict resolved, 0 new".
+
+> The system ranks who could cover. I pick the pod lead, and it re-checks the whole roster
+> instantly: one problem solved, nothing new broken. The system suggests; the manager decides.
+
+## 6 · Too many days in a row, and notes · 2:35–3:00
+
+**Click:** under _Nikhil Verma · Too many days in a row_, **Fix it: choose a day off** → **Give day
+off** next to _Sun 3 Jan off_.
+
 **You'll see:** "Nikhil Verma now has Sun 3 Jan off · 1 conflict resolved, 0 new".
 
-> Nikhil works eight days in a row. The fix is a day off with someone covering that work: here
-> Farhan, the listed backup for Copper Cookware. Each option was checked by the same validator to
-> clear the error without creating a new one.
+**Say:**
 
-If you show this, the publish dialog in scene 10 says **8** open errors instead of 9.
+> Nobody may work more than six days in a row; the manager can change that number. Nikhil works
+> eight, so the system offers a day off with someone else covering that work.
 
-Optional too: press **AI suggestion** in any error's How to fix box (needs `GROQ_API_KEY` in
-Vercel). The AI explains the problem and recommends one of the engine's fixes; it changes nothing.
+**Click:** **45 notes** to open them. **Point at:** _Nisha Thakur · Preference not met_.
 
-### 7. Handle a change · 2:40–3:15
+> Grey notes are preferences. Nisha likes Saturdays off, but Orbit needs two people then. The client
+> wins, and the note records it instead of hiding it.
 
-**Click:** **Leaves & comp-offs** (sidebar) → **Add leave** → Employee _Priya Sharma_, From and To
-_20 Jan 2027_ (Planned and Approved are already set) → **Add**.
-**You'll see:** "Added. The roster has been re-checked."
-**Click:** **Overview**. **You'll see:** "Data changed since the last saved check: 2 new,
-0 resolved", and two new errors for _Lumen Skincare_ on Wed 20 Jan.
+## 7 · Handling a change · 3:00–3:30
 
-> Now a change: Priya takes leave on the 20th, after the roster was made. I just add the leave.
-> Nothing is rebuilt: the saved roster is re-checked against the change. Priya is Lumen Skincare's
-> only regular person, so both of its processes now show a gap on the 20th, each with ranked cover
-> options.
+**Click:** **Leaves & comp-offs** → **Add leave** → Employee _Priya Sharma_, From and To _20 Jan
+2027_ → **Add**. Then **Overview**.
 
-### 8. One of three away · 3:15–3:40
+**You'll see:** "Data changed since the last saved check: 2 new, 0 resolved", and two new errors for
+_Lumen Skincare_ on Wed 20 Jan.
 
-**Click:** **Roster** → **Brand view** → **Kora Activewear**. **Point at:** 11–13 Jan: Vikram's
-**L** cells, Ananya's **ACC+1** cells, and the three coverage rows.
+**Say:**
 
-> And when one of three people is away: Kora Activewear has three people on three processes, and
-> Vikram is on leave from the 11th to the 13th. The system checks that the other two still cover
-> everything: Ananya takes CS on top of ACC, that's the "ACC plus one", and Karan keeps NDR.
+> Now a change after the roster is made: Priya takes leave on the 20th. I just add the leave. Nothing
+> is rebuilt. The saved roster is re-checked, and because Priya is Lumen Skincare's only person, two
+> gaps appear straight away, each with people who could cover.
 
-### 9. Edit the roster · 3:40–4:05
+## 8 · One of three people away · 3:30–3:50
 
-**Click:** brand picker → **Lumen Skincare** → Priya's cell on **Tue 5** → **Weekly off** →
-**Save and re-check**.
-**You'll see:** "Priya Sharma · Tue 5 Jan updated, but it caused new conflicts · 0 conflicts
-resolved, 2 new".
+**Click:** **Roster** → **Brand** → **Kora Activewear**. **Point at:** 11–13 Jan.
 
-> The manager can change any cell. Here I give Priya the 5th off. The edit is validated by the same
-> function, and the impact shows straight away: two new gaps, before anything is published. Manual
-> edits are kept when the roster is regenerated.
+**Say:**
 
-### 10. Publish and close · 4:05–4:35
+> Kora Activewear has three people. Vikram is on leave from the 11th to the 13th. The system checks
+> that the other two still cover everything: Ananya takes customer support on top of abandoned-cart work,
+> and Karan keeps NDR. All three rows stay green.
 
-**Click:** **Publish** (top right). **You'll see:** "Publish with 9 open errors?" → **Publish
-anyway**.
+## 9 · Edit a cell by hand · 3:50–4:10
 
-> Finally, publish. With open errors it asks me to confirm; it never publishes an invalid roster
-> silently. Publishing also credits comp-offs to everyone who works a public holiday. Employees,
-> brands, rules, leaves and holidays are all editable on the Manage pages, with no code changes.
-> Under the hood it's Next.js and Supabase, with the engine as pure, tested TypeScript functions.
-> Thanks for watching.
+**Click:** brand picker → **Lumen Skincare** → Priya's cell on **Tue 5** → **Weekly off** → **Save
+and re-check**.
+
+**You'll see:** "…updated, but it caused new conflicts · 0 conflicts resolved, 2 new".
+
+**Say:**
+
+> The manager can edit any cell. I give Priya the 5th off, and the same checker shows the impact
+> immediately: two new gaps, before anything is published.
+
+## 10 · Publish · 4:10–4:25
+
+**Click:** **Publish** → **Publish anyway**.
+
+**You'll see:** "Publish with 8 open errors?" first.
+
+**Say:**
+
+> When I publish with open errors, it asks me to confirm. It never publishes a broken roster
+> silently. Publishing also gives a comp-off to everyone who worked a public holiday.
+
+## 11 · Everything else, and how it's built · 4:25–5:00
+
+**Click:** sidebar **Employees** (type in the search box) → **Coverage rules** → **Guide**.
+
+**Say:**
+
+> Employees, brands, processes, pods, rules, leaves and holidays are all managed here, with search,
+> and no code changes. The Guide explains the whole system to a new user, and the roster exports to
+> CSV.
+>
+> Under the hood: Next.js and Supabase. The engine is pure functions, tested by 211 unit tests and 42
+> browser test steps. For security, secret keys stay on the server, every input is checked, the
+> database has row-level security, and the AI only sees one conflict's facts, with rate limits. With
+> one more week, I'd add logins with manager and pod-lead roles. Thanks for watching.
+
+---
+
+## If you run short or long on time
+
+- **Running long:** skip scene 4 (the five views) or scene 8 (Kora). Every PDF must-show is still
+  covered: 2 = generation, 3 = brand schedules, 5–6 = conflicts, 7 = a change.
+- **AI suggestion slow or failing:** say "the AI is optional" and move on to **Assign**. It doesn't
+  affect anything else.
+- **Numbers differ:** stop, press **Reset demo data**, and start again.
 
 ## After recording
 
-1. Back on the Overview, press **Reset demo data**, so reviewers find the clean month.
-2. Stop the recording with the stop button in the menu bar. The video is saved to the Desktop.
-   Open it in QuickTime and trim the start and end (Edit → Trim).
-3. Upload it to YouTube as **Unlisted** (anyone with the link can watch without signing in), and
-   check the link in a private window. Google Drive also works with "Anyone with the link".
+1. On the Overview, press **Reset demo data**, so reviewers find the clean month.
+2. Stop the recording from the menu bar. Trim the start and end in QuickTime (Edit → Trim).
+3. Upload to YouTube as **Unlisted** (or Google Drive with "Anyone with the link"). Check the link in
+   an Incognito window.
 4. Put the link in `docs/SUBMISSION_EMAIL.md` and the README.
+
+## If a reviewer asks you later
+
+| Question                                    | Short answer                                                                                                                                               |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Why no AI to build the roster?              | A roster must be correct and the same every time. Fixed rules can be tested; AI can't promise that. AI only explains problems.                             |
+| How do you know the roster is valid?        | One checker (`validateRoster`) runs after generating, after every edit and after every change. Generation and checking are separate, so edits are checked. |
+| What if the only person on a brand is away? | The gap is shown as an error, with ranked people who could cover and one-click Assign.                                                                     |
+| Hard rules vs preferences?                  | Hard rules (coverage, leave, capacity, days in a row) are errors. Preferences (favourite day off) are grey notes. Coverage always wins.                    |
+| What if the team doubles?                   | The engine's work grows with days × brand-processes × people; double the team still takes well under a second. Data is read in a few batched queries.      |
+| Is it secure?                               | Keys only on the server, Zod checks on every input, row-level security, no raw SQL, AI gets only conflict facts and is rate-limited.                       |

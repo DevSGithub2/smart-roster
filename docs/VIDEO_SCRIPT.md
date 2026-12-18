@@ -1,4 +1,8 @@
-# Explanation video script (5 minutes)
+# Explanation notes (interview prep)
+
+> **To record the demo video, use [DEMO_SCRIPT.md](DEMO_SCRIPT.md).** This file is a longer,
+> explanation-first version: use it to practise answering "how and why does it work?" in the
+> interview.
 
 **Audience:** the Datastraw reviewers (Ozair, Aryan). They know the brief. They want to see that the
 system solves the scheduling problem and that you understand why it works, not a tour of buttons.
