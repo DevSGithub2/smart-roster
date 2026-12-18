@@ -108,7 +108,8 @@ test("F3: a late leave is checked at once, and a rejected save keeps the input",
   const employee = sheet.locator("#field-employee_id");
   const start = sheet.locator("#field-start_date");
   const end = sheet.locator("#field-end_date");
-  await employee.selectOption({ label: "Priya Sharma" });
+  await employee.click();
+  await sheet.getByRole("option", { name: "Priya Sharma" }).click();
   await start.fill("2027-01-20");
   await end.fill("2027-01-19");
   await sheet.getByRole("button", { name: "Add", exact: true }).click();

@@ -6,7 +6,7 @@
 
 "use client";
 
-import { startTransition, useActionState, useEffect } from "react";
+import { startTransition, useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ import {
   type FormState,
   type FormValues,
 } from "@/features/admin/fields";
+import { SearchSelect } from "@/components/ui/SearchSelect";
 import { WEEKDAYS } from "@/lib/scheduler/types";
 
 type Props = {
@@ -27,9 +28,6 @@ type Props = {
   submitLabel: string;
   onSaved: () => void;
 };
-
-const selectClass =
-  "border-input bg-background focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-2.5 text-sm outline-none focus-visible:ring-3";
 
 /** Draws any entity's form from its field list; the server action validates and saves. */
 export function EntityForm({
@@ -157,21 +155,14 @@ function FieldInput({ field, value }: { field: Field; value: FieldValue }): Reac
         )}
       </Label>
       {field.kind === "select" ? (
-        <select
+        <SelectField
           id={id}
           name={field.name}
-          defaultValue={text}
+          label={field.label}
+          initial={text}
           required={isRequired(field)}
-          className={selectClass}
-        >
-          {!isRequired(field) && <option value="">None</option>}
-          {isRequired(field) && text === "" && <option value="">Choose…</option>}
-          {(field.options ?? []).map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+          options={field.options ?? []}
+        />
       ) : (
         <Input
           id={id}
@@ -185,5 +176,37 @@ function FieldInput({ field, value }: { field: Field; value: FieldValue }): Reac
       )}
       {hint}
     </div>
+  );
+}
+
+/** A dropdown field you can scroll or type into. It keeps its own chosen value and sends it with
+ *  the form through a hidden input. An optional field gets a "None" row; a required one starts on
+ *  "Choose…". */
+function SelectField({
+  id,
+  name,
+  label,
+  initial,
+  required,
+  options,
+}: {
+  id: string;
+  name: string;
+  label: string;
+  initial: string;
+  required: boolean;
+  options: { value: string; label: string }[];
+}): React.ReactElement {
+  const [value, setValue] = useState(initial);
+  return (
+    <SearchSelect
+      id={id}
+      name={name}
+      ariaLabel={label}
+      required={required}
+      value={value}
+      onChange={setValue}
+      options={required ? options : [{ value: "", label: "None" }, ...options]}
+    />
   );
 }

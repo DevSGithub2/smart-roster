@@ -8,6 +8,7 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { SearchSelect } from "@/components/ui/SearchSelect";
 import { editCellAction } from "@/features/roster/actions";
 import { STATUS_TEXT } from "@/lib/roster/buildRosterView";
 import { formatDay } from "@/lib/scheduler/dates";
@@ -116,19 +117,13 @@ export function CellEditForm({
           ))}
           {/* Picking from this dropdown ticks that brand-process, even one the person isn't
               assigned to. */}
-          <select
-            aria-label="Also cover another brand-process"
+          <SearchSelect
+            ariaLabel="Also cover another brand-process"
+            placeholder="Also cover…"
             value=""
-            onChange={(e) => e.target.value && toggle(e.target.value)}
-            className="border-input bg-background mt-1 h-9 rounded-lg border px-2.5 text-sm"
-          >
-            <option value="">Also cover…</option>
-            {others.map((bp) => (
-              <option key={bp.id} value={bp.id}>
-                {bp.label}
-              </option>
-            ))}
-          </select>
+            onChange={(id) => id && toggle(id)}
+            options={others.map((bp) => ({ value: bp.id, label: bp.label }))}
+          />
         </fieldset>
       )}
 

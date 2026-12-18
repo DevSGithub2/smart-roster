@@ -5,6 +5,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { SearchSelect } from "@/components/ui/SearchSelect";
 import { LIST_BELOW } from "@/components/layout/listBelow";
 import {
   Select,
@@ -67,18 +68,13 @@ export function RosterViewPicker({
       {/* Second dropdown: which pod, brand, process or employee. The company view doesn't need
           one. */}
       {scope.kind !== "company" && (
-        <Select value={scope.id} onValueChange={(id) => go({ kind: scope.kind, id })}>
-          <SelectTrigger className="w-56" aria-label={`Choose ${scope.kind}`}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent {...LIST_BELOW}>
-            {options[scope.kind].map((o) => (
-              <SelectItem key={o.id} value={o.id}>
-                {o.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SearchSelect
+          className="w-56"
+          ariaLabel={`Choose ${scope.kind}`}
+          value={scope.id}
+          onChange={(id) => go({ kind: scope.kind, id })}
+          options={options[scope.kind].map((o) => ({ value: o.id, label: o.name }))}
+        />
       )}
     </div>
   );

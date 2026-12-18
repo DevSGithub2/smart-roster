@@ -145,7 +145,8 @@ test("a late leave is flagged at once and fixed from the Overview", async ({ pag
   await page.goto(`/leaves?month=${DEMO.month}`);
   await page.getByRole("button", { name: "Add leave" }).click();
   const sheet = page.getByRole("dialog");
-  await sheet.locator("#field-employee_id").selectOption({ label: "Priya Sharma" });
+  await sheet.locator("#field-employee_id").click();
+  await sheet.getByRole("option", { name: "Priya Sharma" }).click();
   await sheet.locator("#field-start_date").fill("2027-01-20");
   await sheet.locator("#field-end_date").fill("2027-01-20");
   await sheet.getByRole("button", { name: "Add", exact: true }).click();
