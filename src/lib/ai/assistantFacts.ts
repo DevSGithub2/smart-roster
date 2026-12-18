@@ -53,7 +53,7 @@ export type Mentions = { employeeIds: string[]; brandIds: string[]; dates: strin
 // Caps keep one question well inside the free Groq quota.
 const MAX_PEOPLE_IN_DETAIL = 6;
 const MAX_DATES_IN_DETAIL = 3;
-const MAX_NOTES = 8;
+const MAX_NOTES = 5;
 export const MAX_FACTS_CHARS = 14_000;
 
 // Short calendar names; the fact sheet explains them once (CALENDAR_LEGEND).
@@ -172,10 +172,15 @@ export function buildAssistantFacts(source: AssistantSource, questions: string[]
 
   const errors = source.conflicts.filter((c) => c.severity === "error");
   out.push(`\nOPEN RED ERRORS (${errors.length}):`);
-  for (const c of errors)
+  // The same "How to fix" text is given once, at its first error, to keep the facts short.
+  const fixGiven = new Set<string>();
+  for (const c of errors) {
+    const fix = fixGiven.has(c.howToFix) ? "" : ` How to fix: ${c.howToFix}`;
+    fixGiven.add(c.howToFix);
     out.push(
-      `- ${c.dayLabel}, ${c.label}: ${c.message} How to fix: ${c.howToFix}${c.candidates.length ? ` Could cover, best first: ${c.candidates.join(", ")}.` : ""}`,
+      `- ${c.dayLabel}, ${c.label}: ${c.message}${fix}${c.candidates.length ? ` Could cover, best first: ${c.candidates.join(", ")}.` : ""}`,
     );
+  }
   if (errors.length === 0) out.push("- none");
 
   // What the question names comes next, so the size cap can only ever cut the general lists.
@@ -185,7 +190,7 @@ export function buildAssistantFacts(source: AssistantSource, questions: string[]
   out.push("\nLEAVE (only approved leave blocks a day; pending is ignored):");
   for (const l of leaves)
     out.push(
-      `- ${name.get(l.employeeId)}: ${l.type.replace("_", "-")} ${formatDay(l.startDate)}${l.endDate !== l.startDate ? ` to ${formatDay(l.endDate)}` : ""}, ${l.status}.`,
+      `- ${name.get(l.employeeId)}: ${l.type.replace("_", "-")} ${formatDay(l.startDate)}${l.endDate !== l.startDate ? ` to ${formatDay(l.endDate)}` : ""}, ${l.status === "approved" ? "approved, so they are away" : "pending, so it is ignored and they can still work"}.`,
     );
   for (const u of input.unavailableDays)
     out.push(
@@ -314,10 +319,17 @@ function rosterDetail(
   // Who does what on each named day, and which brand-processes are short that day.
   for (const date of mentions.dates.slice(0, MAX_DATES_IN_DETAIL)) {
     const holiday = input.holidays.find((h) => h.date === date);
-    const lines = roster.entries
-      .filter((e) => e.date === date)
-      .map((e) => `${name.get(e.employeeId)}: ${cell(e)}`)
-      .sort();
+    // Grouped by status, so "who is off?" and "how many work?" are read straight off.
+    const groups = new Map<string, string[]>();
+    for (const e of roster.entries.filter((x) => x.date === date)) {
+      const group = e.status === "WORK" ? "Working" : STATUS_TEXT[e.status]!;
+      const who =
+        e.status === "WORK" ? `${name.get(e.employeeId)} (${cell(e)})` : name.get(e.employeeId)!;
+      groups.set(group, [...(groups.get(group) ?? []), who]);
+    }
+    const lines = [...groups].map(
+      ([group, who]) => `${group} (${who.length}): ${who.sort().join(", ")}`,
+    );
     const short = roster.coverage
       .filter((c) => c.date === date && c.status !== "MET")
       .map(

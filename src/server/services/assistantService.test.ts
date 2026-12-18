@@ -87,7 +87,7 @@ describe("askAssistant", () => {
     );
     const messages = sent();
     expect(messages[1]!.content).toContain("ROSTER OF Priya Sharma:");
-    expect(messages[1]!.content).toContain("ON Wed 20 Jan:");
+    expect(messages[1]!.content).toContain("ON Wed 20 Jan: Working");
     expect(messages.map((m) => m.role)).toEqual(["system", "system", "user", "assistant", "user"]);
   });
 
