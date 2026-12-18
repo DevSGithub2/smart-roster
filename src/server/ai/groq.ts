@@ -1,5 +1,6 @@
 // [BACKEND · external API client (server only)]
-// What: Sends chat messages to Groq's API and returns the answer text. If the model it asks for
+// What: Sends chat messages to Groq's API and returns the answer text, trying once more after a
+//       passing failure (timeout, no connection, Groq server error). If the model it asks for
 //       doesn't exist (any more) for this key, it asks Groq which models the key can use, picks a
 //       suitable chat model, remembers it, and tries once more.
 // Why:  "AI suggestion" on the Overview (PDF §6, optional). Groq was chosen because it has a free
@@ -42,14 +43,21 @@ export function pickChatModel(ids: string[]): string | null {
   );
 }
 
-/** Asks Groq and returns its answer. Throws AiUnavailableError with a friendly reason on failure. */
-export async function askGroq(messages: ChatMessage[]): Promise<string> {
-  const { GROQ_API_KEY, GROQ_MODEL } = serverEnv();
+/** Throws a friendly AiUnavailableError when no Groq key is set (checked before any rate limit). */
+export function requireGroqKey(): string {
+  const { GROQ_API_KEY } = serverEnv();
   if (!GROQ_API_KEY) {
     throw new AiUnavailableError(
       "AI suggestions are not set up yet: add GROQ_API_KEY in the server's environment variables.",
     );
   }
+  return GROQ_API_KEY;
+}
+
+/** Asks Groq and returns its answer. Throws AiUnavailableError with a friendly reason on failure. */
+export async function askGroq(messages: ChatMessage[]): Promise<string> {
+  const GROQ_API_KEY = requireGroqKey();
+  const { GROQ_MODEL } = serverEnv();
   let model = workingModel ?? (GROQ_MODEL || DEFAULT_GROQ_MODEL);
   let response = await post(GROQ_API_KEY, model, messages);
 
@@ -88,12 +96,19 @@ export async function askGroq(messages: ChatMessage[]): Promise<string> {
   return text;
 }
 
-// One chat request. A short, low-temperature answer: we want a steady recommendation, not
-// creativity. It gives up after 15 seconds so the button never hangs.
+// How long to wait before the one automatic retry (Groq's brief hiccups usually pass in a moment).
+export const RETRY_DELAY_MS = 700;
+// Each attempt gives up after this long; two attempts plus the wait stay well under half a minute.
+const ATTEMPT_TIMEOUT_MS = 12_000;
+
+// One chat request, tried a second time if the first fails for a passing reason: no answer in time,
+// no connection, or a server error at Groq (5xx). A refusal (4xx, incl. 429 for the quota) is
+// returned at once: trying again would not help and would use more of the quota. A short,
+// low-temperature answer: we want a steady recommendation, not creativity.
 async function post(key: string, model: string, messages: ChatMessage[]): Promise<Response> {
   const reasons = model.startsWith("openai/gpt-oss");
-  try {
-    return await fetch(`${API}/chat/completions`, {
+  const send = (): Promise<Response> =>
+    fetch(`${API}/chat/completions`, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -104,11 +119,25 @@ async function post(key: string, model: string, messages: ChatMessage[]): Promis
         max_tokens: reasons ? 1200 : 300,
         ...(reasons ? { reasoning_effort: "low" } : {}),
       }),
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
     });
-  } catch (error) {
-    console.error("[ai] Groq request failed:", error);
-    throw new AiUnavailableError("The AI service did not answer. Please try again in a moment.");
+
+  for (let attempt = 1; ; attempt++) {
+    const last = attempt === 2;
+    try {
+      const response = await send();
+      if (response.status < 500 || last) return response;
+      console.warn(`[ai] Groq server error ${response.status}; trying once more.`);
+    } catch (error) {
+      if (last) {
+        console.error("[ai] Groq request failed twice:", error);
+        throw new AiUnavailableError(
+          "The AI service did not answer. Please try again in a moment.",
+        );
+      }
+      console.warn("[ai] Groq request failed; trying once more:", error);
+    }
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
   }
 }
 

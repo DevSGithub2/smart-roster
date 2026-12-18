@@ -946,3 +946,22 @@ model (preferred list first, never a speech or safety model), remembers it, and 
 GPT-OSS reasoning models get `reasoning_effort: "low"` and more token room. `GROQ_MODEL` still
 overrides the first choice. Tests: `groq.test.ts` (model picking), a fallback case in
 `aiService.test.ts`.
+
+## AI suggestion: per-visitor limit and one retry (2026-12-18) ✅
+
+Dev asked after a review of the AI service's fault tolerance and rate limits.
+
+- **Per-visitor limits** (`createKeyedRateLimiter` in `lib/rateLimit.ts`): each visitor (IP address
+  from `x-forwarded-for`, kept only in memory, never stored or logged) may ask 20 times a minute,
+  checked **before** any database work, and cause 5 real AI calls a minute; the whole site may
+  cause 20 (was one shared limit of 10). Cached answers stay free. One busy visitor no longer blocks
+  everyone else.
+- **One automatic retry** (`groq.ts`): after a timeout (now 12 s per try), no connection, or a Groq
+  5xx, it waits 0.7 s and tries once more. A 4xx (including the 429 quota refusal) is not retried.
+- Tests: per-visitor counting; the service answers after a 503 then 200 (2 calls), does not retry a
+  429 (1 call), and lets visitor B in when visitor A hits 5 while A's cached answers stay free.
+- A bug the repeated browser test found: without a key, each click still counted toward the
+  visitor's 5 AI calls, so the 6th click said "asked 5 times" instead of "not set up". The key is now
+  checked first (`requireGroqKey`), and a test clicks 7 times without a key.
+- Still per server instance (in memory): a production app would keep the counts in the database.
+- Checks: 211 unit tests, build, 42/42 browser steps; the AI browser test 8/8 in a row.

@@ -686,18 +686,23 @@ limit were lowered to 2 (141 such errors in the demo month). It also groups the 
 
 ### 5.3b [aiService.ts](../src/server/services/aiService.ts): AI suggestion (optional, Groq)
 
-The "AI suggestion" button (7.7) sends only the conflict's `key`. `suggestWithAi` re-checks the
+The "AI suggestion" button (7.7) sends only the conflict's `key`; the server action adds the
+visitor's IP address (only to count their requests, never stored). `suggestWithAi` first checks the
+visitor hasn't asked more than 20 times this minute (before any database work), then re-checks the
 month with `getMonthOverview`, finds that conflict (or says "it has changed or is fixed"), and:
 
 1. returns the answer it already has for that conflict, if any (a cache in memory, so a second click
    costs no AI call);
-2. checks the rate limit: 10 AI calls a minute per server instance
-   ([lib/rateLimit.ts](../src/lib/rateLimit.ts)), to protect Groq's free quota;
+2. checks the limits on real AI calls ([lib/rateLimit.ts](../src/lib/rateLimit.ts)): 5 a minute
+   per visitor, so one busy visitor can't block the others, and 20 a minute for the whole site, to
+   protect Groq's free quota (both per server instance, kept in memory);
 3. builds the prompt with [lib/ai/explainConflict.ts](../src/lib/ai/explainConflict.ts) (pure,
    tested): instructions ("use only the facts given, recommend one of the options, plain text") and
    the conflict's facts, each field capped, at most 5 cover options;
 4. calls Groq through [server/ai/groq.ts](../src/server/ai/groq.ts): plain `fetch` to its
-   OpenAI-compatible endpoint with the server-only `GROQ_API_KEY`, a 15-second timeout, and a
+   OpenAI-compatible endpoint with the server-only `GROQ_API_KEY`, a 12-second timeout per try,
+   **one automatic retry** after a passing failure (timeout, no connection, Groq server error; never
+   after a quota refusal), a switch to another model if Groq has retired the one asked for, and a
    friendly sentence for every failure (no key, quota used up, no answer).
 
 Why this shape: the AI sees only facts the server looked up itself (nothing a user typed), it can't

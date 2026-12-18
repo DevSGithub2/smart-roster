@@ -8,8 +8,8 @@
 import "server-only";
 import { buildExplainPrompt, cleanAnswer, type ConflictFacts } from "@/lib/ai/explainConflict";
 import type { MonthKey } from "@/lib/month";
-import { createRateLimiter } from "@/lib/rateLimit";
-import { AiUnavailableError, askGroq } from "@/server/ai/groq";
+import { createKeyedRateLimiter, createRateLimiter } from "@/lib/rateLimit";
+import { AiUnavailableError, askGroq, requireGroqKey } from "@/server/ai/groq";
 import { getMonthOverview, type ConflictView } from "./overviewService";
 import { RosterActionError } from "./rosterService";
 
@@ -18,8 +18,14 @@ import { RosterActionError } from "./rosterService";
 const answers = new Map<string, string>();
 const MAX_CACHED = 200;
 
-// At most 10 AI calls a minute per server instance (CLAUDE.md §10), to protect the free quota.
-const mayCall = createRateLimiter(10, 60_000);
+// Rate limits (CLAUDE.md §10), all per minute and per server instance:
+// - each visitor may ask 20 times (cached answers included), checked before any database work, so
+//   rapid clicking can't load the database;
+// - each visitor may cause 5 real AI calls, so one busy visitor can't use up everyone's share;
+// - everyone together may cause 20 real AI calls, to protect the free Groq quota.
+const mayAsk = createKeyedRateLimiter(20, 60_000);
+const visitorMayCall = createKeyedRateLimiter(5, 60_000);
+const siteMayCall = createRateLimiter(20, 60_000);
 
 /** The facts sent to the AI: what the Overview shows for this conflict, names instead of ids. */
 function factsOf(c: ConflictView): ConflictFacts {
@@ -39,8 +45,18 @@ function factsOf(c: ConflictView): ConflictFacts {
   };
 }
 
-/** The AI's suggestion for the conflict with this key in `month`, as plain text. */
-export async function suggestWithAi(month: MonthKey, key: string): Promise<string> {
+/**
+ * The AI's suggestion for the conflict with this key in `month`, as plain text. `visitor` tells
+ * visitors apart for the per-visitor limits (their IP address, kept only in memory).
+ */
+export async function suggestWithAi(
+  month: MonthKey,
+  key: string,
+  visitor: string,
+): Promise<string> {
+  if (!mayAsk(visitor)) {
+    throw new RosterActionError("You're asking very fast. Please wait a minute and try again.");
+  }
   // Today's conflicts, re-checked live; the page may be out of date.
   const overview = await getMonthOverview(month);
   const conflict = overview.conflicts.find((c) => c.key === key);
@@ -51,12 +67,21 @@ export async function suggestWithAi(month: MonthKey, key: string): Promise<strin
   const cached = answers.get(cacheKey);
   if (cached) return cached;
 
-  if (!mayCall()) {
-    throw new RosterActionError(
-      "Too many AI requests just now. Please wait a minute and try again.",
-    );
-  }
   try {
+    // No key: say so without counting it, since no AI call can be made (a request that never
+    // reaches Groq must not use up the visitor's limit).
+    requireGroqKey();
+    // Only a real AI call counts toward these two limits; a cached answer above is free.
+    if (!visitorMayCall(visitor)) {
+      throw new RosterActionError(
+        "You've asked the AI 5 times this minute. Please wait a minute and try again.",
+      );
+    }
+    if (!siteMayCall()) {
+      throw new RosterActionError(
+        "Too many AI requests on the site just now. Please wait a minute and try again.",
+      );
+    }
     const answer = cleanAnswer(await askGroq(buildExplainPrompt(factsOf(conflict))));
     // Forget the oldest answer when full (a Map keeps insertion order).
     if (answers.size >= MAX_CACHED) answers.delete(answers.keys().next().value!);

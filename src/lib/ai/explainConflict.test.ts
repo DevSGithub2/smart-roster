@@ -4,7 +4,7 @@
 //       in size) and how the answer is shown (plain text), so they must not drift.
 
 import { describe, expect, it } from "vitest";
-import { createRateLimiter } from "../rateLimit";
+import { createKeyedRateLimiter, createRateLimiter } from "../rateLimit";
 import { buildExplainPrompt, cleanAnswer, type ConflictFacts } from "./explainConflict";
 
 const gap: ConflictFacts = {
@@ -62,5 +62,15 @@ describe("createRateLimiter", () => {
     expect([mayCall(), mayCall(), mayCall()]).toEqual([true, true, false]);
     t = 60_000;
     expect(mayCall()).toBe(true);
+  });
+});
+
+describe("createKeyedRateLimiter", () => {
+  it("counts each visitor on their own", () => {
+    let t = 0;
+    const mayCall = createKeyedRateLimiter(1, 60_000, () => t);
+    expect([mayCall("a"), mayCall("a"), mayCall("b")]).toEqual([true, false, true]);
+    t = 60_000;
+    expect(mayCall("a")).toBe(true);
   });
 });

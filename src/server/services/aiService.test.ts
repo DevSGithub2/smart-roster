@@ -59,7 +59,7 @@ describe("suggestWithAi", () => {
   it("sends only that conflict's facts and returns the answer as plain text", async () => {
     groqReplies(200, "**Assign Meera Nair**: she is free that day.");
     const { suggestWithAi } = await service();
-    expect(await suggestWithAi("2027-01", firstGapKey)).toBe(
+    expect(await suggestWithAi("2027-01", firstGapKey, "visitor-a")).toBe(
       "Assign Meera Nair: she is free that day.",
     );
     const [url, init] = vi.mocked(fetch).mock.calls[0];
@@ -76,23 +76,36 @@ describe("suggestWithAi", () => {
   it("answers a second click from the cache, without calling Groq again", async () => {
     groqReplies(200);
     const { suggestWithAi } = await service();
-    await suggestWithAi("2027-01", firstGapKey);
-    await suggestWithAi("2027-01", firstGapKey);
+    await suggestWithAi("2027-01", firstGapKey, "visitor-a");
+    await suggestWithAi("2027-01", firstGapKey, "visitor-a");
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't count requests without a key toward the visitor's limit", async () => {
+    env.GROQ_API_KEY = undefined;
+    groqReplies(200);
+    const { suggestWithAi } = await service();
+    for (let i = 0; i < 7; i++) {
+      await expect(suggestWithAi("2027-01", firstGapKey, "visitor-a")).rejects.toThrow(
+        /not set up yet/,
+      );
+    }
   });
 
   it("says how to set it up when there is no key, without calling Groq", async () => {
     env.GROQ_API_KEY = undefined;
     groqReplies(200);
     const { suggestWithAi } = await service();
-    await expect(suggestWithAi("2027-01", firstGapKey)).rejects.toThrow(/not set up yet/);
+    await expect(suggestWithAi("2027-01", firstGapKey, "visitor-a")).rejects.toThrow(
+      /not set up yet/,
+    );
     expect(vi.mocked(fetch)).not.toHaveBeenCalled();
   });
 
   it("turns Groq's quota error into a friendly message", async () => {
     groqReplies(429);
     const { suggestWithAi } = await service();
-    const failure = suggestWithAi("2027-01", firstGapKey);
+    const failure = suggestWithAi("2027-01", firstGapKey, "visitor-a");
     await expect(failure).rejects.toThrow(/quota is used up/);
   });
 
@@ -113,16 +126,52 @@ describe("suggestWithAi", () => {
       vi.fn(async () => replies.shift()!),
     );
     const { suggestWithAi } = await service();
-    expect(await suggestWithAi("2027-01", firstGapKey)).toBe("Assign Lakshmi Pillai.");
+    expect(await suggestWithAi("2027-01", firstGapKey, "visitor-a")).toBe("Assign Lakshmi Pillai.");
     const calls = vi.mocked(fetch).mock.calls;
     expect(String(calls[1][0])).toBe("https://api.groq.com/openai/v1/models");
     const retry = JSON.parse(String((calls[2][1] as RequestInit).body)) as Record<string, unknown>;
     expect(retry).toMatchObject({ model: "openai/gpt-oss-20b", reasoning_effort: "low" });
   });
 
+  it("tries once more after a passing Groq failure (server error), then answers", async () => {
+    const answer = { choices: [{ message: { content: "Assign Lakshmi Pillai." } }] };
+    const replies = [
+      new Response("busy", { status: 503 }),
+      new Response(JSON.stringify(answer), { status: 200 }),
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => replies.shift()!),
+    );
+    const { suggestWithAi } = await service();
+    expect(await suggestWithAi("2027-01", firstGapKey, "visitor-a")).toBe("Assign Lakshmi Pillai.");
+    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry a quota refusal (that would use more of the quota)", async () => {
+    groqReplies(429);
+    const { suggestWithAi } = await service();
+    await expect(suggestWithAi("2027-01", firstGapKey, "visitor-a")).rejects.toThrow(/quota/);
+    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives each visitor 5 AI calls a minute, without blocking other visitors", async () => {
+    groqReplies(200);
+    const { suggestWithAi } = await service();
+    const keys = (await getMonthOverview("2027-01")).conflicts.map((c) => c.key);
+    // Five different conflicts: five real AI calls for visitor A.
+    for (const key of keys.slice(0, 5)) await suggestWithAi("2027-01", key, "visitor-a");
+    await expect(suggestWithAi("2027-01", keys[5], "visitor-a")).rejects.toThrow(/5 times/);
+    // Visitor B is not affected, and A's cached answers stay free.
+    await expect(suggestWithAi("2027-01", keys[5], "visitor-b")).resolves.toBeTruthy();
+    await expect(suggestWithAi("2027-01", keys[0], "visitor-a")).resolves.toBeTruthy();
+  });
+
   it("refuses a conflict that no longer exists", async () => {
     groqReplies(200);
     const { suggestWithAi } = await service();
-    await expect(suggestWithAi("2027-01", "nope")).rejects.toThrow(/changed or is fixed/);
+    await expect(suggestWithAi("2027-01", "nope", "visitor-a")).rejects.toThrow(
+      /changed or is fixed/,
+    );
   });
 });

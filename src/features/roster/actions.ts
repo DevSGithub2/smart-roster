@@ -9,6 +9,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import {
   generateMonth,
   publishMonth,
@@ -172,5 +173,8 @@ export async function aiSuggestionAction(input: unknown): Promise<ActionResult<s
   const parsed = aiSuggestionSchema.safeParse(input);
   if (!parsed.success) return invalidInput;
   const { month, key } = parsed.data;
-  return run("get an AI suggestion for", () => suggestWithAi(month, key), false);
+  // The visitor's IP address (set by Vercel), only to count their AI requests; never stored.
+  const forwarded = (await headers()).get("x-forwarded-for");
+  const visitor = forwarded?.split(",")[0]?.trim() || "unknown";
+  return run("get an AI suggestion for", () => suggestWithAi(month, key, visitor), false);
 }

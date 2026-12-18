@@ -79,7 +79,11 @@ test("each error has an AI suggestion button that answers or says why not", asyn
   await expect(
     first
       .getByRole("region", { name: "AI suggestion" })
-      .or(first.getByText(/not set up yet|quota is used up|did not answer|returned an error/)),
+      .or(
+        first.getByText(
+          /not set up yet|quota is used up|did not answer|returned an error|wait a minute/,
+        ),
+      ),
   ).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText(/6 errors/).first()).toBeVisible();
 });
