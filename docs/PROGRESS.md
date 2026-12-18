@@ -936,3 +936,13 @@ updated first. PDF §6 optional "AI-assisted explanations of scheduling conflict
 
 **Dev to do:** Vercel → Project → Settings → Environment Variables → add `GROQ_API_KEY`
 (Production), then redeploy; press AI suggestion on the Overview to check.
+
+## AI suggestion: model fallback (2026-12-18) ✅
+
+On the live site Groq refused the default model (`llama-3.3-70b-versatile`: "does not exist or
+you do not have access to it", found with `vercel logs`). `server/ai/groq.ts` now heals itself: on a
+"model not found" refusal it reads the models the key can use (`GET /openai/v1/models`), picks a chat
+model (preferred list first, never a speech or safety model), remembers it, and retries once. The
+GPT-OSS reasoning models get `reasoning_effort: "low"` and more token room. `GROQ_MODEL` still
+overrides the first choice. Tests: `groq.test.ts` (model picking), a fallback case in
+`aiService.test.ts`.

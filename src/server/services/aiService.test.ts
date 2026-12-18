@@ -96,6 +96,30 @@ describe("suggestWithAi", () => {
     await expect(failure).rejects.toThrow(/quota is used up/);
   });
 
+  // What happened on the live site: Groq refused the default model. The app asks Groq which models
+  // the key can use, picks a chat model (not speech or a safety filter), and answers with it.
+  it("switches to a model the key can use when Groq refuses the model", async () => {
+    const answer = { choices: [{ message: { content: "Assign Lakshmi Pillai." } }] };
+    const models = {
+      data: [{ id: "whisper-large-v3" }, { id: "openai/gpt-oss-20b" }, { id: "llama-guard-x" }],
+    };
+    const replies = [
+      new Response('{"error":{"code":"model_not_found"}}', { status: 404 }),
+      new Response(JSON.stringify(models), { status: 200 }),
+      new Response(JSON.stringify(answer), { status: 200 }),
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => replies.shift()!),
+    );
+    const { suggestWithAi } = await service();
+    expect(await suggestWithAi("2027-01", firstGapKey)).toBe("Assign Lakshmi Pillai.");
+    const calls = vi.mocked(fetch).mock.calls;
+    expect(String(calls[1][0])).toBe("https://api.groq.com/openai/v1/models");
+    const retry = JSON.parse(String((calls[2][1] as RequestInit).body)) as Record<string, unknown>;
+    expect(retry).toMatchObject({ model: "openai/gpt-oss-20b", reasoning_effort: "low" });
+  });
+
   it("refuses a conflict that no longer exists", async () => {
     groqReplies(200);
     const { suggestWithAi } = await service();
