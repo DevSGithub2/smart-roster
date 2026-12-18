@@ -84,6 +84,13 @@ export async function GuideTour(): Promise<React.ReactElement> {
       go: "Leaves & comp-offs",
     },
     {
+      title: "Find anyone in seconds",
+      ids: "E6, A5",
+      look: 'Every long list is a searchable dropdown: click it, type a few letters and press Enter, or scroll and click. On the roster, pick Brand view, then type "kora" in the brand box. On the Manage pages, the search box and the long filters (All employees, All brands) work the same way.',
+      href: roster,
+      go: "Open the roster",
+    },
+    {
       title: "Edit any cell, see the impact",
       ids: "E7, R7",
       look: "Click any cell in a roster, change it, and press Save. The same checker runs again and the message says exactly what the edit fixed and what it broke.",

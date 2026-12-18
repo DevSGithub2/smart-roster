@@ -182,6 +182,10 @@ const WORDS: [string, string][] = [
     "A button in each error's How to fix box. An AI (Groq) explains the problem and recommends one of the engine's fixes. Advice only: it never changes the roster.",
   ],
   [
+    "Searchable dropdown",
+    'Any list of employees, brands, pods or processes. Click it, then type a few letters to narrow it ("pri" finds Priya) and press Enter, or scroll and click. Arrow keys move, Escape closes. Short lists (4 pods, a few roles) stay plain dropdowns.',
+  ],
+  [
     "Draft · published",
     "Draft: being prepared, change freely. Published: the official roster. Any later edit makes it a draft again.",
   ],

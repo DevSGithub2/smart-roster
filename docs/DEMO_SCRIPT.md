@@ -44,8 +44,9 @@ don't have to memorise it). If a number on screen differs, press **Reset demo da
 
 ## 3 · Different brand schedules and views · 1:05–1:40
 
-**Click:** **Roster** → view **Brand** → **Saffron Kitchen** (point at the dotted ACC row), then
-**Orbit Audio** (a Saturday), then flick through **Company**, **Pod**, **Process**, **Employee**.
+**Click:** **Roster** → view **Brand** → click the brand box and type **saff**, Enter → **Saffron
+Kitchen** (point at the dotted ACC row), then type **orbit** → **Orbit Audio** (a Saturday), then
+flick through **Company**, **Pod**, **Process**, **Employee**.
 
 **Say:**
 
@@ -53,7 +54,8 @@ don't have to memorise it). If a number on screen differs, press **Reset demo da
 > plus minimums for a specific day. At Saffron Kitchen, support runs every day but abandoned-cart
 > is closed on Sundays and holidays: those dots. Orbit Audio needs two people on Saturdays. The
 > brand's calendar and the employee's schedule are kept separate, and the engine matches them. Same
-> roster, five views: company, pod, brand, process and employee.
+> roster, five views: company, pod, brand, process and employee. Every long list is searchable, so
+> I type a few letters instead of scrolling through twenty brands.
 
 ## 4 · Conflict detection and fixes · 1:40–2:25
 
@@ -73,7 +75,8 @@ Verma · Too many days in a row_, **Give day off**.
 
 ## 5 · Handling a change · 2:25–3:00
 
-**Click:** **Leaves & comp-offs** → **Add leave** → _Priya Sharma_, _20 Jan 2027_ → **Add** →
+**Click:** **Leaves & comp-offs** → **Add leave** → Employee box: type **pri**, Enter (_Priya
+Sharma_) → _20 Jan 2027_ → **Add** →
 **Overview** (two new errors). Then **Roster** → **Brand** → **Kora Activewear**, 11–13 Jan.
 
 **Say:**
