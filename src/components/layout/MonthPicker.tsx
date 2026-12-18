@@ -39,8 +39,10 @@ export function MonthPicker(): React.ReactElement {
         <ChevronLeft />
       </Button>
       {/* The month name: short on phones, long on bigger screens. aria-live announces the change
-          to screen readers. */}
-      <span className="min-w-24 text-center text-sm font-medium sm:min-w-32" aria-live="polite">
+          to screen readers. On a 360 px phone the header has no spare room (menu, month, three
+          actions, bell), so the short name gets only the width it needs: a wider box pushes the
+          bell against the screen edge and its unread badge past it. */}
+      <span className="min-w-20 text-center text-sm font-medium sm:min-w-32" aria-live="polite">
         <span className="sm:hidden">{formatMonth(month, "short")}</span>
         <span className="hidden sm:inline">{formatMonth(month)}</span>
       </span>
