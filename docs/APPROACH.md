@@ -18,16 +18,34 @@ why**, instead of a calendar that hides gaps.
 2. **A pure, deterministic engine** (`src/lib/scheduler`):
    required staff per day → absences → weekly offs chosen by cost (gap ≫ preference ≫ backup
    needed ≫ crowding) → assign primaries, then listed backups, within capacity and shift →
-   comp-offs earned for holiday work.
+   comp-offs earned for holiday work. Same input, same roster: everything is sorted by id and ties
+   are broken by fixed rules (the person called on to cover least so far goes first), so there is
+   no randomness. A unit test generates a month twice and compares.
+   **Hard rules** (a break is a red error, and they always win): required coverage and minimum
+   staff, approved leave and comp-offs, holidays per calendar rule, weekly-off entitlement, the
+   limit on days worked in a row (6 by default, editable), and daily capacity. **Soft rules** (a
+   break is a grey note, the roster stays valid): preferred weekly-off day, fair spread of offs,
+   preferred backup. The work is also spread evenly: weekly offs go where they cost coverage
+   least, co-workers on one brand get different off days, and backup call-ins go to whoever has
+   been called least ("Fair share of work" on the Overview).
 3. **One validator** (`validateRoster`) used for generation, manual edits, "Apply suggestion" and the
    live re-check on every page. It emits typed conflicts (no coverage, understaffed, absence gap,
-   over capacity, shift clash, multi-brand gap, weekly off missing, preference not met) with
+   over capacity, shift clash, multi-brand gap, weekly off missing, too many days in a row,
+   preference not met) with
    severity, a plain-English message and ranked cover candidates. On the Overview every conflict
    also says **how to fix it**, with one-click fixes (assign cover; for too many days in a row, a
    day off with cover, proven by the validator to add no new error) and links to the exact page.
+   **Fix all** does that for every error in one go: for each error, in date order, it tries the
+   engine's ranked fixes on a copy, keeps the first that clears the error and creates no new one,
+   and shows the plan before anything is saved. An error with no safe fix stays red for the
+   manager.
 4. **Human in control.** The engine generates, validates and suggests. The manager edits, assigns
    suggested cover, regenerates (hand edits are kept) and publishes, with confirmation if errors
    remain.
+5. **AI only explains.** Groq (free tier) words an "AI suggestion" for a conflict and answers
+   questions in the **Ask** chat from the rule book and the saved roster. It cannot change
+   anything, visitor text is capped and rate limited, and the server builds every prompt from the
+   database.
 
 ## Architecture
 
@@ -46,12 +64,13 @@ Vercel functions run in Mumbai next to the database.
 | Re-validate live, don't auto-regenerate       | A change shows its impact at once without silently rewriting a roster people may follow | The manager presses Generate to re-plan                         |
 | Comp-offs credited at publish                 | Experimenting with drafts must not create comp-offs                                     | Draft views show holiday work before it is credited             |
 | No login on the demo                          | Testable without setup (brief §7); "Reset demo data" undoes testers' changes            | Not production auth: roles are the first thing I'd add          |
-| No AI in decisions                            | Scheduling must be reproducible; the engine's messages already explain every conflict   | AI summaries left as a future add-on                            |
+| No AI in decisions                            | Scheduling must be reproducible and testable; AI is used only to explain and answer     | AI wording can be wrong, so it is labelled and never applied    |
+| Fix all shows a plan, then saves              | One click for the whole list, but the manager sees every change before it is saved      | Saves only fixes the engine can prove safe; the rest stay red   |
 
 ## Quality
 
-202 unit tests (engine scenarios F1, F2, B1–B5, D1–D8, determinism, the real demo month, views,
-forms, data mapping, fixes). 40 browser tests (Playwright) click through the real app, on a local
-build or the live deployment: the manager's month, fixing every demo error and publishing clean,
-every view, every page at phone widths. Mutation checks
+235 unit tests (engine scenarios F1, F2, B1–B5, D1–D8, determinism, the real demo month, views,
+forms, data mapping, fixes, Fix all, the AI prompts). 42 browser tests (Playwright) click through
+the real app, on a local build or the live deployment: the manager's month, fixing every demo
+error one by one and with Fix all, publishing clean, every view, every page at phone widths. Mutation checks
 prove both suites catch real bugs. Strict TypeScript with no `any`.
