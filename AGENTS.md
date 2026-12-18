@@ -1,3 +1,8 @@
+# AGENTS.md
+
+Project instructions for AI coding assistants are in **[CLAUDE.md](CLAUDE.md)**; start with its
+"Current state" section. The blocks below are written by Next.js.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

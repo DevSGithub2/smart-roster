@@ -21,6 +21,37 @@ Read this whole file before writing or changing any code.
 
 ---
 
+## Current state (18 Dec 2026, read this first)
+
+**The build is finished.** Every requirement in §2 that can be built is done and live. What is left
+is Dev's own work for submission.
+
+- **Live:** https://smart-roster-five.vercel.app · **Repo:** github.com/DevSGithub2/smart-roster (public, `main`)
+- **Demo month:** January 2027, after **Reset demo data**: 99.4% covered, 6 errors, 45 notes.
+- **Checks:** 211 Vitest unit tests, 40 Playwright tests (42 steps with the demo reset before and
+  after), typecheck, lint and Prettier clean, build OK, `npm audit --omit=dev` 0 vulnerabilities.
+- **Optional extras built (§6):** backup suggestions, fair weekly offs, preferences, AI conflict
+  explanations (Groq, "AI suggestion" button), CSV export, re-check after a change, notification bell.
+- **Left for Dev:** record the demo video from `docs/DEMO_SCRIPT.md` (P3); add the video and
+  LinkedIn links to `README.md` and `docs/SUBMISSION_EMAIL.md` (P5); send the email (§9); practise
+  explaining it (T1) with the Guide page and `docs/VIDEO_SCRIPT.md`.
+
+**Standing rules from Dev:**
+
+- Commits and pull requests carry **no** Claude or AI co-author line or credit. Git history was
+  rewritten on 18 Dec 2026 to remove it; old commit IDs no longer exist.
+- **Never delete a backup:** the local branch `backup/before-rewrite` (never push it) and the tags
+  `v1.0-before-ai` and `v1.1-before-ai`.
+- Give a time, token and scope estimate before starting any task.
+- Browser tests reset the shared live demo: don't run them while a reviewer may be using it.
+
+**Docs map:** `README.md` (reviewer entry point, 8 answers, security) · `docs/DEMO_SCRIPT.md` (the
+video to record) · `docs/VIDEO_SCRIPT.md` (interview explanation notes) · `docs/APPROACH.md` ·
+`docs/ASSUMPTIONS.md` · `docs/CODE_WALKTHROUGH.md` and `docs/CODE_MAP.md` (code tour) ·
+`docs/PROGRESS.md` (step log) · `docs/SESSION_HISTORY.md` · `docs/SUBMISSION_EMAIL.md`.
+
+---
+
 ## 1. Project context
 
 Datastraw runs customer support and backend operations for D2C / e-commerce brands.
@@ -132,12 +163,13 @@ Tick each item only when it works in the deployed app.
 
 ### §6 Optional (only after all core items) — priority order
 
-1. Backup resource recommendations (also serves F1)
-2. Fair distribution of weekly offs
-3. Preference-based scheduling
-4. AI-assisted explanations of conflicts (Claude API)
-5. Export roster to CSV
-6. Automatic regeneration after approved leave / availability change
+1. ✅ Backup resource recommendations (also serves F1)
+2. ✅ Fair distribution of weekly offs
+3. ✅ Preference-based scheduling
+4. ✅ AI-assisted explanations of conflicts (built with Groq, see §4)
+5. ✅ Export roster to CSV
+6. ✅ Re-check after an approved leave / availability change (the saved roster is re-checked; it is
+   not silently regenerated)
    (Skip: approval workflows, notifications, plan comparison — unless time remains.)
 
 ### §7 Deployment and submission

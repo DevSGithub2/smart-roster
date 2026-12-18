@@ -972,3 +972,13 @@ At Dev's request, the co-author line was removed from all 60 commit messages and
 were force-pushed. The code is unchanged (same file tree), but every commit has a new ID: the IDs in
 this file and in `SESSION_HISTORY.md` are updated to match. A local branch, `backup/before-rewrite`,
 keeps the old history and is never pushed. New commits carry no co-author line.
+
+## Submission prep: demo script, README, CLAUDE.md (2026-12-18) ✅
+
+- `docs/DEMO_SCRIPT.md` is now the one 5-minute script to record: the four must-shows from the
+  brief plus the five views, AI suggestion, a hand edit, publishing, the Manage pages, the Guide and
+  a security summary, with "If a reviewer asks" answers. `docs/VIDEO_SCRIPT.md` is now interview notes.
+- README: an at-a-glance table, a **Security and code quality** section (each claim checked: 16/16
+  tables with RLS, no `any`, `npm audit` 0 vulnerabilities), a project structure map, current numbers.
+- CLAUDE.md: a "Current state" section (what is done, what is left for Dev, standing rules) and §6
+  marked done. AGENTS.md points to CLAUDE.md.
