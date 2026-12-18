@@ -1,7 +1,10 @@
 // [ENGINE · pure scheduling logic (no database, no UI)]
-// Assigning work, day by day (CLAUDE.md §8 step 5):
-//   pass 1: everyone on duty covers their own brand-processes, up to their daily capacity;
-//   pass 2: where a brand-process is still short, its listed backups step in (decision D1).
+// Assigning work, day by day (CLAUDE.md §8 step 5). Each day runs three passes:
+//   1. primaries fill their own brand-processes up to the minimum needed;
+//   2. where a brand-process is still short, its listed backups step in (decision D1);
+//   3. primaries with spare capacity join their own brand-processes as extra hands.
+// Within pass 1 and 2 the SCARCEST brand-process goes first (fewest free people for what it needs),
+// so a person who could cover two brand-processes is not used up on the one that had other options.
 // Gaps that remain are left as gaps. Validation flags them and suggests fixes; nobody is assigned
 // to work they weren't set up for.
 
@@ -35,34 +38,81 @@ function coveredBy(ctx: SchedulerContext, plan: RosterPlan, bpId: string, date: 
   return ctx.employees.filter((e) => plan.workload(e.id, date).includes(bpId)).length;
 }
 
+/** Brand-processes that need cover on a day, and how many people each needs. */
+type Needed = Map<string, number>;
+
+/** brand-process id -> the people to ask, in order (the context's primaries or backups). */
+type Pool = Map<string, Employee[]>;
+
+/**
+ * The brand-processes still short today, scarcest first. Scarcity = everyone free to cover it
+ * (primaries and backups) minus the people still missing; the lowest number has the fewest options.
+ * Counting backups too means a brand-process with plenty of backups does not jump the queue and
+ * use up a person that a brand-process with no other option needs. Ties go by id (determinism).
+ */
+function scarcestFirst(
+  ctx: SchedulerContext,
+  plan: RosterPlan,
+  date: ISODate,
+  needed: Needed,
+): string[] {
+  const slack = new Map<string, number>();
+  for (const [bpId, need] of needed) {
+    const missing = need - coveredBy(ctx, plan, bpId, date);
+    if (missing <= 0) continue; // already covered: nothing to fill
+    const bp = ctx.brandProcessById.get(bpId)!;
+    const candidates = [...(ctx.primaries.get(bpId) ?? []), ...(ctx.backups.get(bpId) ?? [])];
+    const free = candidates.filter((p) => canCover(ctx, plan, p, bp, date)).length;
+    slack.set(bpId, free - missing);
+  }
+  return [...slack.keys()].sort((a, b) => slack.get(a)! - slack.get(b)! || a.localeCompare(b));
+}
+
+/** Passes 1 and 2: ask the pool, scarcest brand-process first, until each reaches its minimum. */
+function fillToMinimum(
+  ctx: SchedulerContext,
+  plan: RosterPlan,
+  date: ISODate,
+  needed: Needed,
+  pool: Pool,
+): void {
+  for (const bpId of scarcestFirst(ctx, plan, date, needed)) {
+    const bp = ctx.brandProcessById.get(bpId)!;
+    let covered = coveredBy(ctx, plan, bpId, date);
+    for (const person of pool.get(bpId) ?? []) {
+      if (covered >= needed.get(bpId)!) break;
+      if (canCover(ctx, plan, person, bp, date)) {
+        plan.assign(person.id, date, bpId);
+        covered++;
+      }
+    }
+  }
+}
+
+/** Pass 3: primaries work their own process even beyond the minimum, if they have capacity left. */
+function addExtraPrimaries(
+  ctx: SchedulerContext,
+  plan: RosterPlan,
+  date: ISODate,
+  needed: Needed,
+): void {
+  for (const bpId of [...needed.keys()].sort()) {
+    const bp = ctx.brandProcessById.get(bpId)!;
+    for (const person of ctx.primaries.get(bpId) ?? []) {
+      if (canCover(ctx, plan, person, bp, date)) plan.assign(person.id, date, bpId);
+    }
+  }
+}
+
 export function assignWork(ctx: SchedulerContext, plan: RosterPlan): void {
   // Go through the month one day at a time. `needed` = the brand-processes that need cover today,
   // and how many people each.
   for (const date of monthDays(ctx.input.month)) {
     const needed = ctx.required.get(date) ?? new Map<string, number>();
-
-    // Pass 1: own brand-processes. All available primaries work, even beyond the minimum: it's
-    // their process, and extra hands on a shared process are not a problem.
-    for (const bpId of needed.keys()) {
-      const bp = ctx.brandProcessById.get(bpId)!;
-      for (const person of ctx.primaries.get(bpId) ?? []) {
-        if (canCover(ctx, plan, person, bp, date)) plan.assign(person.id, date, bpId);
-      }
-    }
-
-    // Pass 2: backups, only up to the shortfall.
-    for (const [bpId, need] of needed) {
-      const bp = ctx.brandProcessById.get(bpId)!;
-      // Count who already covers it (primaries from pass 1, plus manager-locked cells), then ask
-      // the backups in order until the need is met.
-      let covered = coveredBy(ctx, plan, bpId, date);
-      for (const person of ctx.backups.get(bpId) ?? []) {
-        if (covered >= need) break;
-        if (canCover(ctx, plan, person, bp, date)) {
-          plan.assign(person.id, date, bpId);
-          covered++;
-        }
-      }
-    }
+    // Minimums first (primaries, then backups), so extra hands never use up someone another
+    // brand-process needs; extras last.
+    fillToMinimum(ctx, plan, date, needed, ctx.primaries);
+    fillToMinimum(ctx, plan, date, needed, ctx.backups);
+    addExtraPrimaries(ctx, plan, date, needed);
   }
 }

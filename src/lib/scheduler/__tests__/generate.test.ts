@@ -7,37 +7,21 @@
 import { describe, expect, it } from "vitest";
 import { weekdayOf, weeksOfMonth } from "../dates";
 import { generateRoster } from "../generate";
-import type { Assignment, GeneratedRoster, Leave, RosterEntry, SchedulerInput } from "../types";
-import { brandProcess, employee, JAN_2027, schedulerInput } from "./fixtures";
+import type { RosterEntry, SchedulerInput } from "../types";
+import {
+  backup,
+  brandProcess,
+  employee,
+  entry,
+  gaps,
+  JAN_2027,
+  leave,
+  offDays,
+  primary,
+  schedulerInput,
+} from "./fixtures";
 import { seedSchedulerInput } from "./seedInput";
 
-// Small helpers to build assignments and leaves and to read results, so each test stays short.
-const primary = (employeeId: string, brandProcessId: string): Assignment => ({
-  employeeId,
-  brandProcessId,
-  kind: "primary",
-});
-const backup = (employeeId: string, brandProcessId: string): Assignment => ({
-  employeeId,
-  brandProcessId,
-  kind: "backup",
-});
-
-const entry = (roster: GeneratedRoster, employeeId: string, date: string): RosterEntry =>
-  roster.entries.find((e) => e.employeeId === employeeId && e.date === date)!;
-const gaps = (roster: GeneratedRoster): string[] =>
-  roster.coverage.filter((c) => c.status !== "MET").map((c) => `${c.date} ${c.brandProcessId}`);
-const leave = (employeeId: string, startDate: string, endDate = startDate): Leave => ({
-  employeeId,
-  startDate,
-  endDate,
-  type: "planned",
-  status: "approved",
-});
-const offDays = (roster: GeneratedRoster, employeeId: string): string[] =>
-  roster.entries
-    .filter((e) => e.employeeId === employeeId && e.status === "WEEKLY_OFF")
-    .map((e) => e.date);
 const fullWeeks = weeksOfMonth(JAN_2027).filter((w) => w.length >= 4);
 
 /** One 365-day brand-process run by Priya, optionally with Arjun (floater) as backup. */

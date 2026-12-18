@@ -1,6 +1,14 @@
 // [TEST · helper]
 // Test data builders: each test states only what matters to it; everything else gets a default.
-import type { BrandProcess, Employee, SchedulerInput } from "../types";
+import type {
+  Assignment,
+  BrandProcess,
+  Employee,
+  GeneratedRoster,
+  Leave,
+  RosterEntry,
+  SchedulerInput,
+} from "../types";
 
 // January 2027: Fri 1 Jan (holiday), Sundays 3/10/17/24/31, Thu 14 Jan (holiday), Tue 26 Jan (holiday).
 export const JAN_2027 = "2027-01";
@@ -57,3 +65,31 @@ export function schedulerInput(overrides: Partial<SchedulerInput> = {}): Schedul
     ...overrides,
   };
 }
+
+// Small helpers to build assignments and leaves and to read results, so each test stays short.
+export const primary = (employeeId: string, brandProcessId: string): Assignment => ({
+  employeeId,
+  brandProcessId,
+  kind: "primary",
+});
+export const backup = (employeeId: string, brandProcessId: string): Assignment => ({
+  employeeId,
+  brandProcessId,
+  kind: "backup",
+});
+
+export const entry = (roster: GeneratedRoster, employeeId: string, date: string): RosterEntry =>
+  roster.entries.find((e) => e.employeeId === employeeId && e.date === date)!;
+export const gaps = (roster: GeneratedRoster): string[] =>
+  roster.coverage.filter((c) => c.status !== "MET").map((c) => `${c.date} ${c.brandProcessId}`);
+export const leave = (employeeId: string, startDate: string, endDate = startDate): Leave => ({
+  employeeId,
+  startDate,
+  endDate,
+  type: "planned",
+  status: "approved",
+});
+export const offDays = (roster: GeneratedRoster, employeeId: string): string[] =>
+  roster.entries
+    .filter((e) => e.employeeId === employeeId && e.status === "WEEKLY_OFF")
+    .map((e) => e.date);
