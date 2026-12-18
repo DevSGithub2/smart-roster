@@ -64,8 +64,9 @@ export function buildExplainPrompt(facts: ConflictFacts): ChatMessage[] {
   ];
 }
 
-/** Cleans the AI's answer for display as plain text: no markdown marks, no empty lines, capped. */
-export function cleanAnswer(text: string): string {
+/** Cleans the AI's answer for display as plain text: no markdown marks, no empty lines, capped
+ *  at `max` characters (the assistant allows longer answers, such as a day's list of people). */
+export function cleanAnswer(text: string, max = 1200): string {
   return cap(
     text
       .replace(/\*\*|__|`|^#+\s*/gm, "")
@@ -73,6 +74,6 @@ export function cleanAnswer(text: string): string {
       .map((line) => line.trim())
       .filter(Boolean)
       .join("\n"),
-    1200,
+    max,
   );
 }

@@ -29,7 +29,7 @@ import { formatMonth, parseMonth } from "@/lib/month";
 // the rules (a day, a gap, a calendar rule, a sole-resource brand).
 const SUGGESTIONS = [
   "What are the red errors this month, and how do I fix them?",
-  "Who works on 20 Jan, and is every brand covered?",
+  "Who is off on 20 Jan, and is every brand covered?",
   "Why does Saffron Kitchen ACC have no one on Sundays?",
   "Who could cover Lumen Skincare if Priya Sharma is away?",
 ];

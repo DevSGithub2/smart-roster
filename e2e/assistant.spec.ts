@@ -12,7 +12,7 @@ test("the assistant answers a question about the month, or says why not", async 
   await page.getByRole("button", { name: "Ask the roster assistant" }).click();
   const chat = page.getByRole("dialog", { name: "Roster assistant" });
   await expect(chat.getByText("Try one of these:")).toBeVisible();
-  await chat.getByRole("button", { name: /Who works on 20 Jan/ }).click();
+  await chat.getByRole("button", { name: /Who is off on 20 Jan/ }).click();
   await expect(
     chat
       .getByRole("region", { name: "Assistant answer" })

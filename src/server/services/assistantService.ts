@@ -79,7 +79,7 @@ export async function askAssistant(
     // Earlier questions help find who and what a follow-up ("and on the 21st?") is about.
     const questions = [...history.filter((t) => t.role === "user").map((t) => t.content), question];
     const facts = buildAssistantFacts(await loadSource(month), questions);
-    return cleanAnswer(await askGroq(buildAssistantPrompt(facts, history, question)));
+    return cleanAnswer(await askGroq(buildAssistantPrompt(facts, history, question)), 2400);
   } catch (error) {
     // Groq's reasons are already friendly; show them as they are.
     if (error instanceof AiUnavailableError) throw new RosterActionError(error.message);
