@@ -4,7 +4,9 @@
 //       Clear button. A link can fill the search box in advance (?q=Inkwell Books).
 // Why:  Long tables are hard to scan; finding one brand, pod or employee should take one word.
 //       Filtering happens in the browser, so it is instant and needs no page reload. The rows
-//       themselves are still drawn on the server by AdminSection.
+//       themselves are still drawn on the server by AdminSection. A long filter list (all 32
+//       employees, all 20 brands) gets a search box inside its dropdown; a short one (pods, roles)
+//       stays a plain dropdown.
 
 "use client";
 
@@ -14,6 +16,7 @@ import { Fragment, useState } from "react";
 import { LIST_BELOW } from "@/components/layout/listBelow";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchSelect } from "@/components/ui/SearchSelect";
 import {
   Select,
   SelectContent,
@@ -23,6 +26,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ALL, activeChoices, matchesSearch, rowMatches, type TableFilter } from "@/lib/tableFilter";
+
+// A filter list longer than this gets a search box inside its dropdown.
+const SEARCH_FROM = 8;
 
 /** One table row drawn on the server, with its values for each filter and its searchable text. */
 export type FilterRow = { id: string; values: string[][]; text: string; node: React.ReactNode };
@@ -91,26 +97,37 @@ export function FilteredTable({
           />
         </div>
         {filters.length > 0 && <ListFilter aria-hidden className="text-muted-foreground size-4" />}
-        {filters.map((f, i) => (
-          <Select
-            key={f.name}
-            value={active[i]}
-            onValueChange={(value) => setPicked((prev) => ({ ...prev, [f.name]: value }))}
-          >
-            <SelectTrigger className="w-52" aria-label={`Filter by ${f.name}`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent {...LIST_BELOW}>
-              <SelectItem value={ALL}>{f.all}</SelectItem>
-              <SelectSeparator />
-              {f.options.map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  {o.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ))}
+        {filters.map((f, i) =>
+          f.options.length > SEARCH_FROM ? (
+            <SearchSelect
+              key={f.name}
+              className="w-52"
+              ariaLabel={`Filter by ${f.name}`}
+              value={active[i] ?? ALL}
+              onChange={(value) => setPicked((prev) => ({ ...prev, [f.name]: value }))}
+              options={[{ value: ALL, label: f.all }, ...f.options]}
+            />
+          ) : (
+            <Select
+              key={f.name}
+              value={active[i]}
+              onValueChange={(value) => setPicked((prev) => ({ ...prev, [f.name]: value }))}
+            >
+              <SelectTrigger className="w-52" aria-label={`Filter by ${f.name}`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent {...LIST_BELOW}>
+                <SelectItem value={ALL}>{f.all}</SelectItem>
+                <SelectSeparator />
+                {f.options.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ),
+        )}
         {/* aria-live: a screen reader announces the new count after each change. */}
         <p aria-live="polite" className="text-muted-foreground text-xs">
           {filtering ? `Showing ${shown.length} of ${rows.length}` : ""}
