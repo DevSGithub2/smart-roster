@@ -420,4 +420,28 @@ describe("validateRoster on the demo dataset (January 2027)", () => {
     );
     expect(warningTypes).toEqual(new Set(["PREFERENCE_VIOLATED", "MULTI_BRAND_GAP"]));
   });
+
+  // PDF §3F: "brands may introduce new operating requirements". The saved roster is re-checked
+  // against the new rule (no rebuild): Bloom Baking Co now wants 2 people on CS, so every day it
+  // runs with only one is flagged, naming who covers and who could join.
+  it("F3: a brand raising its staffing after generation is flagged with people who could cover", () => {
+    const input = seedSchedulerInput();
+    const { entries } = generateRoster(input);
+    const bloomCs = input.brandProcesses.find(
+      (b) => b.brandName === "Bloom Baking Co" && b.processCode === "CS",
+    )!;
+    const raised: SchedulerInput = {
+      ...input,
+      brandProcesses: input.brandProcesses.map((b) =>
+        b.id === bloomCs.id ? { ...b, minStaff: 2 } : b,
+      ),
+    };
+    const gaps = validateRoster(raised, entries).conflicts.filter(
+      (c) => c.brandProcessId === bloomCs.id && c.severity === "error",
+    );
+    expect(gaps.length).toBeGreaterThan(20);
+    expect(gaps.every((c) => c.type === "UNDER_MIN_STAFF")).toBe(true);
+    expect(gaps[0].message).toContain("needs 2 people");
+    expect(gaps[0].candidates.length).toBeGreaterThan(0);
+  });
 });

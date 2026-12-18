@@ -868,3 +868,23 @@ top), and hides it on scroll or when the pointer leaves. Cells and coverage symb
 tests, build; in Chromium the tooltip appeared about 90 ms after hovering (screenshot checked);
 browser tests 40/40 (one earlier run had a one-off timeout on a slow database moment; that test then
 passed 5 out of 5).
+
+## Check against the assessment PDF (2026-12-18)
+
+Dev asked for a full check of the project against `docs/AI_Internship_Assessment.pdf`. Every
+page of the live app answers 200: Overview, Guide, all 7 Manage pages, the company view, all four
+pod/brand/process/employee views (each process code), and the CSV export. The GitHub repo is public,
+with README, setup steps, `.env.example`, and all 8 "Tell us how you think" answers;
+`docs/APPROACH.md` is the approach note. The seed tests assert the sample-data rules (30+ people, ~80%
+single-resource brands, separate- and shared-process brands, F1 and F2 cases).
+
+- **Added a test (188 unit tests now):** PDF §3F also names "brands may introduce new operating
+  requirements". Raising Bloom Baking Co · CS to 2 people after generation is flagged on every day it
+  runs with one, with people who could join. It already worked; now a test proves it.
+- **Gap found:** if an approved leave is **cancelled** after generation, the saved roster still
+  shows that person on leave and nothing flags it (Priya Sharma's 18 Jan leave removed → cell stays
+  Leave, no note). The manager can edit the cell or regenerate, but the app doesn't say so. Fix
+  options put to Dev.
+- **Still Dev's:** demo video (P3), LinkedIn link (P5), sending the email. Optional and not built:
+  AI explanations of conflicts (bold in the PDF's optional list), plan comparison, approval
+  workflow.
