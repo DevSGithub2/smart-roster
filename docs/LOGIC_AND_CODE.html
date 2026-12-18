@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Smart Roster: how it works</title>
+    <style>
+      body {
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+        color: #1f2937;
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 24px 20px 60px;
+      }
+      h1 {
+        font-size: 28px;
+        margin-bottom: 4px;
+      }
+      h2 {
+        font-size: 21px;
+        margin-top: 40px;
+        padding-top: 12px;
+        border-top: 1px solid #e5e7eb;
+      }
+      h3 {
+        font-size: 16px;
+        margin: 22px 0 4px;
+      }
+      p,
+      li {
+        margin: 6px 0;
+      }
+      .sub {
+        color: #6b7280;
+        margin-top: 0;
+      }
+      nav {
+        background: #f3f4f6;
+        border-radius: 8px;
+        padding: 10px 16px;
+        margin: 20px 0;
+      }
+      nav a {
+        margin-right: 14px;
+        color: #1d4ed8;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      code {
+        background: #f3f4f6;
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 14px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 10px 0;
+        font-size: 15px;
+      }
+      th,
+      td {
+        border: 1px solid #e5e7eb;
+        padding: 7px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #f9fafb;
+      }
+      .box {
+        background: #eff6ff;
+        border-left: 4px solid #3b82f6;
+        padding: 8px 14px;
+        margin: 14px 0;
+        border-radius: 4px;
+      }
+      pre {
+        background: #1f2937;
+        color: #e5e7eb;
+        padding: 12px 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Smart Roster: how it works</h1>
+    <p class="sub">
+      Logic and code explained in plain language. Live app: https://smart-roster-five.vercel.app ·
+      updated 18 Dec 2026
+    </p>
+
+    <nav>
+      <a href="#problem">1. Problem</a>
+      <a href="#layers">2. Code layers</a>
+      <a href="#data">3. Data</a>
+      <a href="#generate">4. Generating a roster</a>
+      <a href="#validate">5. Checking a roster</a>
+      <a href="#change">6. Handling changes</a>
+      <a href="#rules">7. Hard vs soft rules</a>
+      <a href="#ai">8. AI suggestion</a>
+      <a href="#security">9. Security and quality</a>
+      <a href="#files">10. Where is what</a>
+    </nav>
+
+    <h2 id="problem">1. The problem in one minute</h2>
+    <p>
+      A manager must make a monthly roster for 32 people, 20 brands and 4 pods. Each brand has its
+      own operating days (every day, holidays off, or Sundays and holidays off). Most brands have
+      one dedicated person. When that person is off, the brand has a gap.
+    </p>
+    <div class="box">
+      The goal is not a calendar. The goal is a roster that is <b>valid</b>, and when that is
+      impossible, a clear list of <b>what needs attention</b>. The system never silently produces an
+      invalid roster.
+    </div>
+    <p>
+      The key idea:
+      <b
+        >the brand's operating calendar and the employee's working schedule are two separate
+        things.</b
+      >
+      A brand says "I need 1 person on these days". An employee says "I can work on these days". The
+      engine matches the two.
+    </p>
+
+    <h2 id="layers">2. Code layers</h2>
+    <p>Each layer has one job and only talks to the next one down.</p>
+    <pre>
+Browser (Next.js pages)
+   |
+Server actions            checks input with Zod
+   |
+Services                  load data, call the engine, save results
+   |                \
+Engine (pure TS)    Database layer (Supabase)
+src/lib/scheduler   src/server/db</pre>
+    <table>
+      <tr>
+        <th>Layer</th>
+        <th>Folder</th>
+        <th>Job</th>
+      </tr>
+      <tr>
+        <td>Pages and components</td>
+        <td><code>src/app</code>, <code>src/components</code></td>
+        <td>Show data. No business rules.</td>
+      </tr>
+      <tr>
+        <td>Server actions</td>
+        <td><code>src/features/*/actions.ts</code></td>
+        <td>Entry point from the browser. Validates every input with Zod.</td>
+      </tr>
+      <tr>
+        <td>Services</td>
+        <td><code>src/server/services</code></td>
+        <td>Glue: load a month, run the engine, save, report impact.</td>
+      </tr>
+      <tr>
+        <td>Engine</td>
+        <td><code>src/lib/scheduler</code></td>
+        <td>All scheduling logic. Pure functions: no database, no network, no UI.</td>
+      </tr>
+      <tr>
+        <td>Database layer</td>
+        <td><code>src/server/db</code></td>
+        <td>Every Supabase query lives here. Server only.</td>
+      </tr>
+    </table>
+    <table>
+      <tr>
+        <th>Part</th>
+        <th>Built with</th>
+      </tr>
+      <tr>
+        <td>Frontend</td>
+        <td>
+          Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS 4, shadcn/ui. Pages are
+          Server Components; only the interactive bits (cell editor, Assign, Give day off, AI
+          suggestion, filters, forms, notification bell) run in the browser.
+        </td>
+      </tr>
+      <tr>
+        <td>Backend</td>
+        <td>
+          13 server actions (the only way to change data) and 1 route handler,
+          <code>/api/roster-csv</code>, for the CSV export.
+        </td>
+      </tr>
+      <tr>
+        <td>Database</td>
+        <td>
+          Supabase Postgres: 16 tables, Row Level Security on all of them, 5 SQL functions that save
+          many rows in one transaction.
+        </td>
+      </tr>
+      <tr>
+        <td>AI (optional)</td>
+        <td>Groq, only to explain a conflict. Never decides the roster.</td>
+      </tr>
+      <tr>
+        <td>Hosting</td>
+        <td>Vercel (Mumbai region, next to the database). No login for the demo.</td>
+      </tr>
+    </table>
+    <p>
+      <b>Why the engine is pure:</b> the same input always gives the same roster (deterministic), it
+      is easy to unit-test, and the exact same checking function can be reused after every edit.
+    </p>
+
+    <h2 id="data">3. Data model</h2>
+    <table>
+      <tr>
+        <th>Table</th>
+        <th>What it holds</th>
+      </tr>
+      <tr>
+        <td><code>pods</code>, <code>employees</code></td>
+        <td>
+          A pod has one lead (also an employee). Employees have a role (agent, pod lead, floater),
+          weekly offs owed, preferred off days, and a daily capacity.
+        </td>
+      </tr>
+      <tr>
+        <td><code>brands</code>, <code>processes</code></td>
+        <td>Brands belong to a pod. Processes (CS, ACC, RET, NDR...) are a shared list.</td>
+      </tr>
+      <tr>
+        <td><code>brand_processes</code></td>
+        <td>
+          <b>The key table.</b> One row per process a brand runs, with its own calendar rule,
+          minimum staff, weekday rules and shift.
+        </td>
+      </tr>
+      <tr>
+        <td><code>assignments</code></td>
+        <td>
+          Links an employee to a brand-process as <code>primary</code> or <code>backup</code>. One
+          person can have many.
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <code>holidays</code>, <code>leaves</code>, <code>comp_offs</code>,
+          <code>availability</code>
+        </td>
+        <td>
+          Public holidays, leave (only <i>approved</i> counts), comp-offs, and one-off unavailable
+          days.
+        </td>
+      </tr>
+      <tr>
+        <td><code>coverage_overrides</code></td>
+        <td>Minimum staff on one specific date (for example a sale day needing 2 people).</td>
+      </tr>
+      <tr>
+        <td><code>rosters</code>, <code>roster_entries</code>, <code>conflicts</code></td>
+        <td>
+          The saved result: one roster per month, one entry per person per day, and the list of
+          problems found.
+        </td>
+      </tr>
+      <tr>
+        <td><code>company_settings</code></td>
+        <td>
+          One row: the most days anyone may work in a row (default 6, editable on the Coverage rules
+          page).
+        </td>
+      </tr>
+      <tr>
+        <td><code>activity_log</code></td>
+        <td>
+          History behind the notification bell: every generate, publish, edit and leave added, with
+          its effect.
+        </td>
+      </tr>
+    </table>
+    <p>
+      Calendar rules: <code>ALL_DAYS</code> (365), <code>HOLIDAYS_OFF</code>,
+      <code>SUNDAYS_AND_HOLIDAYS_OFF</code>, <code>CUSTOM</code>. Entry statuses: <code>WORK</code>,
+      <code>WEEKLY_OFF</code>, <code>LEAVE</code>, <code>COMP_OFF</code>, <code>HOLIDAY</code>,
+      <code>UNAVAILABLE</code>.
+    </p>
+
+    <h2 id="generate">4. Generating a roster</h2>
+    <p>
+      Entry point: <code>generateRoster(input)</code> in <code>generate.ts</code>. It fills a grid
+      (person x day) in these steps:
+    </p>
+    <h3>Step 1. What needs cover each day</h3>
+    <p>
+      <code>calendar.ts</code> works out, for every brand-process and date, how many people are
+      needed. It uses the calendar rule, public holidays, weekday rules (for example Saturday needs
+      2) and date overrides.
+    </p>
+    <h3>Step 2. Who is away</h3>
+    <p>
+      <code>availability.ts</code> marks approved leave, comp-offs and unavailable days. These are
+      fixed facts that nothing can override. Cells the manager edited by hand are also kept
+      (locked).
+    </p>
+    <h3>Step 3. Days with nothing to do</h3>
+    <p>
+      If none of a person's brands operate that day (for example Sunday for a Mon-Sat brand), it
+      becomes a holiday or counts as their weekly off. People who are also a backup keep such a day
+      undecided, because a colleague's brand may need them.
+    </p>
+    <h3>Step 4. Weekly offs (<code>weeklyOffs.ts</code>)</h3>
+    <p>
+      The <b>number</b> of offs per week is a hard rule. <b>Which day</b> is chosen by cost. For
+      each possible day the engine asks "how much would it hurt if this person were off?" and picks
+      the cheapest day:
+    </p>
+    <table>
+      <tr>
+        <th>Cost</th>
+        <th>Meaning</th>
+      </tr>
+      <tr>
+        <td>100,000</td>
+        <td>Nobody could cover their brand (a gap)</td>
+      </tr>
+      <tr>
+        <td>10,000</td>
+        <td>It would create a stretch longer than the days-in-a-row limit</td>
+      </tr>
+      <tr>
+        <td>500</td>
+        <td>Not their preferred day</td>
+      </tr>
+      <tr>
+        <td>100</td>
+        <td>A backup would have to step in</td>
+      </tr>
+      <tr>
+        <td>10 / 1</td>
+        <td>The backup wanted that day off / others are already off that day</td>
+      </tr>
+    </table>
+    <p>
+      So <b>client coverage beats the days-in-a-row limit, which beats a preferred day.</b> People
+      with the fewest choices pick first, so someone with one free day is not squeezed out by
+      someone with seven.
+    </p>
+    <h3>Step 5. Assigning work (<code>assignWork.ts</code>)</h3>
+    <p>
+      Day by day, three passes. In passes 1 and 2 the
+      <b>scarcest brand-process goes first</b> (fewest free people for what it needs), so a person
+      who could cover two brands is not used up on the one that had other options.
+    </p>
+    <ol>
+      <li>Primaries fill their own brand-processes up to the minimum.</li>
+      <li>Where still short, the <i>listed backups</i> step in.</li>
+      <li>Primaries with spare capacity join their own brand-processes as extra hands.</li>
+    </ol>
+    <p>
+      Nobody is put on work they were not set up for. Remaining gaps stay gaps and are reported.
+    </p>
+    <h3>Step 6. Idle closed days</h3>
+    <p>A backup's own closed day that nobody needed them on becomes their weekly off.</p>
+    <h3>Step 7. Check the result</h3>
+    <p>
+      The generator does not judge its own work. It calls the same checker used everywhere else
+      (next section).
+    </p>
+
+    <h2 id="validate">5. Checking a roster</h2>
+    <p>
+      <code>validateRoster(input, entries)</code> in <code>validate.ts</code> works on
+      <b>any</b> roster: just generated, edited by hand, or generated before a leave was approved.
+      It never changes the roster. It only reports. It returns coverage per day and a list of
+      conflicts.
+    </p>
+    <table>
+      <tr>
+        <th>Conflict</th>
+        <th>Severity</th>
+        <th>Meaning</th>
+      </tr>
+      <tr>
+        <td><code>NO_COVERAGE</code></td>
+        <td>error</td>
+        <td>Cover is required, nobody is on it, and nobody is away to blame</td>
+      </tr>
+      <tr>
+        <td><code>UNDER_MIN_STAFF</code></td>
+        <td>error</td>
+        <td>Some cover, but fewer than needed</td>
+      </tr>
+      <tr>
+        <td><code>OFF_OR_LEAVE_ON_REQUIRED_DAY</code></td>
+        <td>error</td>
+        <td>The gap exists because an assigned person is off or on leave</td>
+      </tr>
+      <tr>
+        <td><code>OVER_CAPACITY</code></td>
+        <td>error</td>
+        <td>More brand-processes in a day than the person's limit</td>
+      </tr>
+      <tr>
+        <td><code>SHIFT_CLASH</code></td>
+        <td>error</td>
+        <td>Two different shifts on one day</td>
+      </tr>
+      <tr>
+        <td><code>WEEKLY_OFF_MISSING</code></td>
+        <td>error</td>
+        <td>Fewer weekly offs than owed</td>
+      </tr>
+      <tr>
+        <td><code>TOO_MANY_CONSECUTIVE_DAYS</code></td>
+        <td>error</td>
+        <td>More working days in a row than the company limit</td>
+      </tr>
+      <tr>
+        <td><code>MULTI_BRAND_GAP</code></td>
+        <td>error or note</td>
+        <td>One person's absence hurts 2+ brands (error if 2+ are left uncovered)</td>
+      </tr>
+      <tr>
+        <td><code>PREFERENCE_VIOLATED</code></td>
+        <td>note</td>
+        <td>A preferred off day was not given, and the message says why</td>
+      </tr>
+    </table>
+    <p>
+      Every coverage gap comes with a plain-English message: what is wrong, why, and who could fix
+      it. <code>suggestBackup.ts</code> ranks the candidates: listed backup, then same-pod floater,
+      then pod lead, then someone doing the same process for another brand, then other floaters.
+      Candidates must be free, have capacity and work the same shift, so applying one never breaks
+      another hard rule. If nobody qualifies, the conflict says "needs a manager decision".
+    </p>
+    <p>
+      <b>Too many days in a row</b> has its own fix: <code>suggestDayOff.ts</code> lists days the
+      person could take off, each with someone free to cover their work that day. Every option is
+      tried with the same checker and only kept if it clears the error without creating a new one.
+      On the Overview this is the <b>Give day off</b> button.
+    </p>
+    <p>
+      <b>Days in a row</b> are counted in one place, <code>workRuns.ts</code>: only a
+      <code>WORK</code> day counts. A weekly off, leave, comp-off or holiday ends a stretch. Days
+      worked at the end of the previous month count too.
+    </p>
+
+    <h2 id="change">6. Handling changes</h2>
+    <p>
+      Nothing is rebuilt when data changes. The saved roster is simply <b>re-checked</b> against the
+      latest data every time a page loads.
+    </p>
+    <table>
+      <tr>
+        <th>What happens</th>
+        <th>How it works</th>
+      </tr>
+      <tr>
+        <td>Leave approved after the roster was made</td>
+        <td>
+          The checker treats the person as away, so the gap appears straight away, with suggestions.
+        </td>
+      </tr>
+      <tr>
+        <td>Leave cancelled or rejected after the roster was made</td>
+        <td>
+          <code>reconcile</code> in <code>validate.ts</code> frees the person again (a normal day
+          becomes work, a public holiday becomes a holiday). Any new problem, such as a long stretch
+          of days in a row, is flagged with its fix. Cells set to leave by hand are kept.
+        </td>
+      </tr>
+      <tr>
+        <td>A brand needs more people</td>
+        <td>Every day that is now short is flagged, with people who could cover.</td>
+      </tr>
+      <tr>
+        <td>Manager edits a cell</td>
+        <td>
+          <code>editService.ts</code> validates before and after, saves in one database transaction,
+          and shows how many conflicts were fixed or created.
+        </td>
+      </tr>
+      <tr>
+        <td>"Assign" a suggestion</td>
+        <td>
+          Re-checks that the gap is still open and the person is still valid, then saves like an
+          edit.
+        </td>
+      </tr>
+      <tr>
+        <td>"Give day off"</td>
+        <td>
+          Gives the chosen day off and puts the named person on that work, in one save, then reports
+          what it fixed.
+        </td>
+      </tr>
+      <tr>
+        <td>Two managers edit at once</td>
+        <td>
+          Each page carries the roster's <code>version</code>. If it is out of date the edit is
+          refused and the manager reloads.
+        </td>
+      </tr>
+      <tr>
+        <td>Set someone to work on an approved leave day</td>
+        <td>Refused with the reason, instead of being saved and ignored.</td>
+      </tr>
+      <tr>
+        <td>Regenerate</td>
+        <td>Manual edits are kept (locked) unless leave was approved for that day since.</td>
+      </tr>
+      <tr>
+        <td>Publish with open errors</td>
+        <td>
+          Asks for confirmation first. Publishing also credits comp-offs for public holidays worked.
+        </td>
+      </tr>
+    </table>
+
+    <h2 id="rules">7. Hard rules vs soft preferences</h2>
+    <table>
+      <tr>
+        <th>Hard (error, roster not valid)</th>
+        <th>Soft (note, roster still valid)</th>
+      </tr>
+      <tr>
+        <td>
+          Required coverage and minimum staff<br />Approved leave, comp-off, unavailable days<br />Weekly-off
+          count per week<br />Max days in a row<br />Daily capacity, one shift per day
+        </td>
+        <td>
+          Preferred weekly-off day<br />Spread of offs between co-workers<br />Using a backup
+          instead of the primary
+        </td>
+      </tr>
+    </table>
+    <p>
+      Hard always beats soft. When a preference loses, it is recorded as a note that says why. When
+      even the hard rules cannot all be met (for example only one person can staff a brand), the
+      roster is still saved as a draft with a clear error. It is never hidden.
+    </p>
+    <p>
+      <b>Automated:</b> operating days, weekly offs, assigning primaries and listed backups,
+      checking, suggestions, comp-offs. <b>Left to the manager:</b> using someone who is not a
+      listed backup, approving leave, accepting a gap, and publishing.
+    </p>
+
+    <h2 id="ai">8. AI suggestion (optional)</h2>
+    <p>
+      Every error's How to fix box has an <b>AI suggestion</b> button. It explains the problem in
+      plain words and recommends one of the engine's own fixes. It is labelled as AI and
+      <b>never changes the roster</b>: the manager still presses Assign or Give day off.
+    </p>
+    <table>
+      <tr>
+        <th>Step</th>
+        <th>What happens</th>
+      </tr>
+      <tr>
+        <td>1. Click</td>
+        <td>The browser sends only the error's key, never any text.</td>
+      </tr>
+      <tr>
+        <td>2. Look up</td>
+        <td>
+          The server re-checks the roster, finds that error, and builds the prompt from its facts
+          only (day, brand, person, the engine's reason, up to 5 people who could cover). Prompt
+          builder: <code>src/lib/ai/explainConflict.ts</code>.
+        </td>
+      </tr>
+      <tr>
+        <td>3. Limits</td>
+        <td>
+          Same answer again costs nothing (cached per error). Each visitor may ask 20 times and
+          cause 5 AI calls a minute; the whole site 20 AI calls a minute
+          (<code>src/lib/rateLimit.ts</code>).
+        </td>
+      </tr>
+      <tr>
+        <td>4. Ask Groq</td>
+        <td>
+          <code>src/server/ai/groq.ts</code>: 12 s timeout, one retry after a brief failure, and if
+          Groq refuses the model it picks one the key can use.
+        </td>
+      </tr>
+      <tr>
+        <td>5. Show</td>
+        <td>The answer appears in a purple box marked "Written by AI (Groq)… It can be wrong".</td>
+      </tr>
+    </table>
+    <p>
+      Without a <code>GROQ_API_KEY</code> the button says AI suggestions are not set up. Nothing
+      else depends on it.
+    </p>
+
+    <h2 id="security">9. Security and quality</h2>
+    <table>
+      <tr>
+        <th>Area</th>
+        <th>What is in place</th>
+      </tr>
+      <tr>
+        <td>Secrets</td>
+        <td>
+          Keys only in server environment variables (<code>src/server/env.ts</code>), never sent to
+          the browser. Only <code>.env.example</code> is committed.
+        </td>
+      </tr>
+      <tr>
+        <td>Database</td>
+        <td>
+          The browser never talks to Supabase. Row Level Security on all 16 tables; parameterised
+          queries only; multi-row saves are single transactions.
+        </td>
+      </tr>
+      <tr>
+        <td>Input</td>
+        <td>Every server action checks its input with Zod on the server.</td>
+      </tr>
+      <tr>
+        <td>Safe edits</td>
+        <td>An edit from an out-of-date page is refused (roster <code>version</code>).</td>
+      </tr>
+      <tr>
+        <td>Output</td>
+        <td>No <code>dangerouslySetInnerHTML</code>; React escapes all text.</td>
+      </tr>
+      <tr>
+        <td>Dependencies</td>
+        <td><code>npm audit --omit=dev</code>: 0 known vulnerabilities.</td>
+      </tr>
+      <tr>
+        <td>Tests</td>
+        <td>
+          211 unit tests (engine, checker, views, forms, AI service) and 40 browser tests on a real
+          database. TypeScript strict, ESLint and Prettier clean.
+        </td>
+      </tr>
+      <tr>
+        <td>Known limit</td>
+        <td>
+          No login in the public demo, so anyone can change data; <b>Reset demo data</b> restores
+          it. Roles would be the first addition.
+        </td>
+      </tr>
+    </table>
+
+    <h2 id="files">10. Where is what</h2>
+    <table>
+      <tr>
+        <th>I want to understand...</th>
+        <th>Open</th>
+      </tr>
+      <tr>
+        <td>The whole generation flow</td>
+        <td><code>src/lib/scheduler/generate.ts</code></td>
+      </tr>
+      <tr>
+        <td>When cover is needed</td>
+        <td><code>calendar.ts</code></td>
+      </tr>
+      <tr>
+        <td>Who is away</td>
+        <td><code>availability.ts</code></td>
+      </tr>
+      <tr>
+        <td>How weekly offs are chosen</td>
+        <td><code>weeklyOffs.ts</code>, <code>weeklyOffRule.ts</code></td>
+      </tr>
+      <tr>
+        <td>Days in a row</td>
+        <td><code>workRuns.ts</code></td>
+      </tr>
+      <tr>
+        <td>Who works where</td>
+        <td><code>assignWork.ts</code></td>
+      </tr>
+      <tr>
+        <td>Finding conflicts</td>
+        <td><code>validate.ts</code>, <code>employeeChecks.ts</code>, <code>coverage.ts</code></td>
+      </tr>
+      <tr>
+        <td>Suggested cover</td>
+        <td><code>suggestBackup.ts</code></td>
+      </tr>
+      <tr>
+        <td>Days off that fix a long stretch</td>
+        <td><code>suggestDayOff.ts</code></td>
+      </tr>
+      <tr>
+        <td>Applying later changes to a saved roster</td>
+        <td><code>validate.ts</code> (<code>reconcile</code>)</td>
+      </tr>
+      <tr>
+        <td>All the types</td>
+        <td><code>types.ts</code></td>
+      </tr>
+      <tr>
+        <td>Generate, validate, publish</td>
+        <td><code>src/server/services/rosterService.ts</code></td>
+      </tr>
+      <tr>
+        <td>Manual edits and "Assign"</td>
+        <td><code>src/server/services/editService.ts</code></td>
+      </tr>
+      <tr>
+        <td>Loading a month from the database</td>
+        <td><code>src/server/db/monthData.ts</code>, <code>toSchedulerInput.ts</code></td>
+      </tr>
+      <tr>
+        <td>Saving a roster</td>
+        <td>
+          <code>src/server/db/rosters.ts</code> and the SQL functions in
+          <code>supabase/migrations</code>
+        </td>
+      </tr>
+      <tr>
+        <td>Roster grid and conflict list</td>
+        <td><code>src/components/roster</code>, <code>src/components/overview</code></td>
+      </tr>
+      <tr>
+        <td>Add and edit forms</td>
+        <td><code>src/features/admin</code>, <code>src/components/admin</code></td>
+      </tr>
+      <tr>
+        <td>Demo data</td>
+        <td><code>src/server/seed/demoData.ts</code></td>
+      </tr>
+      <tr>
+        <td>AI suggestion</td>
+        <td>
+          <code>src/server/services/aiService.ts</code>, <code>src/server/ai/groq.ts</code>,
+          <code>src/lib/ai/explainConflict.ts</code>
+        </td>
+      </tr>
+      <tr>
+        <td>CSV export</td>
+        <td><code>src/app/api/roster-csv/route.ts</code></td>
+      </tr>
+      <tr>
+        <td>Notification bell</td>
+        <td>
+          <code>src/features/activity</code>, <code>src/server/services/activityService.ts</code>
+        </td>
+      </tr>
+      <tr>
+        <td>Tests</td>
+        <td><code>src/lib/scheduler/__tests__</code> (engine), <code>e2e/</code> (browser)</td>
+      </tr>
+    </table>
+    <p>
+      Also see <code>README.md</code> (frontend, backend, database, the 8 answers) and
+      <code>docs/DEMO_SCRIPT.md</code> (the video). Every source file starts with a short header
+      (layer, what, why) and has comments that explain each block. For a line-by-line tour with
+      links, see <code>docs/CODE_WALKTHROUGH.md</code>.
+    </p>
+  </body>
+</html>
